@@ -28,6 +28,8 @@ const COR: Record<string, string> = {
 const FX: Record<string, string> = { alta: "alta", media: "média", baixa: "baixa", baixo: "baixo", medio: "médio", alto: "alto" };
 const texto = (ops: readonly { codigo: string; texto: string }[], c?: string) => ops.find((o) => o.codigo === c)?.texto ?? "—";
 const urlTeste = (t: string) => `${typeof window !== "undefined" ? window.location.origin : "https://www.lardan.com.br"}/candidatura/${t}`;
+// 0429: o link de um teste em aberto não vence por pausa — a equipe lê "não expira" em vez de uma data de 9999.
+const validadeLink = (iso: string) => { const d = new Date(iso); return d.getFullYear() > 9000 ? "não expira" : `vence ${d.toLocaleDateString("pt-BR")}`; };
 const br = (n: number) => n.toLocaleString("pt-BR");
 const horas = (iso: string) => Math.floor((Date.now() - new Date(iso).getTime()) / 3_600_000);
 
@@ -95,7 +97,7 @@ export function AnaliseTeste({ leadId, podeEditar }: { leadId: string; podeEdita
       <p className="ledger-eyebrow mb-2">Link do teste</p>
       {aberto ? (
         <div className="space-y-2 text-sm">
-          <p className="text-ledger-muted">Aberto desde {new Date(aberto.criado_em).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })} · parte {Math.min(aberto.parte, 3)} de 3 · vence {new Date(aberto.expira_em).toLocaleDateString("pt-BR")}</p>
+          <p className="text-ledger-muted">Aberto desde {new Date(aberto.criado_em).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })} · parte {Math.min(aberto.parte, 3)} de 3 · {validadeLink(aberto.expira_em)}</p>
           {horas(aberto.criado_em) >= 48 && <p role="alert" className="font-semibold text-destructive">Parado há {horas(aberto.criado_em)} h sem concluir: cobrar o teste.</p>}
           <div className="flex flex-wrap gap-2">
             <a className="admin-btn admin-btn-primary" href={wa(lead?.whatsapp, msg(aberto.token))} target="_blank" rel="noreferrer"><MessageCircle aria-hidden className="size-4" /> Mandar no WhatsApp</a>

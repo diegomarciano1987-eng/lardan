@@ -148,7 +148,8 @@ export function faltando(r: Respostas, disc: (RespostaDisc | null | undefined)[]
   for (const o of ORGANIZACAO) if (!r[o.id]) f.push(o.id);
   if (!r.restricao_declarada) f.push("restricao_declarada");
   for (const fr of FRASES) if (typeof r.frases?.[fr.id] !== "number") f.push(fr.id);
-  DISC.forEach((_, i) => { const d = disc[i]; if (!d || d.mais === d.menos) f.push(`disc_${i + 1}`); });
+  // Cada grupo precisa dos dois lados (1 mais + 1 menos), a mesma regra da tela (respostaDiscCompleta).
+  DISC.forEach((_, i) => { const d = disc[i]; if (!d || !d.mais || !d.menos || d.mais === d.menos) f.push(`disc_${i + 1}`); });
   return f;
 }
 

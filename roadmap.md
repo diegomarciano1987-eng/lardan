@@ -4,7 +4,7 @@
 - [x] Corrigir seleção Mais/Menos, instruções e orientação de pendências em todos os grupos.
 - [x] Preservar o link de Cinthia e das candidatas em andamento, incluindo respostas parciais.
 - [x] Validar teste completo, retomada, falha de conexão e regressões (54 testes); entregar imagens e texto comercial.
-- [ ] Publicar a tela corrigida — aguarda autorização de Diego; links em andamento já preservados na base compartilhada.
+- [x] Publicar a tela corrigida — autorizado por Diego em 28/11; publicação solicitada em www.lardan.com.br.
 
 ## 28/11 — Pacote 0428: reenvio, Lara e busca da Captação
 - [x] Aplicar as funções de reabertura de candidatura, repescagem da Lara, busca e ordenação.

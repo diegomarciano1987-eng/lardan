@@ -15,6 +15,7 @@ export function GrupoDisc({ grupo, ordem, atual, busy, onVoltar, onSalvar, onCon
   const [erro, setErro] = React.useState<string | null>(null);
   const [pendencia, setPendencia] = React.useState(false);
   const [salvo, setSalvo] = React.useState(false);
+  const [troca, setTroca] = React.useState<string | null>(null);
   const fila = React.useRef<Promise<void>>(Promise.resolve());
   const ultima = React.useRef(0);
   const g = DISC[grupo];
@@ -25,6 +26,10 @@ export function GrupoDisc({ grupo, ordem, atual, busy, onVoltar, onSalvar, onCon
     : !escolha.mais ? "Falta escolher a frase que MAIS se parece com você." : "Pronto para avançar.";
 
   function escolher(lado: keyof EscolhaDisc, fator: Fator) {
+    const anterior = escolha[lado];
+    setTroca(anterior && anterior !== fator
+      ? lado === "mais" ? "Só vale 1 frase no MAIS: trocamos pela que você tocou agora. Para seguir, toque em \"Menos parecido\" em outra frase." : "Só vale 1 frase no MENOS: trocamos pela que você tocou agora."
+      : null);
     const nova = selecionarDisc(escolha, lado, fator);
     setEscolha(nova); setPendencia(false); setSalvo(false); setSalvando(true);
     const versao = ++ultima.current;
@@ -77,6 +82,7 @@ export function GrupoDisc({ grupo, ordem, atual, busy, onVoltar, onSalvar, onCon
       })}
     </ul>
     <p role={pendencia ? "alert" : "status"} className={`text-sm ${pendencia ? "font-semibold text-destructive" : "text-muted-foreground"}`}>{falta}</p>
+    {troca && <p role="status" className="rounded-lg border border-primary bg-card p-3 text-sm font-semibold text-foreground">{troca}</p>}
     {erro && <p role="alert" className="text-sm text-destructive">{erro}</p>}
     <div className="grid grid-cols-[auto_1fr] gap-2">
       <Button type="button" variant="outline" disabled={busy || salvando} onClick={onVoltar} className="h-auto min-h-12 px-4">Voltar</Button>

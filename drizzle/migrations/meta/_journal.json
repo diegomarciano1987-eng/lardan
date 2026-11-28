@@ -3011,6 +3011,13 @@
       "when": 1795891142701,
       "tag": "0429_disc_continuidade_link_rascunho",
       "breakpoints": true
+    },
+    {
+      "idx": 430,
+      "version": "7",
+      "when": 1795903084930,
+      "tag": "0430_captacao_fila_resiliente_0430",
+      "breakpoints": true
     }
   ]
 }

@@ -1,7 +1,8 @@
 /**
  * 0395 — Captação: depois do teste, consulta o crédito (Assertiva) e aplica a decisão (aprova sozinho ou manda para o Daniel).
  * Roda logo ao concluir o teste (0407) e pela rotina de 1 minuto (/api/public/captacao/processar), como reserva.
- * A recusa nunca é automática. Falha de consulta fica na fila e tenta de novo (2, 4, 6… minutos; até 8 vezes).
+ * A recusa nunca é automática. Falha de consulta fica na fila e tenta de novo (2, 4, 6… até 15 minutos, por até 3 dias; 0430).
+ * Pré-aprovada: a mensagem da Lara com o link dos documentos sai na mesma hora (0430), sem esperar a rotina da Lara.
  */
 type Admin = { rpc: (f: string, a: Record<string, unknown>) => PromiseLike<{ data: unknown; error: { message: string } | null }> };
 const admin = async () => (await import("@/integrations/supabase/client.server")).supabaseAdmin as unknown as Admin;
@@ -17,6 +18,14 @@ export async function processarLead(lead: string): Promise<{ lead: string; decis
     const decisao = (d.data as { decisao?: string } | null)?.decisao ?? "";
     if (decisao === "aguardando") throw new Error("Aguardando teste ou consulta.");
     await sb.rpc("captacao_fila_concluir", { _lead: lead, _erro: null });
+    if (decisao === "aprovada_automatica") {
+      try {
+        const lara = await import("@/lib/lara/fluxo.server");
+        await lara.processarFila(5);
+      } catch {
+        console.error("[captacao] envio imediato da Lara não rodou; a rotina da Lara manda em seguida.");
+      }
+    }
     return { lead, decisao };
   } catch (e) {
     const erro = (e as Error).message.slice(0, 300);

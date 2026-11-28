@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { EmptyState, ErrorState, PageHeader, Panel, Skeleton } from "@/components/admin/ui";
+import { AvisoFilaCaptacao } from "@/components/admin/candidaturas/AvisoFilaCaptacao";
 import { SmartSelect } from "@/components/premium/SmartSelect";
 import { useCapabilities } from "@/lib/capabilities";
 import { Kanban, CardCandidatura } from "@/components/admin/candidaturas/Kanban";
@@ -285,6 +286,7 @@ function CandidaturasPage() {
 
   return (
     <div className="min-w-0">
+      <AvisoFilaCaptacao podeEditar={caps.includes("candidaturas.edit" as never)} />
       <PageHeader
         eyebrow="Comercial"
         title="Captação"

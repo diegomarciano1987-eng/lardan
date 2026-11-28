@@ -22935,6 +22935,8 @@ export type Database = {
         Returns: undefined
       }
       captacao_fila_pegar: { Args: { _n?: number }; Returns: string[] }
+      captacao_fila_saude: { Args: never; Returns: Json }
+      captacao_fila_tentar_agora: { Args: never; Returns: number }
       captacao_lead_liberado: { Args: { _lead: string }; Returns: boolean }
       captacao_mover_etapa: {
         Args: { _key: string; _lead: string; _nota: string }

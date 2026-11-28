@@ -150,7 +150,8 @@ describe("0395: decisão depois do teste e do crédito", () => {
     const l = await lead();
     await testeConcluido(l, "verde");
     // Dá prioridade somente ao cenário deste teste; execuções anteriores podem deixar mais de 50 pendentes.
-    await adm.unsafe(`update captacao_fila set proxima_em=now()-interval '10 years',criado_em=now()-interval '10 years' where lead_id=$1`, [l]);
+    // 0430: a fila só olha os últimos 3 dias (criado_em); a prioridade vem só de proxima_em
+    await adm.unsafe(`update captacao_fila set proxima_em=now()-interval '10 years' where lead_id=$1`, [l]);
     const pegar = async () => ((await adm.begin(async (tx) => {
       await tx.unsafe(`set local role service_role`);
       return tx.unsafe(`select public.captacao_fila_pegar(50) id`);

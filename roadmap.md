@@ -1,5 +1,11 @@
 # Roadmap — correções imediatas 17/11
 
+## 28/11 — DISC sem travas e continuidade
+- [x] Corrigir seleção Mais/Menos, instruções e orientação de pendências em todos os grupos.
+- [x] Preservar o link de Cinthia e das candidatas em andamento, incluindo respostas parciais.
+- [x] Validar teste completo, retomada, falha de conexão e regressões (54 testes); entregar imagens e texto comercial.
+- [ ] Publicar a tela corrigida — aguarda autorização de Diego; links em andamento já preservados na base compartilhada.
+
 ## 28/11 — Pacote 0428: reenvio, Lara e busca da Captação
 - [x] Aplicar as funções de reabertura de candidatura, repescagem da Lara, busca e ordenação.
 - [x] Aplicar a página de protocolo/teste, formulário e seletores de ordem sem alterar a Lara ligada.

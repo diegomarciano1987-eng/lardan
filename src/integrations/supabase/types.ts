@@ -3512,6 +3512,7 @@ export type Database = {
           disc_fim: string | null
           disc_inicio: string | null
           disc_ordem: Json | null
+          disc_rascunhos: Json
           disc_respostas: Json
           expira_em: string
           id: string
@@ -3539,6 +3540,7 @@ export type Database = {
           disc_fim?: string | null
           disc_inicio?: string | null
           disc_ordem?: Json | null
+          disc_rascunhos?: Json
           disc_respostas?: Json
           expira_em: string
           id?: string
@@ -3566,6 +3568,7 @@ export type Database = {
           disc_fim?: string | null
           disc_inicio?: string | null
           disc_ordem?: Json | null
+          disc_rascunhos?: Json
           disc_respostas?: Json
           expira_em?: string
           id?: string
@@ -22833,6 +22836,10 @@ export type Database = {
         Returns: Json
       }
       candidatura_credito_ver: { Args: { _lead: string }; Returns: Json }
+      candidatura_disc_escolha_salvar: {
+        Args: { _grupo: number; _mais: string; _menos: string; _token: string }
+        Returns: Json
+      }
       candidatura_documento_caminho: {
         Args: { _ext: string; _tipo: string; _token: string }
         Returns: string

@@ -9,6 +9,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { DISC, FRASES, ORGANIZACAO, PARTE1, RESTRICAO, SITE, type Fator, type RespostaDisc, type Respostas } from "./perguntas";
 import { mesclarParametros, type ParametrosTeste } from "./padrao";
 import { calcular, faltando } from "./calculo";
+import type { EscolhaDisc } from "./disc-selecao";
 
 const admin = async () => (await import("@/integrations/supabase/client.server")).supabaseAdmin;
 const Token = z.string().regex(/^[a-f0-9]{64}$/);
@@ -34,6 +35,7 @@ type Linha = {
   id: string; lead_id: string; parte: number; respostas: Respostas; disc_ordem: number[][] | null; disc_respostas: (RespostaDisc | null)[];
   disc_inicio: string | null; disc_fim: string | null; concluido_em: string | null; cancelado_em: string | null; expira_em: string;
   aceite_em: string | null; resultado: { disc_principal?: Fator } | null; rp_ajuste: boolean;
+  disc_rascunhos: Record<string, EscolhaDisc>;
 };
 
 async function parametros(): Promise<ParametrosTeste> {
@@ -93,8 +95,20 @@ export const testeAbrir = createServerFn({ method: "POST" })
     const documentos = t.concluido_em ? await tokenDocumentos(data.token) : null;
     return {
       nome, parte: t.parte, respostas: t.respostas ?? {}, disc_ordem: ordem ?? [], disc_respostas: t.disc_respostas ?? [],
+      disc_rascunhos: t.disc_rascunhos ?? {},
       precisa_aceite: !t.aceite_em, concluido: !!t.concluido_em, devolutiva, documentos,
     };
+  });
+
+export const testeSalvarDiscEscolha = createServerFn({ method: "POST" })
+  .inputValidator((d: unknown) => z.object({ token: Token, grupo: z.number().int().min(0).max(DISC.length - 1),
+    mais: Fat.nullable(), menos: Fat.nullable(),
+  }).refine((x) => !x.mais || !x.menos || x.mais !== x.menos).parse(d))
+  .handler(async ({ data }) => {
+    const sb = await admin();
+    const { error } = await sb.rpc("candidatura_disc_escolha_salvar", { _token: data.token, _grupo: data.grupo, _mais: data.mais as never, _menos: data.menos as never });
+    if (error) throw new Error("Não foi possível salvar suas escolhas. Confira a internet e tente novamente.");
+    return { ok: true };
   });
 
 export const testeSalvar = createServerFn({ method: "POST" })

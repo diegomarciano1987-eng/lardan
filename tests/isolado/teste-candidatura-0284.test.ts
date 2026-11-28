@@ -37,9 +37,9 @@ describe("link do teste", () => {
     const b = await rpc<{ token: string; novo: boolean }>(rep, "candidatura_teste_gerar", { _lead: lead });
     expect(b.dados!.token).toBe(a.dados!.token);
     expect(b.dados!.novo).toBe(false);
-    const t = await um<{ origem: string; dias: number }>(`select origem, round(extract(epoch from expira_em - criado_em)/86400)::int dias from public.candidatura_testes where token=$1`, [a.dados!.token]);
+    const t = await um<{ origem: string; validade: string }>(`select origem, expira_em::text validade from public.candidatura_testes where token=$1`, [a.dados!.token]);
     expect(t.origem).toBe("representante");
-    expect(t.dias).toBe(15);
+    expect(t.validade).toBe("9999-12-31 23:59:59+00");
   });
   test("representante NÃO gera link de candidata de outra carteira; consultora também não", async () => {
     expect((await rpc(rep, "candidatura_teste_gerar", { _lead: leadOutro })).erro).toContain("sem_permissao");

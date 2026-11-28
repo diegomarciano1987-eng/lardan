@@ -6,10 +6,13 @@
 import * as React from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Check, Loader2 } from "lucide-react";
-import { testeAbrir, testeConcluir, testeSalvar } from "@/lib/candidatura-teste/teste.functions";
+import { testeAbrir, testeConcluir, testeSalvar, testeSalvarDiscEscolha } from "@/lib/candidatura-teste/teste.functions";
+import { Button } from "@/components/ui/button";
+import { GrupoDisc } from "./GrupoDisc";
+import { respostaDiscCompleta, type EscolhaDisc } from "@/lib/candidatura-teste/disc-selecao";
 import {
-  ACEITE_TEXTO, DISC, DISC_ABERTURA, ESCALA, FATORES, FINAL_TEXTO, FINAL_TEXTO_SEM_DOCUMENTOS, FRASES, ORGANIZACAO, PARTE1, PARTE2_ABERTURA, RESTRICAO, SITE,
-  type Fator, type Opcao, type RespostaDisc, type Respostas,
+  ACEITE_TEXTO, DISC, ESCALA, FINAL_TEXTO, FINAL_TEXTO_SEM_DOCUMENTOS, FRASES, ORGANIZACAO, PARTE1, PARTE2_ABERTURA, RESTRICAO, SITE,
+  type Opcao, type RespostaDisc, type Respostas,
 } from "@/lib/candidatura-teste/perguntas";
 
 type Estado = Awaited<ReturnType<typeof testeAbrir>>;
@@ -25,9 +28,9 @@ function Escolha({ titulo, opcoes, valor, onChange }: { titulo: string; opcoes: 
       <legend className="mb-2 text-base font-semibold text-foreground">{titulo}</legend>
       <div className="grid gap-2">
         {opcoes.map((o) => (
-          <button key={o.codigo} type="button" aria-pressed={valor === o.codigo} onClick={() => onChange(o.codigo)} className={`${btn} ${valor === o.codigo ? marcado : livre}`}>
+          <Button variant="outline" key={o.codigo} type="button" aria-pressed={valor === o.codigo} onClick={() => onChange(o.codigo)} className={`h-auto justify-start whitespace-normal ${btn} ${valor === o.codigo ? marcado : livre}`}>
             {o.texto}
-          </button>
+          </Button>
         ))}
       </div>
     </fieldset>
@@ -41,7 +44,7 @@ function primeiraTela(e: Estado): Tela {
   if (!r.experiencia_venda || !r.horas_semana || !r.local_trabalho || !r.contatos_semana || !r.publico_feminino || !r.onde_pretende_vender?.length || !r.contatos_whatsapp) return { tipo: "p1" };
   if (ORGANIZACAO.some((o) => !r[o.id]) || !r.restricao_declarada || FRASES.some((f) => typeof r.frases?.[f.id] !== "number")) return { tipo: "p2" };
   const d = e.disc_respostas as (RespostaDisc | null)[];
-  const g = DISC.findIndex((_, i) => !d[i]);
+  const g = DISC.findIndex((_, i) => { const resposta = d[i]; return !resposta || !respostaDiscCompleta(resposta); });
   return { tipo: "disc", grupo: g < 0 ? DISC.length - 1 : g };
 }
 
@@ -50,11 +53,13 @@ export function TesteCandidatura({ token, novaAba = false }: { token: string; no
   const abrirFn = useServerFn(testeAbrir);
   const salvarFn = useServerFn(testeSalvar);
   const concluirFn = useServerFn(testeConcluir);
+  const salvarDiscFn = useServerFn(testeSalvarDiscEscolha);
   const [estado, setEstado] = React.useState<Estado | null>(null);
   const [erro, setErro] = React.useState<string | null>(null);
   const [tela, setTela] = React.useState<Tela | null>(null);
   const [r, setR] = React.useState<Respostas>({});
   const [disc, setDisc] = React.useState<(RespostaDisc | null)[]>([]);
+  const [rascunhos, setRascunhos] = React.useState<Record<string, EscolhaDisc>>({});
   const [aceite, setAceite] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
   const [devolutiva, setDevolutiva] = React.useState<string | null>(null);
@@ -63,7 +68,7 @@ export function TesteCandidatura({ token, novaAba = false }: { token: string; no
 
   React.useEffect(() => {
     abrirFn({ data: { token } })
-      .then((e) => { setEstado(e); setR(e.respostas as Respostas); setDisc(e.disc_respostas as (RespostaDisc | null)[]); setDevolutiva(e.devolutiva); setDocumentos(e.documentos ?? null); setTela(primeiraTela(e)); })
+      .then((e) => { setEstado(e); setR(e.respostas as Respostas); setDisc(e.disc_respostas as (RespostaDisc | null)[]); setRascunhos(e.disc_rascunhos); setDevolutiva(e.devolutiva); setDocumentos(e.documentos ?? null); setTela(primeiraTela(e)); })
       .catch((x: Error) => setErro(x.message));
   }, [token, abrirFn]);
   React.useEffect(() => { topo.current?.scrollIntoView({ block: "start", behavior: "smooth" }); }, [tela]);
@@ -125,10 +130,10 @@ export function TesteCandidatura({ token, novaAba = false }: { token: string; no
             {PARTE1.onde_pretende_vender.opcoes.map((o) => {
               const on = r.onde_pretende_vender?.includes(o.codigo) ?? false;
               return (
-                <button key={o.codigo} type="button" aria-pressed={on} className={`${btn} ${on ? marcado : livre}`}
+                <Button variant="outline" key={o.codigo} type="button" aria-pressed={on} className={`h-auto justify-start whitespace-normal ${btn} ${on ? marcado : livre}`}
                   onClick={() => set("onde_pretende_vender", on ? (r.onde_pretende_vender ?? []).filter((x) => x !== o.codigo) : [...(r.onde_pretende_vender ?? []), o.codigo])}>
                   {on && <Check className="mr-1 inline size-4" />}{o.texto}
-                </button>
+                </Button>
               );
             })}
           </div>
@@ -162,11 +167,11 @@ export function TesteCandidatura({ token, novaAba = false }: { token: string; no
                 {ESCALA.map((rot, i) => {
                   const v = i + 1; const on = r.frases?.[f.id] === v;
                   return (
-                    <button key={v} type="button" aria-pressed={on} aria-label={rot}
+                    <Button variant="outline" key={v} type="button" aria-pressed={on} aria-label={rot}
                       onClick={() => setR((o) => ({ ...o, frases: { ...(o.frases ?? {}), [f.id]: v } }))}
-                      className={`min-h-14 rounded-xl border px-1 py-2 text-[0.7rem] leading-tight [overflow-wrap:anywhere] ${on ? marcado : livre}`}>
+                      className={`h-auto min-h-14 whitespace-normal rounded-xl border px-1 py-2 text-[0.7rem] leading-tight [overflow-wrap:anywhere] ${on ? marcado : livre}`}>
                       {rot}
-                    </button>
+                    </Button>
                   );
                 })}
               </div>
@@ -180,7 +185,15 @@ export function TesteCandidatura({ token, novaAba = false }: { token: string; no
       </div>
     );
   } else if (tela.tipo === "disc") {
-    corpo = <GrupoDisc key={tela.grupo} grupo={tela.grupo} ordem={ordem[tela.grupo] ?? [0, 1, 2, 3]} atual={disc[tela.grupo] ?? null} busy={busy}
+    corpo = <GrupoDisc key={tela.grupo} grupo={tela.grupo} ordem={ordem[tela.grupo] ?? [0, 1, 2, 3]} atual={rascunhos[String(tela.grupo)] ?? disc[tela.grupo] ?? null} busy={busy}
+      onSalvar={async (escolha) => {
+        await salvarDiscFn({ data: { token, grupo: tela.grupo, ...escolha } });
+        setRascunhos((anteriores) => ({ ...anteriores, [String(tela.grupo)]: escolha }));
+        setDisc((anteriores) => {
+          const novo = [...anteriores]; while (novo.length < DISC.length) novo.push(null);
+          novo[tela.grupo] = respostaDiscCompleta(escolha); return novo;
+        });
+      }}
       onVoltar={tela.grupo > 0 ? () => setTela({ tipo: "disc", grupo: tela.grupo - 1 }) : () => setTela({ tipo: "p2" })}
       onConfirmar={async (resp) => {
         if (!(await salvar(3, {}, { disc: { grupo: tela.grupo, ...resp } }))) return;
@@ -223,53 +236,12 @@ export function TesteCandidatura({ token, novaAba = false }: { token: string; no
   );
 }
 
-function GrupoDisc({ grupo, ordem, atual, busy, onVoltar, onConfirmar }: {
-  grupo: number; ordem: number[]; atual: RespostaDisc | null; busy: boolean; onVoltar: () => void; onConfirmar: (r: RespostaDisc) => void;
-}) {
-  const [mais, setMais] = React.useState<Fator | null>(atual?.mais ?? null);
-  const [menos, setMenos] = React.useState<Fator | null>(atual?.menos ?? null);
-  const g = DISC[grupo]!;
-  return (
-    <div className="space-y-5">
-      <div className="flex items-baseline justify-between gap-3">
-        <h1 className="text-2xl text-foreground">Parte 3 · Perfil</h1>
-        <span className="text-sm tabular-nums text-muted-foreground">{grupo + 1} de {DISC.length}</span>
-      </div>
-      {grupo === 0 && <p className="rounded-xl bg-muted p-4 text-sm leading-relaxed text-foreground">{DISC_ABERTURA}</p>}
-      <div className="h-1.5 rounded-full bg-muted"><div className="h-1.5 rounded-full bg-primary" style={{ width: `${((grupo + 1) / DISC.length) * 100}%` }} /></div>
-      <p className="text-base font-semibold text-foreground">{g.enunciado}</p>
-      <ul className="space-y-2">
-        {ordem.map((idx) => {
-          const f = FATORES[idx]!;
-          return (
-            <li key={idx} className="rounded-xl border border-border bg-card p-3">
-              <p className="mb-2 text-base text-foreground">{g.frases[idx]}</p>
-              <div className="grid grid-cols-2 gap-2">
-                <button type="button" aria-pressed={mais === f} onClick={() => { setMais(f); if (menos === f) setMenos(null); }}
-                  className={`min-h-11 rounded-lg border text-sm ${mais === f ? "border-primary bg-primary text-primary-foreground font-semibold" : "border-border"}`}>Mais</button>
-                <button type="button" aria-pressed={menos === f} onClick={() => { setMenos(f); if (mais === f) setMais(null); }}
-                  className={`min-h-11 rounded-lg border text-sm ${menos === f ? "border-foreground bg-foreground text-background font-semibold" : "border-border"}`}>Menos</button>
-              </div>
-            </li>
-          );
-        })}
-      </ul>
-      <div className="grid grid-cols-[auto_1fr] gap-2">
-        <button type="button" onClick={onVoltar} className="min-h-12 rounded-xl border border-border px-4 text-sm">Voltar</button>
-        <Avancar disabled={!mais || !menos || busy} busy={busy} onClick={() => mais && menos && onConfirmar({ mais, menos })}>
-          {grupo + 1 === DISC.length ? "Concluir" : "Próximo"}
-        </Avancar>
-      </div>
-    </div>
-  );
-}
-
 function Avancar({ children, disabled, busy, onClick }: { children: React.ReactNode; disabled: boolean; busy: boolean; onClick: () => void }) {
   return (
-    <button type="button" disabled={disabled} onClick={onClick}
-      className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary px-6 text-base font-semibold text-primary-foreground disabled:opacity-50">
+    <Button type="button" disabled={disabled} onClick={onClick}
+      className="h-auto min-h-12 w-full gap-2 rounded-xl px-6 text-base">
       {busy && <Loader2 className="size-4 animate-spin" />}{children}
-    </button>
+    </Button>
   );
 }
 

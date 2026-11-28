@@ -127,8 +127,10 @@ export function decidir(c: Contexto, l: Leitura): Passo {
       if (c.testeConcluido) return { enviar: [{ tipo: "texto", texto: TEXTO.analisando(c.nome) }], estado: "teste_feito", limparProxima: true };
       if (l.intencao === "nao") return naoQuer;
       if (l.intencao === "pensar") return { enviar: [{ tipo: "texto", texto: TEXTO.pensar(c.nome) }] };
+      // Pedir o link de novo ("pode me mandar o link?") é atendido na hora, mesmo escrito como pergunta.
+      if (l.link) return { enviar: [{ tipo: "link_teste", modelo: "link_de_novo" }] };
       if (l.duvida) return paraPessoa("Dúvida sobre o teste");
-      if (l.intencao === "sim" || l.link) return { enviar: [{ tipo: "link_teste", modelo: "link_de_novo" }] };
+      if (l.intencao === "sim") return { enviar: [{ tipo: "link_teste", modelo: "link_de_novo" }] };
       return paraPessoa("Mensagem durante o teste");
     case "teste_feito":
       if (l.duvida || !l.entendeu) return paraPessoa("Mensagem depois do teste");

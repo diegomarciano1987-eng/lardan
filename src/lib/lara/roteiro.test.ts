@@ -78,6 +78,7 @@ describe("próximo passo", () => {
   });
   it("durante o teste: pede o link de novo; dúvida vai para pessoa", () => {
     expect(decidir(ctx({ estado: "lembrete" }), ler("me manda o link de novo")).enviar[0]).toMatchObject({ tipo: "link_teste", modelo: "link_de_novo" });
+    expect(decidir(ctx({ estado: "teste" }), ler("Oi Lara\nPode me enviar o link com as perguntas de novo por favor")).enviar[0]).toMatchObject({ tipo: "link_teste", modelo: "link_de_novo" });
     expect(decidir(ctx({ estado: "teste" }), ler("como faço a parte 3?")).humano).toBeTruthy();
   });
   it("recusada: pedir revisão registra; áudio pede texto", () => {

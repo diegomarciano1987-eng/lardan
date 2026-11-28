@@ -96,11 +96,18 @@ async function search(term: string, caps: Capability[], escopo: Escopo): Promise
   };
   const blocoLeads = async () => {
   if (podeLeads) {
+    // 0428: com 3+ números busca também WhatsApp; CPF só pelo número completo (11 dígitos).
+    const digitos = term.replace(/\D/g, "");
+    const porNumero = [
+      digitos.length >= 3 ? `whatsapp_norm.like.%${digitos}%` : null,
+      digitos.length === 11 ? `cpf_digits.eq.${digitos}` : null,
+    ].filter(Boolean).join(",");
+    const nome = term.replace(/[,()%]/g, " ").trim();
     const [leads, contatos] = await Promise.all([
       supabase
         .from("leads")
         .select("id,full_name,protocol,status")
-        .or(`full_name.ilike.${like},protocol.ilike.${like}`)
+        .or([`full_name.ilike.%${nome}%`, `protocol.ilike.%${nome}%`, porNumero].filter(Boolean).join(","))
         .limit(LIMIT),
       supabase
         .from("contact_requests")

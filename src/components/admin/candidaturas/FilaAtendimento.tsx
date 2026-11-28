@@ -56,8 +56,11 @@ export function FilaAtendimento({ filtros }: { filtros: Filtros }) {
       flush
     >
       <p className="border-b border-line px-5 py-3 text-xs text-ledger-muted">
-        Atenda de cima para baixo: verdes de maior nota primeiro, depois amarelas, depois quem ainda não respondeu o teste.
-        As vermelhas ficam por último, mas continuam na fila: o teste nunca é motivo de recusa sozinho.
+        {filtros.ordem === "novos"
+          ? "Mostrando as candidaturas mais novas primeiro (pelo último envio do formulário)."
+          : filtros.ordem === "antigos"
+            ? "Mostrando quem espera há mais tempo primeiro (pelo último envio do formulário)."
+            : "Atenda de cima para baixo: verdes de maior nota primeiro, depois amarelas, depois quem ainda não respondeu o teste. As vermelhas ficam por último, mas continuam na fila: o teste nunca é motivo de recusa sozinho."}
       </p>
       <div className="flex flex-wrap gap-4 border-b border-line px-5 py-3 text-xs text-ledger-muted">
         <span><strong className="text-success">{resumo.verde}</strong> verdes</span>

@@ -1,5 +1,11 @@
 # Roadmap — correções imediatas 17/11
 
+## 28/11 — Pacote 0428: reenvio, Lara e busca da Captação
+- [x] Aplicar as funções de reabertura de candidatura, repescagem da Lara, busca e ordenação.
+- [x] Aplicar a página de protocolo/teste, formulário e seletores de ordem sem alterar a Lara ligada.
+- [x] Rodar bancada isolada (6/6), compilação sem erros e conferir as quatro funções na base real.
+- [ ] Publicar o pacote validado e conferir a página pública no ar; jornada visual validada sem mensagens de teste.
+
 ## 28/11 — Google Tag Manager público
 - [x] Instalar GTM-WK8WWR2R com escolhas regionais separadas e manter áreas privadas isoladas.
 - [x] Validar aceite, recusa, retirada e navegação; atualizar aviso de privacidade, sem publicar.

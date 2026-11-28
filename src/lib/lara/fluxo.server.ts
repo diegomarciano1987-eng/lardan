@@ -144,6 +144,12 @@ export async function processarFila(n = 20) {
 export async function rodarRotina() {
   const ativa = await chamar<boolean>("lara_ativa");
   const prazos = ativa ? await chamar<{ lembretes: number; expiradas: number }>("lara_prazos") : { lembretes: 0, expiradas: 0 };
+  // 0428: quem enviou o formulário nas últimas 24 h e ficou sem conversa (falha no envio, reenvio, Lara ligada depois) começa agora.
+  let iniciadas = 0;
+  if (ativa) {
+    try { iniciadas = await chamar<number>("lara_iniciar_pendentes", { _n: 20 }); }
+    catch (e) { console.error("[lara] pendentes:", (e as Error).message); }
+  }
   const fila = await processarFila(50);
-  return { ...prazos, ...fila };
+  return { ...prazos, iniciadas, ...fila };
 }

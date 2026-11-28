@@ -239,6 +239,8 @@ export interface Filtros {
   concluidas?: boolean | undefined;
   /** 0395: Captação — "site" (Seja Lardan) ou "representante" (link e app do representante). */
   canal?: "site" | "representante" | undefined;
+  /** 0428: prioridade (padrão da Fila) | novos (padrão de Kanban/Lista) | antigos. */
+  ordem?: "prioridade" | "novos" | "antigos" | undefined;
 }
 
 /* -------------------------------------------------------- chamadas -- */

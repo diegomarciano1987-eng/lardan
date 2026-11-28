@@ -22933,6 +22933,10 @@ export type Database = {
         Args: { _key: string; _lead: string; _nota: string }
         Returns: undefined
       }
+      captacao_reenvio: {
+        Args: { _payload: Json; _protocolo: string }
+        Returns: Json
+      }
       captacao_representantes: { Args: never; Returns: Json }
       captacao_requisitos: { Args: { _lead: string }; Returns: Json }
       captacao_requisitos_falta: { Args: { _r: Json }; Returns: string[] }
@@ -23828,6 +23832,10 @@ export type Database = {
         Returns: undefined
       }
       crm_board: { Args: { _f?: Json }; Returns: Json }
+      crm_busca_bate: {
+        Args: { _l: Database["public"]["Tables"]["leads"]["Row"]; _q: string }
+        Returns: boolean
+      }
       crm_card: {
         Args: { _l: Database["public"]["Tables"]["leads"]["Row"] }
         Returns: Json
@@ -23923,6 +23931,10 @@ export type Database = {
       }
       crm_teste_resumo: { Args: { _lead: string }; Returns: Json }
       crm_touch_contact: { Args: { _lead: string }; Returns: undefined }
+      crm_ultimo_envio: {
+        Args: { _criado: string; _lead: string }
+        Returns: string
+      }
       crm_whatsapp_click: { Args: { _lead: string }; Returns: Json }
       doc_canon: { Args: { v: string }; Returns: string }
       doc_is_valid: { Args: { v: string }; Returns: boolean }
@@ -25071,7 +25083,9 @@ export type Database = {
       }
       lara_fila_pegar: { Args: { _n?: number }; Returns: Json[] }
       lara_iniciar: { Args: { _lead: string }; Returns: Json }
+      lara_iniciar_pendentes: { Args: { _n?: number }; Returns: number }
       lara_iniciar_protocolo: { Args: { _protocolo: string }; Returns: Json }
+      lara_iniciar_registrado: { Args: { _lead: string }; Returns: Json }
       lara_ligar: { Args: { _ativa: boolean }; Returns: boolean }
       lara_prazos: { Args: never; Returns: Json }
       lara_pre_aprovada: { Args: { _lead: string }; Returns: undefined }

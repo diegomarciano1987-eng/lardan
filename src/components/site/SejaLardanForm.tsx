@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { Loader2, Search } from "lucide-react";
 import { PRIVACY_VERSION } from "@/lib/privacy";
@@ -8,11 +9,9 @@ import { capturarTracking, registrarIndicacao } from "@/lib/crm/tracking";
 import { supabase } from "@/integrations/supabase/client";
 import { enviarCandidatura } from "@/lib/crm/candidaturas.functions";
 import { SmartSelect } from "@/components/premium/SmartSelect";
-import { CandidaturaRecebidaDialog } from "@/components/site/CandidaturaRecebidaDialog";
+import { guardarCandidaturaRecebida } from "@/lib/candidatura-teste/recebida";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { TesteCandidatura } from "@/components/candidatura-teste/TesteCandidatura";
 import { ACEITE_TEXTO, SITE } from "@/lib/candidatura-teste/perguntas";
 import { consultarCepPublico, listarMunicipiosPublico } from "@/lib/br/lookup.functions";
 import {
@@ -72,13 +71,7 @@ export function SejaLardanForm({ indicacao, modo = "site" }: { indicacao?: strin
   const [busy, setBusy] = useState(false);
   const [nascBr, setNascBr] = useState("");
   const [erro, setErro] = useState<string | null>(null);
-  const [protocolo, setProtocolo] = useState<string | null>(null);
-  const [popupAberto, setPopupAberto] = useState(false);
-  function fecharPopup() {
-    setPopupAberto(false);
-    setTimeout(() => document.getElementById("candidatura-confirmacao")?.scrollIntoView({ behavior: "smooth", block: "center" }), 50);
-  }
-  const [foiReenvio, setFoiReenvio] = useState(false);
+  const navigate = useNavigate();
   const [semNumero, setSemNumero] = useState(false);
   const [uf, setUf] = useState("");
   const [cep, setCep] = useState("");
@@ -92,8 +85,6 @@ export function SejaLardanForm({ indicacao, modo = "site" }: { indicacao?: strin
   const [disponibilidade, setDisponibilidade] = useState("");
   const [experiencia, setExperiencia] = useState("");
   const [aceiteContato, setAceiteContato] = useState(false);
-  const [testeToken, setTesteToken] = useState<string | null>(null);
-  const [testeAberto, setTesteAberto] = useState(false);
   const [sonhoValor, setSonhoValor] = useState("");
   const [consultandoCep, setConsultandoCep] = useState(false);
   const [estadoCep, setEstadoCep] = useState<string | null>(null);
@@ -183,8 +174,8 @@ export function SejaLardanForm({ indicacao, modo = "site" }: { indicacao?: strin
       return;
     }
     // 0395: todas as perguntas são obrigatórias (o consentimento de novidades continua opcional)
-    const faltaCampo = !madrinha && !texto("quem_indicou") ? "Conte quem te indicou (se ninguém, escreva: ninguém)."
-      : !texto("email") ? "Informe o seu e-mail."
+    // 0428: "Quem te indicou?" saiu — a indicação vem só pelo link do app da consultora.
+    const faltaCampo = !texto("email") ? "Informe o seu e-mail."
       : !texto("street") ? "Informe a rua."
       : !semNumero && !texto("street_number") ? "Informe o número (ou marque Sem número)."
       : normalizarCep(cep).estado !== "valido" ? "Informe um CEP válido."
@@ -245,7 +236,6 @@ export function SejaLardanForm({ indicacao, modo = "site" }: { indicacao?: strin
             source: modo === "indicacao" ? "indicacao/link" : "site/seja-lardan",
             privacy_version: PRIVACY_VERSION,
             marketing_consent: marketingConsent,
-            quem_indicou: madrinha ? undefined : texto("quem_indicou"),
           }) as never,
           tracking: capturarTracking(),
         },
@@ -265,58 +255,20 @@ export function SejaLardanForm({ indicacao, modo = "site" }: { indicacao?: strin
         );
         return;
       }
-      setFoiReenvio(resposta.reenvio);
-      setProtocolo(resposta.protocolo);
-      setTesteToken(resposta.testeToken ?? null);
-      // Com o teste pronto, ele abre direto aqui no site; sem ele, o aviso de sempre.
-      if (resposta.testeToken) setTesteAberto(true);
-      else setPopupAberto(true);
+      // 0428: o protocolo vai para uma página só dele (sem o conteúdo do Seja Lardan), com o teste e os próximos passos.
+      guardarCandidaturaRecebida({
+        protocolo: resposta.protocolo,
+        reenvio: resposta.reenvio,
+        testeToken: resposta.testeToken ?? null,
+        primeiroNome: resposta.primeiroNome ?? texto("first_name") ?? "",
+        madrinha: madrinha ?? null,
+      });
+      void navigate({ to: "/candidatura-recebida" });
     } catch {
       setErro("Não foi possível confirmar o registro. Seus dados continuam preenchidos; tente enviar novamente.");
     } finally {
       setBusy(false);
     }
-  }
-
-  if (protocolo && modo === "indicacao") {
-    return (
-      <div id="candidatura-confirmacao" role="status" className="mx-auto max-w-2xl scroll-mt-24 rounded-xl border border-border bg-card p-8 text-center">
-        <CandidaturaRecebidaDialog open={popupAberto} protocolo={protocolo} reenvio={foiReenvio} onClose={fecharPopup} />
-        <p className="brand-eyebrow mb-3">Candidatura recebida</p>
-        <h2 className="text-3xl text-foreground">Estamos avaliando a sua candidatura</h2>
-        <p className="mt-4 text-base leading-relaxed text-muted-foreground">Retornaremos em breve.</p>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Protocolo <strong className="text-foreground">{protocolo}</strong>
-        </p>
-        <TesteNoSite token={testeToken} aberto={testeAberto} onAbrir={() => setTesteAberto(true)} onFechar={() => setTesteAberto(false)} />
-
-        <a href="/seja-lardan" className="mt-8 inline-flex rounded-full bg-primary px-6 py-3 text-sm font-medium text-primary-foreground">
-          Conheça nosso site e tudo que está à sua disposição
-        </a>
-      </div>
-    );
-  }
-
-  if (protocolo) {
-    return (
-      <div
-        role="status"
-        id="candidatura-confirmacao"
-        className="mx-auto max-w-2xl scroll-mt-24 rounded-xl border border-border bg-card p-8 text-center"
-      >
-        <CandidaturaRecebidaDialog open={popupAberto} protocolo={protocolo} reenvio={foiReenvio} onClose={fecharPopup} />
-
-        <p className="brand-eyebrow mb-3">{foiReenvio ? "Candidatura atualizada" : "Candidatura registrada"}</p>
-        <h2 className="text-3xl text-foreground">Recebemos os seus dados</h2>
-        <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
-          O seu protocolo é <strong className="text-foreground">{protocolo}</strong>. Guarde este
-          número. A equipe Lardan analisa cada candidatura e responde em no máximo 3 dias; não há
-          promessa de aprovação ou renda.
-        </p>
-        <TesteNoSite token={testeToken} aberto={testeAberto} onAbrir={() => setTesteAberto(true)} onFechar={() => setTesteAberto(false)} />
-
-      </div>
-    );
   }
 
   return (
@@ -326,15 +278,6 @@ export function SejaLardanForm({ indicacao, modo = "site" }: { indicacao?: strin
           Você chegou pelo convite de <strong>{madrinha}</strong>, Consultora Lardan.
         </p>
       )}
-      <div>
-        <Label htmlFor="quem_indicou">Quem te indicou?</Label>
-        {madrinha ? (
-          <input id="quem_indicou" readOnly value={madrinha} className={field} />
-        ) : (
-          <input id="quem_indicou" name="quem_indicou" required maxLength={120} placeholder="Nome ou código da consultora (se ninguém, escreva: ninguém)" className={field} />
-        )}
-        {madrinha && <p className="mt-1 text-xs text-muted-foreground">Preenchido pelo link de convite.</p>}
-      </div>
       <fieldset className="space-y-4">
         <legend className="brand-eyebrow mb-4">Dados de contato</legend>
         <div className="grid gap-4 sm:grid-cols-2">
@@ -628,27 +571,6 @@ function EscolhaSite({ titulo, opcoes, valor, onChange }: { titulo: string; opco
         ))}
       </div>
     </div>
-  );
-}
-
-/** 0284: o teste de candidatura abre aqui mesmo no site, numa janela de tela cheia. */
-function TesteNoSite({ token, aberto, onAbrir, onFechar }: { token: string | null; aberto: boolean; onAbrir: () => void; onFechar: () => void }) {
-  if (!token) return null;
-  return (
-    <>
-      <div className="mt-6 rounded-xl border border-primary/30 bg-primary/5 p-5 text-left">
-        <p className="text-base font-semibold text-foreground">Próximo passo: o seu teste de perfil</p>
-        <p className="mt-1 text-sm text-muted-foreground">São uns 10 minutos. Fica salvo a cada tela; dá para continuar depois pelo link que vamos mandar no WhatsApp.</p>
-        <Button type="button" onClick={onAbrir} className="mt-4 h-11 rounded-full px-6">Responder agora</Button>
-      </div>
-      <Dialog open={aberto} onOpenChange={(v) => (v ? onAbrir() : onFechar())}>
-        <DialogContent className="h-[100dvh] max-h-[100dvh] w-full max-w-none overflow-y-auto rounded-none p-0 sm:h-[92dvh] sm:max-w-2xl sm:rounded-2xl">
-          <DialogTitle className="sr-only">Teste de candidatura Lardan</DialogTitle>
-          <DialogDescription className="sr-only">Três partes curtas sobre o seu dia a dia, organização e perfil.</DialogDescription>
-          <TesteCandidatura token={token} />
-        </DialogContent>
-      </Dialog>
-    </>
   );
 }
 

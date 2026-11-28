@@ -50,7 +50,7 @@ const Entrada = z.object({
     source: texto(120),
     privacy_version: z.string().trim().min(1).max(60),
     marketing_consent: z.boolean().optional(),
-    // 0159: "Quem te indicou?" (texto livre; pelo link de indicação já vem preenchido)
+    // 0159: "Quem te indicou?" — 0428: saiu do formulário (indicação só pelo link do app); fica opcional para páginas em cache.
     quem_indicou: texto(120),
     // 0284: perguntas do teste que ficam no site (R4/R6) e a autorização de contato pelo WhatsApp
     experiencia_venda: z.enum(["vende_hoje", "ja_vendeu", "nunca"]).optional(),
@@ -174,9 +174,24 @@ export const enviarCandidatura = createServerFn({ method: "POST" })
       console.error("[candidatura] aviso interno falhou:", falha);
     }
 
-    // 0284: link do teste para responder ali mesmo no site (só candidatura nova e com a autorização marcada).
+    // 0428: reenvio (mesmo CPF). Quem não foi aprovada volta para a fila: lead reaberto, nome e contato novos,
+    // testes antigos arquivados. Lead em andamento só é atualizado quando WhatsApp ou e-mail batem (mesma pessoa).
+    let segueFluxo = !r.duplicate;
+    if (r.duplicate) {
+      try {
+        const reenvio = await (cliente as unknown as { rpc: (f: string, a: object) => PromiseLike<{ data: { aberta?: boolean; mesmo_contato?: boolean; teste_concluido?: boolean } | null; error: { message: string } | null }> })
+          .rpc("captacao_reenvio", { _protocolo: r.protocol, _payload: payloadCadastro });
+        if (reenvio.error) throw new Error(reenvio.error.message);
+        segueFluxo = Boolean(reenvio.data?.aberta && reenvio.data?.mesmo_contato);
+      } catch (falha) {
+        console.error("[candidatura] reenvio não tratado:", (falha as Error).message);
+      }
+    }
+
+    // 0284: link do teste para responder ali mesmo no site (com a autorização marcada).
+    // 0428: também no reenvio da própria candidata (teste dela em aberto ou novo, nunca o de outra pessoa).
     let testeToken: string | null = null;
-    if (!r.duplicate && aceite_contato) {
+    if (segueFluxo && aceite_contato) {
       try {
         const { criarTesteDoSite } = await import("@/lib/candidatura-teste/site.server");
         const { ACEITE_TEXTO } = await import("@/lib/candidatura-teste/perguntas");
@@ -186,8 +201,9 @@ export const enviarCandidatura = createServerFn({ method: "POST" })
       }
     }
 
-    // 0402: a Lara abre a conversa no WhatsApp (só candidatura nova, com o aceite; só se a Lara estiver ligada).
-    if (!r.duplicate && aceite_contato) {
+    // 0402: a Lara abre a conversa no WhatsApp (com o aceite; só se a Lara estiver ligada).
+    // 0428: também no reenvio que reabriu a candidatura; quando não começa, o motivo fica na ficha.
+    if (segueFluxo && aceite_contato) {
       try {
         const ini = await (cliente as unknown as { rpc: (f: string, a: object) => PromiseLike<{ data: { iniciada?: boolean } | null; error: unknown }> })
           .rpc("lara_iniciar_protocolo", { _protocolo: r.protocol });
@@ -200,5 +216,5 @@ export const enviarCandidatura = createServerFn({ method: "POST" })
       }
     }
 
-    return { status: "ok" as const, protocolo: r.protocol, reenvio: r.duplicate, testeToken };
+    return { status: "ok" as const, protocolo: r.protocol, reenvio: r.duplicate, testeToken, primeiroNome: data.payload.first_name };
   });

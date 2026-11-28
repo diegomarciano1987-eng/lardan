@@ -53,6 +53,8 @@ type Busca = {
   vista?: "kanban" | "fila" | "conversas" | "aprovadas" | "lista" | "followups" | "concluidos" | "expansao";
   /** 0395: Site (Seja Lardan) ou Representantes (link e app). */
   canal?: "site" | "representante";
+  /** 0428: ordem de exibição — prioridade (padrão da Fila), novos (padrão de Kanban/Lista) ou antigos. */
+  ordem?: "prioridade" | "novos" | "antigos";
   q?: string;
   etapa?: string;
   desfecho?: string;
@@ -81,6 +83,7 @@ export const Route = createFileRoute("/_authenticated/admin/candidaturas")({
     enxugar({
       vista: (s["vista"] as Busca["vista"]) ?? "kanban",
       canal: s["canal"] === "representante" ? "representante" : "site",
+      ordem: s["ordem"] === "prioridade" || s["ordem"] === "novos" || s["ordem"] === "antigos" ? s["ordem"] : undefined,
       q: s["q"],
       etapa: s["etapa"],
       desfecho: s["desfecho"],
@@ -249,11 +252,25 @@ function CandidaturasPage() {
   });
 
   const r = radar.data;
-  const filtrosAtivos = Object.entries(filtros).filter(([, v]) => v !== undefined && v !== "");
+  // 0428: canal e ordem não são filtros (não entram no "Limpar filtros").
+  const filtrosAtivos = Object.entries(filtros).filter(([k, v]) => k !== "canal" && k !== "ordem" && v !== undefined && v !== "");
 
   const setFiltro = (chave: keyof Filtros, valor: string | undefined) =>
     void navigate({ search: (s) => enxugar({ ...s, [chave]: valor }), replace: true });
   const setVista = (v: Busca["vista"]) => void navigate({ search: (s) => enxugar({ ...s, vista: v }) });
+  // 0428: a última ordem escolhida fica guardada neste aparelho.
+  const setOrdem = (v: string) => {
+    try { localStorage.setItem("lardan:captacao:ordem", v); } catch { /* sem armazenamento: só a URL */ }
+    void navigate({ search: (s) => enxugar({ ...s, ordem: v }), replace: true });
+  };
+  useEffect(() => {
+    if (busca.ordem) return;
+    let salva: string | null = null;
+    try { salva = localStorage.getItem("lardan:captacao:ordem"); } catch { salva = null; }
+    if (salva === "novos" || salva === "antigos" || (salva === "prioridade" && busca.vista === "fila")) {
+      void navigate({ search: (s) => enxugar({ ...s, ordem: salva }), replace: true });
+    }
+  }, [busca.ordem, busca.vista, navigate]);
 
   if (!podeVer) {
     return (
@@ -403,9 +420,21 @@ function CandidaturasPage() {
           type="search"
           value={textoBusca}
           onChange={(e) => setTextoBusca(e.target.value)}
-          placeholder="Buscar por nome, WhatsApp, e-mail, cidade ou protocolo"
+          placeholder="Buscar por nome, CPF, WhatsApp, e-mail, cidade ou protocolo"
           aria-label="Buscar candidatura"
           className="h-10 min-w-[280px] flex-1 rounded-lg border border-line bg-surface px-3.5 text-sm text-ledger-text"
+        />
+        <SmartSelect
+          className="w-48"
+          value={busca.ordem ?? (busca.vista === "fila" ? "prioridade" : "novos")}
+          onChange={(v) => setOrdem(v)}
+          placeholder="Ordem"
+          searchThreshold={99}
+          options={[
+            ...(busca.vista === "fila" ? [{ value: "prioridade", label: "Ordem: prioridade" }] : []),
+            { value: "novos", label: "Mais novos primeiro" },
+            { value: "antigos", label: "Mais antigos primeiro" },
+          ]}
         />
         <SmartSelect
           className="w-44"
@@ -453,7 +482,7 @@ function CandidaturasPage() {
         {filtrosAtivos.length > 0 && (
           <button
             type="button"
-            onClick={() => void navigate({ search: enxugar({ vista: busca.vista, canal: busca.canal }) })}
+            onClick={() => void navigate({ search: enxugar({ vista: busca.vista, canal: busca.canal, ordem: busca.ordem }) })}
             className="inline-flex items-center gap-1.5 rounded-lg border border-line px-3 py-2 text-[0.8125rem] font-semibold text-ledger-muted hover:border-danger hover:text-danger"
           >
             <X aria-hidden className="size-3.5" />

@@ -19,6 +19,7 @@ import { Route as AcessoRouteImport } from './routes/acesso'
 import { Route as AjudaRouteImport } from './routes/ajuda'
 import { Route as AneisRouteImport } from './routes/aneis'
 import { Route as BrincosRouteImport } from './routes/brincos'
+import { Route as CandidaturaRecebidaRouteImport } from './routes/candidatura-recebida'
 import { Route as CarrinhoRouteImport } from './routes/carrinho'
 import { Route as ChallengesRouteImport } from './routes/challenges'
 import { Route as ColaresRouteImport } from './routes/colares'
@@ -214,6 +215,11 @@ const AneisRoute = AneisRouteImport.update({
 const BrincosRoute = BrincosRouteImport.update({
   id: '/brincos',
   path: '/brincos',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CandidaturaRecebidaRoute = CandidaturaRecebidaRouteImport.update({
+  id: '/candidatura-recebida',
+  path: '/candidatura-recebida',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CarrinhoRoute = CarrinhoRouteImport.update({
@@ -1058,6 +1064,7 @@ export interface FileRoutesByFullPath {
   '/ajuda': typeof AjudaRoute
   '/aneis': typeof AneisRoute
   '/brincos': typeof BrincosRoute
+  '/candidatura-recebida': typeof CandidaturaRecebidaRoute
   '/carrinho': typeof CarrinhoRoute
   '/challenges': typeof ChallengesRoute
   '/colares': typeof ColaresRoute
@@ -1216,6 +1223,7 @@ export interface FileRoutesByTo {
   '/ajuda': typeof AjudaRoute
   '/aneis': typeof AneisRoute
   '/brincos': typeof BrincosRoute
+  '/candidatura-recebida': typeof CandidaturaRecebidaRoute
   '/carrinho': typeof CarrinhoRoute
   '/challenges': typeof ChallengesRoute
   '/colares': typeof ColaresRoute
@@ -1374,6 +1382,7 @@ export interface FileRoutesById {
   '/ajuda': typeof AjudaRoute
   '/aneis': typeof AneisRoute
   '/brincos': typeof BrincosRoute
+  '/candidatura-recebida': typeof CandidaturaRecebidaRoute
   '/carrinho': typeof CarrinhoRoute
   '/challenges': typeof ChallengesRoute
   '/colares': typeof ColaresRoute
@@ -1534,6 +1543,7 @@ export interface FileRouteTypes {
     | '/ajuda'
     | '/aneis'
     | '/brincos'
+    | '/candidatura-recebida'
     | '/carrinho'
     | '/challenges'
     | '/colares'
@@ -1692,6 +1702,7 @@ export interface FileRouteTypes {
     | '/ajuda'
     | '/aneis'
     | '/brincos'
+    | '/candidatura-recebida'
     | '/carrinho'
     | '/challenges'
     | '/colares'
@@ -1849,6 +1860,7 @@ export interface FileRouteTypes {
     | '/ajuda'
     | '/aneis'
     | '/brincos'
+    | '/candidatura-recebida'
     | '/carrinho'
     | '/challenges'
     | '/colares'
@@ -2009,6 +2021,7 @@ export interface RootRouteChildren {
   AjudaRoute: typeof AjudaRoute
   AneisRoute: typeof AneisRoute
   BrincosRoute: typeof BrincosRoute
+  CandidaturaRecebidaRoute: typeof CandidaturaRecebidaRoute
   CarrinhoRoute: typeof CarrinhoRoute
   ChallengesRoute: typeof ChallengesRoute
   ColaresRoute: typeof ColaresRoute
@@ -2155,6 +2168,13 @@ declare module '@tanstack/react-router' {
       path: '/brincos'
       fullPath: '/brincos'
       preLoaderRoute: typeof BrincosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/candidatura-recebida': {
+      id: '/candidatura-recebida'
+      path: '/candidatura-recebida'
+      fullPath: '/candidatura-recebida'
+      preLoaderRoute: typeof CandidaturaRecebidaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/carrinho': {
@@ -3424,6 +3444,7 @@ const rootRouteChildren: RootRouteChildren = {
   AjudaRoute: AjudaRoute,
   AneisRoute: AneisRoute,
   BrincosRoute: BrincosRoute,
+  CandidaturaRecebidaRoute: CandidaturaRecebidaRoute,
   CarrinhoRoute: CarrinhoRoute,
   ChallengesRoute: ChallengesRoute,
   ColaresRoute: ColaresRoute,

@@ -1,0 +1,1 @@
+- Single bank balance (0432): investment accounts point to their checking account via financial_accounts.conta_principal_id (inactive, history kept); fin_accounts_overview shows the summed saldo on the parent (child 0) plus a read-only composicao; auto sweep lines are marked ignorada 'Saldo único:' by trigger. Why: no manual transfers, totals unchanged.

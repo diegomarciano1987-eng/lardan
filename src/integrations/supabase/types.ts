@@ -12693,6 +12693,53 @@ export type Database = {
           },
         ]
       }
+      lara_cpf_pedidos: {
+        Row: {
+          consulta_id: string | null
+          corrigido_em: string | null
+          cpf_antes: string | null
+          cpf_depois: string | null
+          lead_id: string
+          pedido_em: string
+          respondido_em: string | null
+          resultado: string
+          tentativas: number
+          via: string
+        }
+        Insert: {
+          consulta_id?: string | null
+          corrigido_em?: string | null
+          cpf_antes?: string | null
+          cpf_depois?: string | null
+          lead_id: string
+          pedido_em?: string
+          respondido_em?: string | null
+          resultado?: string
+          tentativas?: number
+          via: string
+        }
+        Update: {
+          consulta_id?: string | null
+          corrigido_em?: string | null
+          cpf_antes?: string | null
+          cpf_depois?: string | null
+          lead_id?: string
+          pedido_em?: string
+          respondido_em?: string | null
+          resultado?: string
+          tentativas?: number
+          via?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lara_cpf_pedidos_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: true
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       lara_fila: {
         Row: {
           autor: string
@@ -12757,6 +12804,10 @@ export type Database = {
       }
       lara_mensagens: {
         Row: {
+          audio_erro: string | null
+          audio_feito_em: string | null
+          audio_proxima_em: string | null
+          audio_tentativas: number
           autor: string
           autor_id: string | null
           criado_em: string
@@ -12764,6 +12815,7 @@ export type Database = {
           erro: string | null
           id: string
           lead_id: string | null
+          midia_id: string | null
           status: string
           template: string | null
           texto: string | null
@@ -12772,6 +12824,10 @@ export type Database = {
           wa_message_id: string | null
         }
         Insert: {
+          audio_erro?: string | null
+          audio_feito_em?: string | null
+          audio_proxima_em?: string | null
+          audio_tentativas?: number
           autor: string
           autor_id?: string | null
           criado_em?: string
@@ -12779,6 +12835,7 @@ export type Database = {
           erro?: string | null
           id?: string
           lead_id?: string | null
+          midia_id?: string | null
           status?: string
           template?: string | null
           texto?: string | null
@@ -12787,6 +12844,10 @@ export type Database = {
           wa_message_id?: string | null
         }
         Update: {
+          audio_erro?: string | null
+          audio_feito_em?: string | null
+          audio_proxima_em?: string | null
+          audio_tentativas?: number
           autor?: string
           autor_id?: string | null
           criado_em?: string
@@ -12794,6 +12855,7 @@ export type Database = {
           erro?: string | null
           id?: string
           lead_id?: string | null
+          midia_id?: string | null
           status?: string
           template?: string | null
           texto?: string | null
@@ -25291,11 +25353,40 @@ export type Database = {
         Returns: undefined
       }
       lara_ativa: { Args: never; Returns: boolean }
+      lara_audio_concluir: {
+        Args: { _erro?: string; _mensagem: string; _texto: string }
+        Returns: Json
+      }
+      lara_audio_pegar: {
+        Args: { _mensagem?: string; _n?: number }
+        Returns: Json
+      }
+      lara_audio_registrar: {
+        Args: { _mensagem: string; _midia: string }
+        Returns: boolean
+      }
+      lara_contexto: { Args: { _lead: string }; Returns: Json }
       lara_conversa_ver: { Args: { _lead: string }; Returns: Json }
       lara_conversas_lista: {
         Args: { _busca?: string; _filtro?: string; _limite?: number }
         Returns: Json
       }
+      lara_cpf_pedir: {
+        Args: {
+          _conteudo: Json
+          _lead: string
+          _registro: string
+          _via: string
+        }
+        Returns: boolean
+      }
+      lara_cpf_pendentes: { Args: { _n?: number }; Returns: Json }
+      lara_cpf_prazos: { Args: never; Returns: number }
+      lara_cpf_resposta: {
+        Args: { _cpf: string; _lead: string }
+        Returns: Json
+      }
+      lara_cpf_situacao: { Args: { _lead: string }; Returns: Json }
       lara_enfileirar: {
         Args: {
           _autor?: string

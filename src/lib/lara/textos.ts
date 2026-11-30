@@ -38,7 +38,8 @@ export const TEXTO = {
   pensar: (nome: string) => `Claro, ${n(nome)}, pensa com calma! Quando quiser seguir, é só me responder aqui que eu te mando o próximo passo.`,
   robo: () => "Sim! Sou a Lara, uma assistente de IA da Lardan Semijoias. Se quiser falar com uma pessoa da equipe, é só pedir.",
   humano: () => "Boa pergunta! Vou chamar uma pessoa da nossa equipe para te responder aqui mesmo, tá bom?",
-  midia: () => "Ainda não consigo ouvir áudios nem ver arquivos por aqui. Pode me escrever, por favor?",
+  // 0439: áudio é transcrito; esta resposta fica para foto, arquivo ou áudio que não deu para entender
+  midia: () => "Não consegui entender esse áudio ou arquivo por aqui. Pode me escrever, por favor?",
   sair: () => "Pronto, não vou mais te mandar mensagens. Se um dia quiser voltar, é só se cadastrar de novo em lardan.com.br. Obrigada!",
   linkDeNovo: (nome: string, link: string) => `Claro, ${n(nome)}! Aqui está o link do seu teste: ${link}\n\nEle fica salvo a cada tela.`,
   analisando: (nome: string) => `Recebemos o seu teste, ${n(nome)}, e estamos analisando. Assim que tiver o resultado, te aviso aqui.`,
@@ -46,6 +47,15 @@ export const TEXTO = {
   contrato: (nome: string, link: string) =>
     `Oi, ${n(nome)}! Seus documentos foram conferidos e está tudo certo. Agora falta só assinar o contrato de consignação da Lardan, pelo celular mesmo, em uns 2 minutos: ${link}\n\n` +
     "Assim que você assinar, a nossa equipe já separa a sua maleta.",
+  // 0439: a consulta não localizou o CPF do cadastro; a Lara pede os 11 números uma única vez
+  cpfPedir: (nome: string) =>
+    `Oi, ${n(nome)}! Fui dar andamento na sua candidatura aqui na Lardan e o CPF do cadastro não foi localizado na consulta. ` +
+    "Acho que ficou algum número trocado na digitação. Pode me mandar aqui os 11 números do seu CPF, por favor? Assim eu confiro e sigo com a sua análise.",
+  cpfCorrigido: (nome: string) =>
+    `Obrigada, ${n(nome)}! Corrigi o seu CPF aqui e já estou conferindo de novo. Assim que tiver o resultado, te aviso por aqui.`,
+  cpfInvalido: () => "Esse número não fechou como um CPF válido. Pode conferir e me mandar de novo só os 11 números, por favor?",
+  cpfPessoa: (nome: string) =>
+    `Obrigada, ${n(nome)}! Vou pedir para uma pessoa da nossa equipe conferir o seu cadastro e ela te responde aqui mesmo.`,
   desconhecido: () =>
     `Oi! Aqui é a Lara, assistente da Lardan Semijoias. Para se candidatar a revendedora, é só preencher em ${SITE}/seja-lardan. ` +
     "Se você já se candidatou com outro número, me diz o seu nome completo que eu chamo a equipe.",
@@ -96,6 +106,16 @@ export const MODELOS: Modelo[] = [
       "pelo celular mesmo, em uns 2 minutos. Assim que você assinar, a nossa equipe já separa a sua maleta.",
     exemplo: ["Maria"],
     botoes: [{ tipo: "URL", texto: "Assinar o contrato", url: "https://app.zapsign.com.br/verificar/{{1}}", exemplo: "https://app.zapsign.com.br/verificar/0123456789abcdef" }],
+  },
+  {
+    // 0439: pedido de CPF fora da janela de 24 h (dentro dela a Lara escreve direto)
+    nome: "lara_cpf_confirmar",
+    categoria: "UTILITY",
+    corpo:
+      "Oi, {{1}}! Aqui é a Lara, da Lardan Semijoias. Fui dar andamento na sua candidatura e o CPF informado no cadastro não foi localizado na consulta, " +
+      "talvez por um número trocado na digitação. Pode me responder por aqui com os 11 números do seu CPF? Assim eu confiro e sigo com a sua análise.",
+    exemplo: ["Maria"],
+    botoes: [],
   },
   {
     nome: "lara_resultado_candidatura",

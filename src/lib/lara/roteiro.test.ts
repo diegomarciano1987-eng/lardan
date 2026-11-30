@@ -1,7 +1,7 @@
 // 0402 — roteiro da Lara: como ela entende a resposta e qual o próximo passo (sem banco e sem rede).
 import { describe, expect, it } from "vitest";
-import { decidir, juntar, ler, type Contexto } from "./roteiro";
-import { BOTAO, MODELOS } from "./textos";
+import { decidir, juntar, ler, lerCpf, type Contexto } from "./roteiro";
+import { BOTAO, MODELOS, TEXTO } from "./textos";
 
 const ctx = (o: Partial<Contexto> = {}): Contexto => ({ estado: "msg1", humano: false, optOut: false, nome: "Maria", testeConcluido: false, soMidia: false, ...o });
 
@@ -96,5 +96,39 @@ describe("modelos da Meta", () => {
       for (const b of m.botoes) expect(b.texto.length).toBeLessThanOrEqual(20);
       expect(m.corpo).not.toMatch(/garant|renda de|ganhe R\$/i);
     }
+  });
+});
+
+// 0439 — a Lara pede o CPF de novo quando a consulta não localiza o do cadastro
+describe("confirmação de CPF", () => {
+  it("acha os 11 números soltos, com pontos e traço ou ditados em áudio", () => {
+    expect(lerCpf("123.456.789-09")).toBe("12345678909");
+    expect(lerCpf("meu cpf é 123 456 789 09, tá?")).toBe("12345678909");
+    expect(lerCpf("1 2 3 4 5 6 7 8 9 0 9")).toBe("12345678909");
+    expect(lerCpf("cpf 123.456.789-09 e meu zap 43 99999-0000")).toBe("12345678909");
+  });
+  it("tentativa com números a menos segue para o banco recusar; conversa sem números não é CPF", () => {
+    expect(lerCpf("1234567890")).toBe("1234567890");
+    expect(lerCpf("moro no número 120")).toBeNull();
+    expect(lerCpf("oi, tudo bem?")).toBeNull();
+    expect(lerCpf("")).toBeNull();
+  });
+  it("no passo do CPF, os números vão para conferência e a Lara não responde antes do banco", () => {
+    const p = decidir(ctx({ estado: "cpf", cpf: "12345678909" }), ler("123.456.789-09"));
+    expect(p).toEqual({ enviar: [], cpf: "12345678909" });
+  });
+  it("dúvida ou outra conversa no passo do CPF vai para uma pessoa; fora desse passo os números não mudam nada", () => {
+    expect(decidir(ctx({ estado: "cpf", cpf: null }), ler("por que precisa do meu cpf?")).humano).toBe("Dúvida na confirmação do CPF");
+    expect(decidir(ctx({ estado: "cpf", cpf: null }), ler("depois eu vejo isso")).humano).toBe("Mensagem na confirmação do CPF");
+    expect(decidir(ctx({ estado: "msg1", cpf: null }), ler("123.456.789-09")).cpf).toBeUndefined();
+  });
+  it("pedir para sair continua valendo no passo do CPF; áudio que não deu para ouvir pede texto", () => {
+    expect(decidir(ctx({ estado: "cpf", cpf: null }), ler("para de me mandar mensagem")).optOut).toBe(true);
+    expect(decidir(ctx({ estado: "cpf", soMidia: true }), ler("")).enviar[0]).toEqual({ tipo: "texto", texto: TEXTO.midia() });
+  });
+  it("o pedido fala dos 11 números e não promete resultado", () => {
+    expect(TEXTO.cpfPedir("Ana")).toContain("11 números do seu CPF");
+    expect(TEXTO.cpfCorrigido("Ana")).not.toMatch(/aprovad/i);
+    expect(MODELOS.some((m) => m.nome === "lara_cpf_confirmar" && m.categoria === "UTILITY")).toBe(true);
   });
 });

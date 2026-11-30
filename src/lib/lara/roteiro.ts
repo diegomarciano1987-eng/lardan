@@ -10,7 +10,7 @@ export type Leitura = {
   intencao: Intencao; duvida: boolean; robo: boolean; sair: boolean; humano: boolean; revisao: boolean; link: boolean;
   comoConheceu: ComoConheceu; entendeu: boolean;
 };
-export type Estado = "nova" | "msg1" | "msg2" | "teste" | "lembrete" | "teste_feito" | "pensando" | "desistiu" | "expirada" | "aprovada" | "recusada" | "revisao_pedida";
+export type Estado = "nova" | "msg1" | "msg2" | "teste" | "lembrete" | "teste_feito" | "pensando" | "desistiu" | "expirada" | "aprovada" | "recusada" | "revisao_pedida" | "cpf";
 
 /** minúsculas, sem acento, espaços simples */
 export const normalizar = (t: string) =>
@@ -72,6 +72,19 @@ export function juntar(regra: Leitura, ia: Partial<Leitura> | null): Leitura {
   };
 }
 
+/**
+ * 0439 — Números que a candidata mandou quando a Lara pediu o CPF: os 11 dígitos (soltos ou com pontos e traço),
+ * ou o que ela digitou quando parece uma tentativa (8 números ou mais). Quem diz se o CPF vale é o banco.
+ */
+export function lerCpf(textoBruto: string | null | undefined): string | null {
+  const t = textoBruto ?? "";
+  const so = t.replace(/\D/g, "");
+  if (so.length === 11) return so;
+  const formato = t.match(/(?<!\d)\d{3}[.\s]?\d{3}[.\s]?\d{3}[-.\s]?\d{2}(?!\d)/);
+  if (formato) return formato[0].replace(/\D/g, "");
+  return so.length >= 8 ? so.slice(0, 20) : null;
+}
+
 export type Envio = { tipo: "texto"; texto: string } | { tipo: "botoes"; texto: string; botoes: string[] } | { tipo: "link_teste"; modelo: "msg3" | "link_de_novo" };
 export type Passo = {
   enviar: Envio[];
@@ -82,9 +95,11 @@ export type Passo = {
   comoConheceu?: ComoConheceu;
   optOut?: boolean;
   revisao?: boolean;
+  /** 0439: números que ela mandou como CPF; o servidor confere e responde. */
+  cpf?: string;
 };
 
-export type Contexto = { estado: Estado; humano: boolean; optOut: boolean; nome: string; testeConcluido: boolean; soMidia: boolean };
+export type Contexto = { estado: Estado; humano: boolean; optOut: boolean; nome: string; testeConcluido: boolean; soMidia: boolean; cpf?: string | null };
 
 const paraPessoa = (motivo: string): Passo => ({ enviar: [{ tipo: "texto", texto: TEXTO.humano() }], humano: motivo });
 
@@ -135,6 +150,10 @@ export function decidir(c: Contexto, l: Leitura): Passo {
     case "teste_feito":
       if (l.duvida || !l.entendeu) return paraPessoa("Mensagem depois do teste");
       return { enviar: [{ tipo: "texto", texto: TEXTO.analisando(c.nome) }] };
+    case "cpf":
+      if (c.cpf) return { enviar: [], cpf: c.cpf };
+      if (l.intencao === "nao") return naoQuer;
+      return paraPessoa(l.duvida ? "Dúvida na confirmação do CPF" : "Mensagem na confirmação do CPF");
     case "recusada":
       if (l.revisao || l.intencao === "sim") return { enviar: [{ tipo: "texto", texto: TEXTO.revisaoRecebida(c.nome) }], revisao: true };
       return paraPessoa("Mensagem depois da recusa");

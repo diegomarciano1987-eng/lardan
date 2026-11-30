@@ -30,6 +30,7 @@ type Conversa = {
 };
 
 export const ESTADO_LARA: Record<string, string> = {
+  cpf: "Confirmando o CPF",
   nova: "Começando", msg1: "Mensagem 1 enviada", msg2: "Explicou o consignado", teste: "Link do teste enviado", lembrete: "Lembrete enviado",
   teste_feito: "Teste feito", pensando: "Vai pensar", desistiu: "Sem interesse agora", expirada: "Expirou sem teste",
   aprovada: "Aprovada (link dos documentos)", recusada: "Recusada (pode pedir revisão)", revisao_pedida: "Pediu revisão",
@@ -168,6 +169,7 @@ function Detalhe({ lead, podeEditar }: { lead: string; podeEditar: boolean }) {
               <p className="mb-0.5 flex items-center gap-1 text-[0.6875rem] font-semibold text-ledger-muted">
                 {m.direcao === "entrada" ? <UserRound className="size-3" aria-hidden /> : m.autor === "equipe" ? <Hand className="size-3" aria-hidden /> : <Bot className="size-3" aria-hidden />}
                 {m.direcao === "entrada" ? "Candidata" : m.autor === "equipe" ? "Equipe" : "Lara"}{m.template ? " · modelo" : ""}
+                {m.tipo === "audio" ? (m.texto && m.texto !== "[audio]" ? " · áudio transcrito" : " · áudio não transcrito") : ""}
               </p>
               <p className="whitespace-pre-line break-words">{m.texto}</p>
               <p className="mt-1 flex items-center justify-end gap-1 text-[0.625rem] text-ledger-muted">

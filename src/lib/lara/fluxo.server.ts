@@ -3,7 +3,7 @@
  * A fila é a única porta de saída (idempotente, com novas tentativas). Desligada (lara_ativa = false):
  * as mensagens que chegam ficam gravadas, mas ninguém responde sozinho.
  */
-import { decidir, juntar, ler, type Contexto, type Envio, type Estado } from "./roteiro";
+import { decidir, juntar, ler, lerCpf, type Contexto, type Envio, type Estado } from "./roteiro";
 import { TEXTO, linkTeste } from "./textos";
 
 type Rpc = (f: string, a?: Record<string, unknown>) => PromiseLike<{ data: unknown; error: { message: string } | null }>;
@@ -19,6 +19,7 @@ type MsgMeta = {
   from: string; id: string; timestamp?: string; type: string;
   text?: { body?: string }; button?: { text?: string; payload?: string };
   interactive?: { button_reply?: { title?: string }; list_reply?: { title?: string } };
+  audio?: { id?: string };
 };
 type StatusMeta = { id: string; status: string; errors?: { code?: number; title?: string; message?: string }[] };
 type Aviso = { entry?: { changes?: { field?: string; value?: { messages?: MsgMeta[]; statuses?: StatusMeta[] } }[] }[] };
@@ -36,6 +37,7 @@ const ETAPA: Record<string, string> = {
   msg2: "a Lara explicou o consignado e perguntou 'Combinado?'",
   teste: "a Lara mandou o link do teste de perfil", lembrete: "a Lara lembrou do teste de perfil",
   recusada: "a Lara avisou que a candidatura não seguiu e ofereceu pedir revisão",
+  cpf: "a Lara pediu para ela mandar de novo os números do CPF",
 };
 
 /** Processa o aviso inteiro da Meta. Nunca lança: o que falhar fica no log e a Meta não reenvia em loop. */
@@ -59,34 +61,50 @@ export async function tratarAviso(aviso: Aviso) {
   return { novas };
 }
 
+type Entrada = {
+  duplicada?: boolean; mensagem_id?: string; lead_id: string | null; estado?: Estado; humano?: boolean; opt_out?: boolean; nome?: string; teste_concluido?: boolean;
+};
+
 async function tratarMensagem(m: MsgMeta) {
   if (!/^\d{10,15}$/.test(m.from ?? "") || !m.id) return;
   const { texto, soMidia, tipo } = textoDe(m);
   const em = m.timestamp ? new Date(Number(m.timestamp) * 1000).toISOString() : new Date().toISOString();
-  const r = await chamar<{ duplicada: boolean; lead_id: string | null; estado?: Estado; humano?: boolean; opt_out?: boolean; nome?: string; teste_concluido?: boolean }>(
-    "lara_entrada", { _wa_id: m.from, _wamid: m.id, _tipo: tipo, _texto: texto, _em: em });
+  const r = await chamar<Entrada>("lara_entrada", { _wa_id: m.from, _wamid: m.id, _tipo: tipo, _texto: texto, _em: em });
   if (r.duplicada) return;
-  const ativa = await chamar<boolean>("lara_ativa");
   const { marcarLida } = await import("./meta.server");
   void marcarLida(m.id);
+  // 0439: áudio de candidata conhecida é transcrito e segue o roteiro como se ela tivesse escrito
+  if (m.type === "audio" && m.audio?.id && r.lead_id && r.mensagem_id) {
+    const guardado = await chamar<boolean>("lara_audio_registrar", { _mensagem: r.mensagem_id, _midia: m.audio.id });
+    if (guardado) { await transcreverAudios(1, r.mensagem_id); return; }
+  }
+  await responder(r, m.from, texto, soMidia);
+}
+
+/** A Lara responde ao que chegou (escrito, botão ou áudio já transcrito). Desligada: fica só o registro. */
+async function responder(r: Entrada, wa: string, texto: string, soMidia: boolean) {
+  const ativa = await chamar<boolean>("lara_ativa");
   if (!ativa) return;
 
   if (!r.lead_id) {
     // número sem candidatura: uma resposta por dia, explicando como se candidatar
     const dia = new Date().toISOString().slice(0, 10);
-    await chamar("lara_enfileirar", { _lead: null, _wa: m.from, _tipo: "texto", _conteudo: { texto: TEXTO.desconhecido() }, _registro: TEXTO.desconhecido(), _chave: `desconhecido:${m.from}:${dia}` });
+    await chamar("lara_enfileirar", { _lead: null, _wa: wa, _tipo: "texto", _conteudo: { texto: TEXTO.desconhecido() }, _registro: TEXTO.desconhecido(), _chave: `desconhecido:${wa}:${dia}` });
     return;
   }
 
+  // 0439: quando a Lara pediu o CPF, os números da resposta nunca vão para a IA
+  const cpf = r.estado === "cpf" && !soMidia ? lerCpf(texto) : null;
   let leitura = ler(soMidia ? "" : texto);
-  if (!soMidia && !leitura.entendeu && !r.humano && !r.opt_out) {
+  if (!soMidia && !cpf && !leitura.entendeu && !r.humano && !r.opt_out) {
     const { lerComIa } = await import("./ia.server");
     leitura = juntar(leitura, await lerComIa(texto, ETAPA[r.estado ?? ""] ?? "conversa de candidatura"));
   }
-  const ctx: Contexto = { estado: r.estado ?? "msg1", humano: !!r.humano, optOut: !!r.opt_out, nome: r.nome ?? "", testeConcluido: !!r.teste_concluido, soMidia };
+  const ctx: Contexto = { estado: r.estado ?? "msg1", humano: !!r.humano, optOut: !!r.opt_out, nome: r.nome ?? "", testeConcluido: !!r.teste_concluido, soMidia, cpf };
   const passo = decidir(ctx, leitura);
 
-  for (const envio of passo.enviar) await enfileirar(r.lead_id, m.from, envio, ctx.nome);
+  for (const envio of passo.enviar) await enfileirar(r.lead_id, wa, envio, ctx.nome);
+  if (passo.cpf) await responderCpf(r.lead_id, wa, passo.cpf, ctx.nome);
   if (passo.revisao) await chamar("lara_revisao_pedir", { _lead: r.lead_id, _texto: texto });
   if (passo.estado || passo.humano || passo.comoConheceu || passo.optOut || passo.limparProxima || passo.proximaEmHoras) {
     await chamar("lara_transicao", {
@@ -99,6 +117,40 @@ async function tratarMensagem(m: MsgMeta) {
       _opt_out: !!passo.optOut,
     });
   }
+}
+
+/** 0439 — O banco confere o CPF (válido, diferente do anterior, sem outro cadastro) e a Lara responde conforme o resultado. */
+async function responderCpf(lead: string, wa: string, cpf: string, nome: string) {
+  const r = await chamar<{ resultado: string }>("lara_cpf_resposta", { _lead: lead, _cpf: cpf });
+  const texto = r.resultado === "corrigido" ? TEXTO.cpfCorrigido(nome)
+    : r.resultado === "invalido" ? TEXTO.cpfInvalido()
+    : r.resultado === "fora" ? null
+    : TEXTO.cpfPessoa(nome);
+  if (texto) await chamar("lara_enfileirar", { _lead: lead, _wa: wa, _tipo: "texto", _conteudo: { texto }, _registro: texto });
+}
+
+type AudioPendente = { id: string; midia_id: string; lead_id: string | null; wa_id: string };
+
+/** 0439 — Transcreve áudios pendentes (o que acabou de chegar ou os que falharam antes) e segue o roteiro com o texto. */
+export async function transcreverAudios(n = 3, mensagem: string | null = null) {
+  const itens = (await chamar<AudioPendente[] | null>("lara_audio_pegar", { _n: n, _mensagem: mensagem })) ?? [];
+  let transcritos = 0;
+  for (const a of itens) {
+    let texto: string | null = null;
+    let erro: string | null = null;
+    try {
+      const { transcreverMidia } = await import("./audio.server");
+      texto = await transcreverMidia(a.midia_id);
+    } catch (e) {
+      erro = (e as Error).message.slice(0, 300);
+      console.error("[lara] áudio:", erro);
+    }
+    const fim = await chamar<{ ok: boolean; final: boolean; contexto: Entrada | null }>("lara_audio_concluir", { _mensagem: a.id, _texto: texto, _erro: erro });
+    if (!fim.contexto) continue;
+    if (fim.ok) { transcritos += 1; await responder(fim.contexto, a.wa_id, texto ?? "", false); }
+    else if (fim.final) await responder(fim.contexto, a.wa_id, "", true); // não deu para ouvir: pede para escrever
+  }
+  return transcritos;
 }
 
 async function enfileirar(lead: string, wa: string, e: Envio, nome: string) {
@@ -140,7 +192,7 @@ export async function processarFila(n = 20) {
   return { enviadas, falhas };
 }
 
-/** Rotina de 1 minuto: lembrete do dia 2, expiração e fila. */
+/** Rotina de 1 minuto: lembrete do dia 2, expiração, áudios pendentes, pedido de CPF e fila. */
 export async function rodarRotina() {
   const ativa = await chamar<boolean>("lara_ativa");
   const prazos = ativa ? await chamar<{ lembretes: number; expiradas: number }>("lara_prazos") : { lembretes: 0, expiradas: 0 };
@@ -150,6 +202,15 @@ export async function rodarRotina() {
     try { iniciadas = await chamar<number>("lara_iniciar_pendentes", { _n: 20 }); }
     catch (e) { console.error("[lara] pendentes:", (e as Error).message); }
   }
+  // 0439: áudios que não deram na hora e CPF não localizado (a Lara pede uma vez; 24 h sem resposta vai para pessoa)
+  let audios = 0;
+  try { audios = await transcreverAudios(3); }
+  catch (e) { console.error("[lara] áudios:", (e as Error).message); }
+  let cpf = { pedidos: 0, vencidos: 0 };
+  if (ativa) {
+    try { cpf = await (await import("./cpf.server")).rodarCpf(); }
+    catch (e) { console.error("[lara] cpf:", (e as Error).message); }
+  }
   const fila = await processarFila(50);
-  return { ...prazos, iniciadas, ...fila };
+  return { ...prazos, iniciadas, audios, cpf_pedidos: cpf.pedidos, cpf_vencidos: cpf.vencidos, ...fila };
 }

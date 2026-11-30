@@ -80,6 +80,44 @@ export async function enviarModelo(para: string, nome: string, params: string[],
   }));
 }
 
+const HOSTS_MIDIA = /(^|\.)(fbsbx\.com|facebook\.com|fbcdn\.net|whatsapp\.net)$/;
+
+/** 0439 — Baixa uma mídia recebida (áudio). O endereço vale 5 minutos e só é aceito se for da Meta; nada é guardado. */
+export async function baixarMidia(id: string, limite: number): Promise<{ dados: ArrayBuffer; mime: string }> {
+  if (!/^[0-9A-Za-z_.:-]{3,100}$/.test(id)) throw new ErroMeta("Mídia inválida.", null, true);
+  const info = await graph<{ url?: string; mime_type?: string; file_size?: number | string }>(id, undefined, "GET");
+  if (Number(info.file_size ?? 0) > limite) throw new ErroMeta("Áudio grande demais para transcrever.", null, true);
+  let url: URL;
+  try { url = new URL(info.url ?? ""); } catch { throw new ErroMeta("A Meta não devolveu o endereço da mídia.", null, false); }
+  if (url.protocol !== "https:" || !HOSTS_MIDIA.test(url.hostname)) throw new ErroMeta("Endereço de mídia fora da Meta.", null, true);
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), 20_000);
+  try {
+    const r = await fetch(url, { headers: { Authorization: `Bearer ${env("WHATSAPP_TOKEN")}` }, signal: ctrl.signal });
+    if (!r.ok || !r.body) throw new ErroMeta(`Mídia indisponível (HTTP ${r.status}).`, null, false);
+    const leitor = r.body.getReader();
+    const partes: Uint8Array[] = [];
+    let total = 0;
+    for (;;) {
+      const { done, value } = await leitor.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > limite) { await leitor.cancel(); throw new ErroMeta("Áudio grande demais para transcrever.", null, true); }
+      partes.push(value);
+    }
+    const dados = new ArrayBuffer(total);
+    const visao = new Uint8Array(dados);
+    let pos = 0;
+    for (const p of partes) { visao.set(p, pos); pos += p.byteLength; }
+    return { dados, mime: info.mime_type ?? r.headers.get("content-type") ?? "audio/ogg" };
+  } catch (e) {
+    if (e instanceof ErroMeta) throw e;
+    throw new ErroMeta(`Sem resposta da Meta: ${(e as Error).message}`.slice(0, 300), null, false);
+  } finally {
+    clearTimeout(t);
+  }
+}
+
 export async function marcarLida(wamid: string) {
   try { await graph(`${numero()}/messages`, { messaging_product: "whatsapp", status: "read", message_id: wamid }); } catch { /* só cortesia */ }
 }

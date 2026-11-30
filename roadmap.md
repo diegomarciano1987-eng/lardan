@@ -1,5 +1,11 @@
 # Roadmap — correções imediatas 17/11
 
+## 30/11 — Pacote 0439: Lara ouve áudio e pede o CPF de novo
+- [x] Áudio do WhatsApp transcrito (só o texto fica) e seguindo o roteiro; 3 tentativas antes de pedir para escrever.
+- [x] CPF não localizado: a Lara pede uma vez, corrige o cadastro e reabre a consulta; falhou de novo, vai para uma pessoa.
+- [x] Modelo lara_cpf_confirmar enviado à Meta (em análise); 14 testes isolados novos + 40 antigos + 27 de regra; transcrição real conferida.
+- [ ] Publicar (aguarda autorização do Diego): sem publicar, nada disso roda no WhatsApp real.
+
 ## 30/11 — Pacote 0438: documento não localizado na Assertiva
 - [x] Distinguir 404 Documento não localizado de falha técnica, preservando regras e permissões.
 - [x] Jennifer em Análise, fila concluída às 20:33 UTC; nova interpretação da resposta original registrada e quatro tentativas antigas intactas.

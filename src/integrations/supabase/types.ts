@@ -6824,6 +6824,82 @@ export type Database = {
           },
         ]
       }
+      crm_lead_maleta_vinculos: {
+        Row: {
+          criado_em: string
+          criado_por: string | null
+          cycle_id: string | null
+          lead_id: string
+          lote: string | null
+          motivo: string
+          party_id: string
+          referencia: string
+        }
+        Insert: {
+          criado_em?: string
+          criado_por?: string | null
+          cycle_id?: string | null
+          lead_id: string
+          lote?: string | null
+          motivo: string
+          party_id: string
+          referencia: string
+        }
+        Update: {
+          criado_em?: string
+          criado_por?: string | null
+          cycle_id?: string | null
+          lead_id?: string
+          lote?: string | null
+          motivo?: string
+          party_id?: string
+          referencia?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crm_lead_maleta_vinculos_cycle_id_fkey"
+            columns: ["cycle_id"]
+            isOneToOne: false
+            referencedRelation: "colab_v_kit_cycles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crm_lead_maleta_vinculos_cycle_id_fkey"
+            columns: ["cycle_id"]
+            isOneToOne: false
+            referencedRelation: "kit_cycles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crm_lead_maleta_vinculos_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: true
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crm_lead_maleta_vinculos_party_id_fkey"
+            columns: ["party_id"]
+            isOneToOne: false
+            referencedRelation: "colab_v_parties"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crm_lead_maleta_vinculos_party_id_fkey"
+            columns: ["party_id"]
+            isOneToOne: false
+            referencedRelation: "parties"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crm_lead_maleta_vinculos_party_id_fkey"
+            columns: ["party_id"]
+            isOneToOne: false
+            referencedRelation: "v_network_consultants"
+            referencedColumns: ["party_id"]
+          },
+        ]
+      }
       dossie_links: {
         Row: {
           code: string
@@ -23998,6 +24074,32 @@ export type Database = {
       }
       crm_lead_maleta: {
         Args: { _l: Database["public"]["Tables"]["leads"]["Row"] }
+        Returns: Json
+      }
+      crm_lead_maleta_desvincular: {
+        Args: { _lead: string; _motivo: string }
+        Returns: Json
+      }
+      crm_lead_maleta_vincular: {
+        Args: {
+          _cycle: string
+          _lead: string
+          _motivo: string
+          _party: string
+          _referencia: string
+        }
+        Returns: Json
+      }
+      crm_lead_maleta_vincular_interno: {
+        Args: {
+          _ator: string
+          _cycle: string
+          _lead: string
+          _lote: string
+          _motivo: string
+          _party: string
+          _referencia: string
+        }
         Returns: Json
       }
       crm_list: {

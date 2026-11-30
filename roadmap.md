@@ -1,5 +1,12 @@
 # Roadmap — correções imediatas 17/11
 
+## 30/11 — Pacote 0436: destino na frente do nome, Concluídos e Lara
+- [x] Botões Comercial Interno / Correios / representante na linha de cada aprovada do site, inclusive em "A caminho".
+- [x] 8 consultoras com maleta (9 cards) em Concluídos por vínculo confirmado; teste isolado 3/3 e telas conferidas.
+- [x] Primeira mensagem da Lara para 19 candidatas do site sem atendimento (19 enviadas, 0 erro).
+- [x] Contrato de consignação sem o aviso de não revisado.
+- [x] Cinthia: 4 documentos liberados por Diego; contrato enviado pela ZapSign (produção) às 16:56; aviso da Lara aguarda a Meta aprovar o modelo lara_contrato_assinatura.
+
 ## 30/11 — Pacote 0431: mensagem de erro da Assertiva
 - [x] Exibir o motivo devolvido pela Assertiva nas novas consultas, ocultando CPF e limitando a 200 caracteres; funções conferidas no Cloud.
 - [x] Validar duas aplicações na bancada isolada e o registro oficial de consulta: 19 testes, 79 verificações, zero falhas.

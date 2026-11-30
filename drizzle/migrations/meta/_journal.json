@@ -3053,6 +3053,13 @@
       "when": 1796065961399,
       "tag": "0435_captacao_esteira_ia_contrato_0435",
       "breakpoints": true
+    },
+    {
+      "idx": 436,
+      "version": "7",
+      "when": 1796068306455,
+      "tag": "0436_crm_maleta_confirmada_equipe_0436",
+      "breakpoints": true
     }
   ]
 }

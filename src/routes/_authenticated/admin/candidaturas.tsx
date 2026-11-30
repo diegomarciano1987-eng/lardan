@@ -642,7 +642,7 @@ function CandidaturasPage() {
                         </td>
                         <td className="px-4 py-3 text-xs num">{c.whatsapp}</td>
                         <td className="px-4 py-3 text-xs">
-                          {c.maleta ? (
+                          {c.maleta?.cycle_id ? (
                             <Link
                               to="/admin/maletas/$id"
                               params={{ id: c.maleta.cycle_id }}
@@ -650,6 +650,8 @@ function CandidaturasPage() {
                             >
                               {c.maleta.maleta}
                             </Link>
+                          ) : c.maleta ? (
+                            <span className="font-semibold text-ledger-text" title="Maleta confirmada pela equipe: não está registrada neste sistema.">{c.maleta.maleta}</span>
                           ) : (
                             "—"
                           )}
@@ -834,6 +836,7 @@ const SITUACAO_MALETA: Record<string, string> = {
   operacao: "Com a consultora",
   acerto: "Em acerto",
   encerrada: "Acertada",
+  confirmada: "Confirmada pela equipe",
 };
 function rotuloSituacaoMaleta(s?: string) {
   if (!s) return "—";

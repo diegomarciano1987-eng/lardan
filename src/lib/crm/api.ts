@@ -58,7 +58,7 @@ export interface CandidaturaCard {
   representante?: string | null;
   representante_origem?: string | null;
   /** 0301: primeira maleta da pessoa (não cancelada) — presente = candidata concluída. */
-  maleta?: { cycle_id: string; maleta: string; situacao: string; em: string; party_id: string } | null;
+  maleta?: { cycle_id: string | null; maleta: string; situacao: string; em: string; party_id: string; vinculo?: "equipe" } | null;
   tags: Etiqueta[];
 }
 

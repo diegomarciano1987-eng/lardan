@@ -2,6 +2,7 @@
  * 0398 — Captação: aprovadas sem maleta e os documentos delas.
  * 0435 — "Aprovadas" mostra só quem assinou o contrato; quem ainda está em documentos/conferência/contrato fica em "A caminho".
  * Destinos: Comercial Interno, Correios ou representante; escolher libera a consultora para a montagem.
+ * 0436 — O destino pode ser escolhido já em "A caminho" (antes da assinatura): os botões ficam na linha de cada candidata.
  * Aprovadas (vista da Captação): o Daniel escolhe, para a candidata do site, Correios (a Lardan monta e manda)
  * ou um representante (ela passa para a carteira dele). Candidata de representante volta para ele, sem escolha.
  * DocumentosCandidata (ficha): os 4 itens com foto, conferir ou pedir de novo, e o link para mandar para ela.
@@ -82,11 +83,11 @@ export function Aprovadas({ canal, podeEscolher }: { canal: "site" | "representa
   const reps = useQuery({ queryKey: ["crm", "captacao-reps"], enabled: podeEscolher && canal === "site", staleTime: 300_000,
     queryFn: () => rpc<Rep[]>("captacao_representantes", {}) });
   const definir = useMutation({
-    mutationFn: (a: { lead: string; modo: Modo; rep?: string | null | undefined }) =>
+    mutationFn: (a: { lead: string; modo: Modo; rep?: string | null | undefined; cadastro: boolean }) =>
       rpc<{ modo: Modo; representante: string | null; liberou_montagem: boolean }>("captacao_envio_definir", { _lead: a.lead, _modo: a.modo, _rep: a.rep ?? null, _nota: null }),
-    onSuccess: (r) => {
+    onSuccess: (r, v) => {
       const destino = r.modo === "correios" ? "Correios: a Lardan monta e envia." : r.modo === "interno" ? "Comercial Interno monta e entrega." : `Encaminhada para ${r.representante}.`;
-      toast.success(`${destino} Liberada para a montagem.`);
+      toast.success(`${destino} ${v.cadastro ? "Liberada para a montagem." : "Ela entra na montagem assim que o cadastro for criado, depois da conferência dos documentos."}`);
       void qc.invalidateQueries({ queryKey: ["crm", "aprovadas"] });
       void qc.invalidateQueries({ queryKey: ["captacao-montagem"] });
     },
@@ -106,14 +107,14 @@ export function Aprovadas({ canal, podeEscolher }: { canal: "site" | "representa
   const caminho = itens.filter((a) => !(a.fase === "pronta" || !!a.envio));
   return (
     <div className="space-y-6">
-      <Panel title={`Aprovadas com contrato assinado · ${prontas.length}`} flush>
+      <Panel title={`Contrato assinado ou já encaminhadas · ${prontas.length}`} flush>
         <p className="border-b border-line px-5 py-3 text-xs text-ledger-muted">
           {canal === "site"
-            ? "Só entra aqui quem já assinou o contrato. Escolha quem cuida da maleta: Comercial Interno, Correios ou um representante. Ao escolher, ela fica liberada para a montagem."
+            ? "Quem já assinou o contrato e quem já teve o destino escolhido. Escolha quem cuida da maleta: Comercial Interno, Correios ou um representante. Ao escolher, ela fica liberada para a montagem."
             : "Candidatas de representante voltam para ele: com o contrato assinado, o app dele libera a maleta."}
         </p>
         {prontas.length === 0 ? (
-          <div className="px-5"><EmptyState title="Nenhuma aprovada com contrato assinado esperando maleta." description="Assim que a candidata assina o contrato, ela aparece aqui." /></div>
+          <div className="px-5"><EmptyState title="Nenhuma aprovada com contrato assinado ou encaminhada esperando maleta." description="Assim que a candidata assina o contrato ou alguém escolhe quem cuida da maleta, ela aparece aqui." /></div>
         ) : (
           <ul className="divide-y divide-line-soft">
             {prontas.map((a) => (
@@ -125,7 +126,7 @@ export function Aprovadas({ canal, podeEscolher }: { canal: "site" | "representa
                 <div className="flex flex-wrap items-center gap-2">
                   {a.fase === "pronta"
                     ? <span className="inline-flex items-center gap-1 rounded-full bg-success/15 px-2 py-0.5 text-[0.6875rem] font-semibold text-success"><FileSignature aria-hidden className="size-3.5" /> Contrato assinado{a.contrato?.assinado_em ? ` em ${dataBR(a.contrato.assinado_em)}` : ""}</span>
-                    : <span className="rounded-full bg-warning/15 px-2 py-0.5 text-[0.6875rem] font-semibold text-warning" title={situacao(a)}>Encaminhada antes · {FASE[a.fase].rotulo.toLowerCase()}</span>}
+                    : <span className="rounded-full bg-warning/15 px-2 py-0.5 text-[0.6875rem] font-semibold text-warning" title={situacao(a)}>Encaminhada · {FASE[a.fase].rotulo.toLowerCase()}</span>}
                   <Docs d={a.docs} />
                 </div>
                 <div>
@@ -133,7 +134,7 @@ export function Aprovadas({ canal, podeEscolher }: { canal: "site" | "representa
                     <p className="inline-flex items-center gap-1.5 text-sm"><UserRound aria-hidden className="size-4" /> Com o representante {a.representante?.nome ?? ""}</p>
                   ) : (
                     <Envio a={a} reps={reps.data ?? []} pode={podeEscolher} ocupado={definir.isPending}
-                      onDefinir={(modo, rep) => definir.mutate({ lead: a.id, modo, rep })} />
+                      onDefinir={(modo, rep) => definir.mutate({ lead: a.id, modo, rep, cadastro: !!a.party_id })} />
                   )}
                 </div>
               </li>
@@ -146,6 +147,7 @@ export function Aprovadas({ canal, podeEscolher }: { canal: "site" | "representa
         <p className="border-b border-line px-5 py-3 text-xs text-ledger-muted">
           Aprovadas no crédito que ainda não assinaram. Os documentos são conferidos sozinhos (nome e CPF do documento contra o cadastro) e o contrato sai em seguida pela ZapSign, com aviso da Lara.
           O que a conferência não fechar fica aqui com o motivo, para uma pessoa olhar. Nada é recusado sozinho.
+          {canal === "site" && " Você já pode escolher quem cuida da maleta na linha de cada uma, mesmo antes da assinatura."}
         </p>
         {caminho.length === 0 ? (
           <div className="px-5"><EmptyState title="Ninguém a caminho." description="Quando alguém for aprovada no crédito, ela aparece aqui até assinar o contrato." /></div>
@@ -195,6 +197,13 @@ export function Aprovadas({ canal, podeEscolher }: { canal: "site" | "representa
                       </button>
                     )}
                   </div>
+                  {a.canal === "site" && (
+                    <div className="space-y-1.5 rounded-xl bg-surface-muted/60 px-3 py-2.5 lg:col-span-3">
+                      <p className="text-[0.6875rem] font-semibold uppercase tracking-wide text-ledger-muted">Quem cuida da maleta</p>
+                      <Envio a={a} reps={reps.data ?? []} pode={podeEscolher} ocupado={definir.isPending}
+                        onDefinir={(modo, rep) => definir.mutate({ lead: a.id, modo, rep, cadastro: !!a.party_id })} />
+                    </div>
+                  )}
                 </li>
               );
             })}
@@ -216,7 +225,7 @@ function Envio({ a, reps, pode, ocupado, onDefinir }: {
   const escolhido = reps.find((r) => r.id === rep);
   return (
     <div className="space-y-2">
-      {atual && <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-success"><PackageCheck aria-hidden className="size-4" /> {atual} · liberada para a montagem</p>}
+      {atual && <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-success"><PackageCheck aria-hidden className="size-4" /> {atual} · {a.party_id ? "liberada para a montagem" : "entra na montagem quando o cadastro for criado"}</p>}
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" disabled={ocupado || a.envio?.modo === "interno"} onClick={() => onDefinir("interno")}
           title="A equipe interna monta e entrega a maleta. Libera para a montagem."

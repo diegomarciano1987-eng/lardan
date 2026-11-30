@@ -25500,6 +25500,10 @@ export type Database = {
         }
         Returns: Json
       }
+      maleta_direta_abrir_segunda: {
+        Args: { _consultora: string; _motivo: string }
+        Returns: Json
+      }
       maleta_direta_consultoras: {
         Args: { _search: string }
         Returns: {
@@ -25509,6 +25513,18 @@ export type Database = {
           party_id: string
           praca: string
           praca_id: string
+        }[]
+      }
+      maleta_direta_em_andamento: {
+        Args: { _consultora: string }
+        Returns: {
+          cycle_id: string
+          data_acerto: string
+          maleta: string
+          maletas: number
+          remessa_id: string
+          remessa_numero: number
+          status: string
         }[]
       }
       maleta_direta_responsaveis: {

@@ -8,7 +8,7 @@ import { DateField } from "@/components/premium/DateField";
 import { supabase } from "@/integrations/supabase/client";
 import { traduzir } from "@/lib/maletas";
 import {
-  abrirMaletaDireta, consultorasMaletaDireta, isoDia, responsaveisMaletaDireta, rotuloConsultora,
+  abrirMaletaDireta, abrirSegundaMaletaDireta, consultorasMaletaDireta, maletaDiretaEmAndamento, isoDia, responsaveisMaletaDireta, rotuloConsultora,
   type ConsultoraDireta, type TipoEnvio,
 } from "@/lib/remessas";
 
@@ -62,6 +62,8 @@ export function NovaMaletaDireta({ aoCriar }: { aoCriar: (cycleId: string) => vo
     setConsultora(id);
     setEscolhida((achadas.data ?? []).find((p) => p.party_id === id) ?? (id === escolhida?.party_id ? escolhida : null));
     setPraca("");
+    setMotivo("");
+    setAvulsa(false);
   }
 
   const hojeSP = new Date(new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" }) + "T00:00:00");
@@ -73,6 +75,23 @@ export function NovaMaletaDireta({ aoCriar }: { aoCriar: (cycleId: string) => vo
     semPraca && !praca && "escolha a praça da cidade dela",
   ].filter(Boolean) as string[];
   const pronto = faltando.length === 0;
+  const [motivo, setMotivo] = React.useState("");
+  const [avulsa, setAvulsa] = React.useState(false);
+  const existente = useQuery({ queryKey: ["maleta-direta", "em-andamento", consultora], queryFn: () => maletaDiretaEmAndamento(consultora), enabled: aberto && !!consultora });
+  const ja = existente.data;
+  const modoSegunda = !!ja && !avulsa;
+  const segunda = useMutation({
+    mutationFn: () => {
+      if (motivo.trim().length < 5) throw new Error("Escreva o motivo da 2ª maleta (mínimo 5 letras).");
+      return abrirSegundaMaletaDireta(consultora, motivo.trim());
+    },
+    onSuccess: (r) => {
+      toast.success(r.repetida ? "A 2ª maleta já estava aberta e vazia: abrindo ela." : `2ª maleta aberta na remessa direta nº ${r.remessa_numero}.`);
+      setAberto(false);
+      aoCriar(r.cycle_id);
+    },
+    onError: (e) => toast.error(traduzir(e)),
+  });
   const abrir = useMutation({
     mutationFn: () => {
       if (!consultora) throw new Error("Escolha a consultora.");
@@ -109,10 +128,10 @@ export function NovaMaletaDireta({ aoCriar }: { aoCriar: (cycleId: string) => vo
             searchPlaceholder="Nome, código ou CPF (mín. 2 letras)" placeholder="Buscar consultora"
             footer={busca.trim().length < 2 ? "Digite ao menos 2 letras do nome, o código ou o CPF" : achadas.data?.length === 30 ? "Mostrando as 30 primeiras: refine a busca" : undefined} />
         </label>
-        <label className="grid gap-1.5 text-sm">
+        {modoSegunda ? null : <label className="grid gap-1.5 text-sm">
           <span className="ledger-eyebrow">Data de acerto <span className="text-destructive">*</span> (obrigatória)</span>
           <DateField value={acerto} onChange={setAcerto} />
-        </label>
+        </label>}
         <label className="grid gap-1.5 text-sm">
           <span className="ledger-eyebrow">Responsável <span className="text-destructive">*</span></span>
           <SmartSelect value={responsavel} onChange={setResponsavel} loading={resps.isFetching}
@@ -139,14 +158,41 @@ export function NovaMaletaDireta({ aoCriar }: { aoCriar: (cycleId: string) => vo
           <SmartSelect value={deposito} onChange={setDeposito} options={depositos.data ?? []} placeholder="Escolher depósito" />
         </label>
       </div>
+      {ja && (
+        <div role="region" aria-label="Maleta já aberta" className="mt-5 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
+          <p className="font-semibold">
+            {escolhida ? rotuloConsultora(escolhida) : "Esta consultora"} já tem a maleta {ja.maleta ?? "—"} aberta na remessa direta nº {ja.remessa_numero}
+            {ja.data_acerto ? ` (acerto ${ja.data_acerto.split("-").reverse().join("/")})` : ""}{ja.maletas > 1 ? ` · ${ja.maletas} maletas nela` : ""}.
+          </p>
+          {modoSegunda ? (
+            <>
+              <p className="mt-1">A nova maleta entra na mesma remessa: mesma data de acerto, vendas somadas na comissão e acerto único no app dela.</p>
+              <label className="mt-3 grid gap-1.5">
+                <span className="ledger-eyebrow">Motivo da 2ª maleta <span className="text-destructive">*</span></span>
+                <input className="admin-input" value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Ex.: vende muito, pediu mais peças" maxLength={200} />
+              </label>
+              <button type="button" className="mt-2 text-xs underline" onClick={() => setAvulsa(true)}>Abrir maleta avulsa com outra data de acerto</button>
+            </>
+          ) : (
+            <button type="button" className="mt-2 text-xs underline" onClick={() => setAvulsa(false)}>Voltar: abrir como 2ª maleta da mesma remessa</button>
+          )}
+        </div>
+      )}
       <div className="mt-5 flex gap-2">
+        {modoSegunda ? (
+          <button type="button" className="admin-btn admin-btn-primary" disabled={segunda.isPending}
+            onClick={() => (motivo.trim().length >= 5 ? segunda.mutate() : toast.error("Escreva o motivo da 2ª maleta (mínimo 5 letras)."))}>
+            {segunda.isPending ? "Abrindo…" : "Abrir 2ª maleta"}
+          </button>
+        ) : (
         <button type="button" className="admin-btn admin-btn-primary" disabled={abrir.isPending}
           onClick={() => (pronto ? abrir.mutate() : toast.error(`Para abrir a maleta: ${faltando.join("; ")}.`))}>
-          {abrir.isPending ? "Abrindo…" : "Abrir maleta"}
+          {abrir.isPending ? "Abrindo…" : avulsa ? "Abrir maleta avulsa" : "Abrir maleta"}
         </button>
+        )}
         <button type="button" className="admin-btn" onClick={() => setAberto(false)}>Cancelar</button>
       </div>
-      {!pronto && (
+      {!pronto && !modoSegunda && (
         <p role="status" className="mt-3 text-sm font-medium text-destructive">
           Falta para abrir: {faltando.join("; ")}.
         </p>

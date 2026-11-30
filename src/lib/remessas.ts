@@ -257,3 +257,10 @@ export const representanteSugerido = async (praca: string) => {
   const l = (data ?? []) as { party_id: string; nome: string; consultoras: number }[];
   return l[0] ?? null;
 };
+
+/** 0434: 2ª (3ª...) maleta direta para a mesma consultora, na mesma remessa direta (comissão e acerto juntos). */
+export interface MaletaDiretaEmAndamento { remessa_id: string; remessa_numero: number; data_acerto: string | null; maleta: string | null; cycle_id: string | null; status: string | null; maletas: number }
+export const maletaDiretaEmAndamento = async (consultora: string) =>
+  ((await rpc<MaletaDiretaEmAndamento[]>("maleta_direta_em_andamento", { _consultora: consultora })) ?? [])[0] ?? null;
+export const abrirSegundaMaletaDireta = (consultora: string, motivo: string) =>
+  rpc<{ cycle_id: string; remessa_id: string; remessa_numero: number; repetida?: boolean; primeira_maleta?: string }>("maleta_direta_abrir_segunda", { _consultora: consultora, _motivo: motivo });

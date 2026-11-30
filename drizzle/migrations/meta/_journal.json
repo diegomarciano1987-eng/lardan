@@ -3039,6 +3039,13 @@
       "when": 1796054003644,
       "tag": "0433_comercial_interno_e_conta_unica_0432",
       "breakpoints": true
+    },
+    {
+      "idx": 434,
+      "version": "7",
+      "when": 1796060172208,
+      "tag": "0434_maleta_direta_segunda",
+      "breakpoints": true
     }
   ]
 }

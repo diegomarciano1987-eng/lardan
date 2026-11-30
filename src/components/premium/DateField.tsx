@@ -52,6 +52,15 @@ export function DateField({
     if (so.length === 0) onChange(undefined);
   }
 
+  // Ano com 2 dígitos (25/01/27) vira 25/01/2027 ao sair do campo.
+  function completarAno() {
+    const so = texto.replace(/\D/g, "");
+    if (so.length !== 6) return;
+    const cheio = `${so.slice(0, 2)}/${so.slice(2, 4)}/20${so.slice(4, 6)}`;
+    const d = parse(cheio, "dd/MM/yyyy", new Date());
+    if (isValid(d)) { setTexto(cheio); onChange(d); }
+  }
+
   return (
     <div className={cn("relative", className)}>
       {name && <input type="hidden" name={name} value={value ? format(value, "yyyy-MM-dd") : ""} />}
@@ -69,6 +78,7 @@ export function DateField({
           inputMode="numeric"
           placeholder={placeholder}
           onChange={(e) => digitar(e.target.value)}
+          onBlur={completarAno}
           className="w-full bg-transparent text-sm tabular-nums outline-none placeholder:text-muted-foreground"
         />
         <Popover open={open} onOpenChange={setOpen}>

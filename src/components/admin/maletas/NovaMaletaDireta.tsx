@@ -64,7 +64,15 @@ export function NovaMaletaDireta({ aoCriar }: { aoCriar: (cycleId: string) => vo
     setPraca("");
   }
 
-  const pronto = !!consultora && !!acerto && !!responsavel && (!semPraca || !!praca);
+  const hojeSP = new Date(new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" }) + "T00:00:00");
+  const faltando = [
+    !consultora && "escolha a consultora",
+    !acerto && "preencha a data de acerto com dia, mês e ano (ex.: 25/01/2027)",
+    acerto && acerto < hojeSP && "a data de acerto não pode ser no passado",
+    !responsavel && "escolha o responsável",
+    semPraca && !praca && "escolha a praça da cidade dela",
+  ].filter(Boolean) as string[];
+  const pronto = faltando.length === 0;
   const abrir = useMutation({
     mutationFn: () => {
       if (!consultora) throw new Error("Escolha a consultora.");
@@ -132,11 +140,17 @@ export function NovaMaletaDireta({ aoCriar }: { aoCriar: (cycleId: string) => vo
         </label>
       </div>
       <div className="mt-5 flex gap-2">
-        <button type="button" className="admin-btn admin-btn-primary" disabled={abrir.isPending || !pronto} onClick={() => abrir.mutate()}>
+        <button type="button" className="admin-btn admin-btn-primary" disabled={abrir.isPending}
+          onClick={() => (pronto ? abrir.mutate() : toast.error(`Para abrir a maleta: ${faltando.join("; ")}.`))}>
           {abrir.isPending ? "Abrindo…" : "Abrir maleta"}
         </button>
         <button type="button" className="admin-btn" onClick={() => setAberto(false)}>Cancelar</button>
       </div>
+      {!pronto && (
+        <p role="status" className="mt-3 text-sm font-medium text-destructive">
+          Falta para abrir: {faltando.join("; ")}.
+        </p>
+      )}
     </Panel>
   );
 }

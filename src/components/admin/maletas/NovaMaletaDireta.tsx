@@ -169,7 +169,7 @@ export function NovaMaletaDireta({ aoCriar }: { aoCriar: (cycleId: string) => vo
               <p className="mt-1">A nova maleta entra na mesma remessa: mesma data de acerto, vendas somadas na comissão e acerto único no app dela.</p>
               <label className="mt-3 grid gap-1.5">
                 <span className="ledger-eyebrow">Motivo da 2ª maleta <span className="text-destructive">*</span></span>
-                <input className="admin-input" value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Ex.: vende muito, pediu mais peças" maxLength={200} />
+                <input className="admin-input !bg-white !text-neutral-900 placeholder:!text-neutral-400" value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Ex.: vende muito, pediu mais peças" maxLength={200} />
               </label>
               <button type="button" className="mt-2 text-xs underline" onClick={() => setAvulsa(true)}>Abrir maleta avulsa com outra data de acerto</button>
             </>

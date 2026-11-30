@@ -3,7 +3,8 @@
  * Documentação: https://integracao.assertivasolucoes.com.br/v3/portal/credito/reference
  *  - token: POST /oauth2/v3/token (Basic id:secret, grant_type=client_credentials), validade em expires_in;
  *  - crédito PF: GET /score/v3/pf/credito/{cpf}?idFinalidade=2 (2 = ciclo de crédito, exigido pela LGPD).
- *    200 = resposta; 202 = CPF inexistente; 429 = mesma consulta nos últimos 2 minutos.
+ *    200 = resposta; 202 ou 404 + "Documento não localizado" = CPF inexistente;
+ *    o registrador oficial distingue outros 404 (falha técnica); 429 = consulta repetida em 2 minutos.
  * Nunca registra CPF nem a resposta em log.
  */
 const BASE = "https://api.assertivasolucoes.com.br";

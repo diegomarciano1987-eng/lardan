@@ -60,6 +60,14 @@ describe("0407 — decisão imediatamente após o teste", () => {
     expect(mocks.rpc).not.toHaveBeenCalledWith("captacao_decidir", expect.anything());
     expect(mocks.rpc).toHaveBeenCalledWith("captacao_fila_concluir", { _lead: "lead-1", _erro: expect.any(String) });
   });
+  it("CPF não localizado segue para revisão e conclui a fila, sem nova tentativa", async () => {
+    mocks.consultar.mockResolvedValue({ reaproveitada: false, situacao: "cpf_nao_encontrado", resultado: "revisar" });
+    mocks.rpc.mockImplementation(async (name: string) => ({ data: name === "captacao_decidir" ? { decisao: "revisao" } : null, error: null }));
+    await processarLeadAoConcluir("lead-1");
+    expect(mocks.consultar).toHaveBeenCalledTimes(1);
+    expect(mocks.rpc.mock.calls.map(([name]) => name)).toEqual(["captacao_decidir", "captacao_fila_concluir"]);
+    expect(mocks.rpc).toHaveBeenCalledWith("captacao_fila_concluir", { _lead: "lead-1", _erro: null });
+  });
   it("CPF inválido vai para revisão humana, nunca para recusa", async () => {
     mocks.consultar.mockRejectedValue(new Error("Sem CPF válido"));
     await processarLeadAoConcluir("lead-1");

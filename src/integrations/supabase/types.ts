@@ -22907,6 +22907,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      assertiva_cpf_nao_encontrado: {
+        Args: { _http: number; _resposta: Json }
+        Returns: boolean
+      }
       assertiva_mensagem_erro: { Args: { _resposta: Json }; Returns: string }
       assinatura_arquivo_salvar: {
         Args: { _doc_token: string; _path: string; _sha: string }

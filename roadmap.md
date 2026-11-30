@@ -1,5 +1,10 @@
 # Roadmap — correções imediatas 17/11
 
+## 30/11 — Pacote 0438: documento não localizado na Assertiva
+- [x] Distinguir 404 Documento não localizado de falha técnica, preservando regras e permissões.
+- [x] Jennifer em Análise, fila concluída às 20:33 UTC; nova interpretação da resposta original registrada e quatro tentativas antigas intactas.
+- [x] 24 testes isolados + 7 da fila passaram; ficha e lista reais conferidas, incluindo recarga, sem erro de página. Provas em /mnt/documents/provas-assertiva-0438; sem publicação.
+
 ## 30/11 — Pacote 0436: destino na frente do nome, Concluídos e Lara
 - [x] Botões Comercial Interno / Correios / representante na linha de cada aprovada do site, inclusive em "A caminho".
 - [x] 8 consultoras com maleta (9 cards) em Concluídos por vínculo confirmado; teste isolado 3/3 e telas conferidas.

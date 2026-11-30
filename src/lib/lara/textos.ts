@@ -43,6 +43,9 @@ export const TEXTO = {
   linkDeNovo: (nome: string, link: string) => `Claro, ${n(nome)}! Aqui está o link do seu teste: ${link}\n\nEle fica salvo a cada tela.`,
   analisando: (nome: string) => `Recebemos o seu teste, ${n(nome)}, e estamos analisando. Assim que tiver o resultado, te aviso aqui.`,
   revisaoRecebida: (nome: string) => `Recebi seu pedido, ${n(nome)}. Uma pessoa da nossa equipe vai rever a sua candidatura e te responde aqui.`,
+  contrato: (nome: string, link: string) =>
+    `Oi, ${n(nome)}! Seus documentos foram conferidos e está tudo certo. Agora falta só assinar o contrato de consignação da Lardan, pelo celular mesmo, em uns 2 minutos: ${link}\n\n` +
+    "Assim que você assinar, a nossa equipe já separa a sua maleta.",
   desconhecido: () =>
     `Oi! Aqui é a Lara, assistente da Lardan Semijoias. Para se candidatar a revendedora, é só preencher em ${SITE}/seja-lardan. ` +
     "Se você já se candidatou com outro número, me diz o seu nome completo que eu chamo a equipe.",
@@ -83,6 +86,16 @@ export const MODELOS: Modelo[] = [
       "comprovante de residência, uma selfie com o documento e a frente da sua casa. Leva uns 5 minutos pelo botão abaixo.",
     exemplo: ["Maria"],
     botoes: [{ tipo: "URL", texto: "Enviar documentos", url: `${SITE}/documentos/{{1}}`, exemplo: `${SITE}/documentos/0123456789abcdef` }],
+  },
+  {
+    // 0435: o link de assinatura é da ZapSign (app.zapsign.com.br/verificar/<código>); o botão só completa o código.
+    nome: "lara_contrato_assinatura",
+    categoria: "UTILITY",
+    corpo:
+      "Oi, {{1}}! Seus documentos foram conferidos e está tudo certo. Agora falta só assinar o contrato de consignação da Lardan, " +
+      "pelo celular mesmo, em uns 2 minutos. Assim que você assinar, a nossa equipe já separa a sua maleta.",
+    exemplo: ["Maria"],
+    botoes: [{ tipo: "URL", texto: "Assinar o contrato", url: "https://app.zapsign.com.br/verificar/{{1}}", exemplo: "https://app.zapsign.com.br/verificar/0123456789abcdef" }],
   },
   {
     nome: "lara_resultado_candidatura",

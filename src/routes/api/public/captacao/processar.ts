@@ -10,7 +10,16 @@ export const Route = createFileRoute("/api/public/captacao/processar")({
         if (authFailure) return authFailure;
         try {
           const { processarFila } = await import("@/lib/captacao/processar.server");
-          return Response.json({ ok: true, ...(await processarFila(10)) });
+          const credito = await processarFila(10);
+          // 0435: conferência dos documentos + contrato (uma por minuto); uma falha aqui não afeta a decisão de crédito.
+          let esteira: unknown = null;
+          try {
+            const { processarEsteira } = await import("@/lib/captacao/esteira.server");
+            esteira = await processarEsteira(1);
+          } catch (e) {
+            console.error("[captacao] esteira:", (e as Error).message.slice(0, 200));
+          }
+          return Response.json({ ok: true, ...credito, documentos: esteira });
         } catch (e) {
           return Response.json({ ok: false, erro: (e as Error).message }, { status: 500 });
         }

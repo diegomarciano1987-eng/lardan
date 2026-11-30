@@ -29,6 +29,19 @@ export interface PedidoAssinatura { tipo: "contrato" | "promissoria"; partyId: s
 /** O banco confere quem pode (assinatura_dados); o texto sai do modelo; o link vai por WhatsApp. */
 export async function enviarAssinatura(c: CtxAssinatura, data: PedidoAssinatura) {
   const dados = await rpcUsuario<Dados>(c, "assinatura_dados", { _tipo: data.tipo, _party: data.partyId, _cycle: data.cycleId ?? null, _rep: data.rep ?? null });
+  return emitir(dados, data, c.userId);
+}
+
+/**
+ * 0435 — Contrato da captação, sem pessoa logada: depois da conferência dos documentos. O banco só entrega os dados
+ * (captacao_contrato_dados, somente servidor) de candidata aprovada e com cadastro; o texto e as travas são os mesmos.
+ */
+export async function enviarContratoCaptacao(lead: string) {
+  const dados = await rpcServidor<Dados & { party_id: string; rep: string | null }>("captacao_contrato_dados", { _lead: lead });
+  return emitir(dados, { tipo: "contrato", partyId: dados.party_id, rep: dados.rep }, null);
+}
+
+async function emitir(dados: Dados, data: PedidoAssinatura, ator: string | null) {
   const pendente = await rpcServidor<{ id: string; sign_url: string | null } | null>("assinatura_pendente",
     { _tipo: data.tipo, _party: data.partyId, _cycle: data.cycleId ?? null });
   if (pendente && !data.reenviar) {
@@ -61,7 +74,7 @@ export async function enviarAssinatura(c: CtxAssinatura, data: PedidoAssinatura)
     ambiente: cfg.ambiente, tipo: data.tipo, party_id: data.partyId, cycle_id: data.cycleId ?? "", rep: data.rep ?? "",
     doc_token: doc.token, signer_token: signer?.token ?? null, sign_url: signer?.sign_url ?? null, status: "pendente",
     titulo, texto_hash: createHash("sha256").update(texto).digest("hex"), valor_cents: dados.campos.valor_cents ?? "",
-    whatsapp: !!fone, ator: c.userId, substitui: pendente?.id ?? "",
+    whatsapp: !!fone, ator: ator ?? "", substitui: pendente?.id ?? "",
   } });
   return { id: reg.id, signUrl: signer?.sign_url ?? null, jaExistia: false, whatsapp: !!fone };
 }

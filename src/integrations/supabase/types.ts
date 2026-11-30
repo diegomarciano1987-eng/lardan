@@ -3749,6 +3749,78 @@ export type Database = {
           },
         ]
       }
+      captacao_esteira: {
+        Row: {
+          assinatura_id: string | null
+          atualizado_em: string
+          contrato_assinado_em: string | null
+          contrato_enviado_em: string | null
+          criado_em: string
+          erro: string | null
+          etapa: string
+          ia: Json | null
+          ia_em: string | null
+          ia_modelo: string | null
+          ia_resultado: string | null
+          lara_em: string | null
+          lara_tentar_em: string | null
+          lead_id: string
+          proxima_em: string
+          tentativas: number
+        }
+        Insert: {
+          assinatura_id?: string | null
+          atualizado_em?: string
+          contrato_assinado_em?: string | null
+          contrato_enviado_em?: string | null
+          criado_em?: string
+          erro?: string | null
+          etapa?: string
+          ia?: Json | null
+          ia_em?: string | null
+          ia_modelo?: string | null
+          ia_resultado?: string | null
+          lara_em?: string | null
+          lara_tentar_em?: string | null
+          lead_id: string
+          proxima_em?: string
+          tentativas?: number
+        }
+        Update: {
+          assinatura_id?: string | null
+          atualizado_em?: string
+          contrato_assinado_em?: string | null
+          contrato_enviado_em?: string | null
+          criado_em?: string
+          erro?: string | null
+          etapa?: string
+          ia?: Json | null
+          ia_em?: string | null
+          ia_modelo?: string | null
+          ia_resultado?: string | null
+          lara_em?: string | null
+          lara_tentar_em?: string | null
+          lead_id?: string
+          proxima_em?: string
+          tentativas?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "captacao_esteira_assinatura_id_fkey"
+            columns: ["assinatura_id"]
+            isOneToOne: false
+            referencedRelation: "assinaturas_digitais"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "captacao_esteira_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: true
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       captacao_fila: {
         Row: {
           criado_em: string
@@ -22761,6 +22833,10 @@ export type Database = {
         Args: { _cycle: string; _party: string; _rep: string; _tipo: string }
         Returns: Json
       }
+      assinatura_dados_interno: {
+        Args: { _cycle: string; _party: string; _rep: string; _tipo: string }
+        Returns: Json
+      }
       assinatura_ler: { Args: { _id: string }; Returns: Json }
       assinatura_ler_por_token: { Args: { _doc_token: string }; Returns: Json }
       assinatura_modelo_salvar: {
@@ -22938,12 +23014,34 @@ export type Database = {
         Args: { _l: Database["public"]["Tables"]["leads"]["Row"] }
         Returns: string
       }
+      captacao_contrato_dados: { Args: { _lead: string }; Returns: Json }
       captacao_decidir: { Args: { _lead: string }; Returns: Json }
       captacao_decisao_ver: { Args: { _lead: string }; Returns: Json }
       captacao_envio_definir: {
         Args: { _lead: string; _modo: string; _nota?: string; _rep?: string }
         Returns: Json
       }
+      captacao_esteira_contrato_registrar: {
+        Args: { _assinatura: string; _ja_existia: boolean; _lead: string }
+        Returns: undefined
+      }
+      captacao_esteira_converter: { Args: { _lead: string }; Returns: Json }
+      captacao_esteira_falha: {
+        Args: { _erro: string; _lead: string; _parar?: boolean }
+        Returns: undefined
+      }
+      captacao_esteira_ia_registrar: {
+        Args: { _ia: Json; _lead: string; _modelo: string; _resultado: string }
+        Returns: string
+      }
+      captacao_esteira_iniciar: { Args: { _lead: string }; Returns: string }
+      captacao_esteira_lara_marcar: {
+        Args: { _enviada: boolean; _lead: string }
+        Returns: undefined
+      }
+      captacao_esteira_lara_pendentes: { Args: { _n?: number }; Returns: Json }
+      captacao_esteira_pegar: { Args: { _n?: number }; Returns: Json }
+      captacao_esteira_ver: { Args: { _lead: string }; Returns: Json }
       captacao_fila_concluir: {
         Args: { _erro?: string; _lead: string }
         Returns: undefined
@@ -22952,6 +23050,7 @@ export type Database = {
       captacao_fila_saude: { Args: never; Returns: Json }
       captacao_fila_tentar_agora: { Args: never; Returns: number }
       captacao_lead_liberado: { Args: { _lead: string }; Returns: boolean }
+      captacao_montagem_painel: { Args: never; Returns: Json }
       captacao_mover_etapa: {
         Args: { _key: string; _lead: string; _nota: string }
         Returns: undefined

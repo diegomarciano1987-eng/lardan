@@ -154,3 +154,9 @@ create table if not exists cron.job(jobid bigserial primary key, jobname text un
 create or replace function cron.schedule(_n text, _s text, _c text) returns bigint language sql as $$
   insert into cron.job(jobname,schedule,command) values (_n,_s,_c) on conflict (jobname) do update set schedule=excluded.schedule, command=excluded.command returning jobid $$;
 create or replace function cron.unschedule(_n text) returns boolean language sql as $$ delete from cron.job where jobname=_n returning true $$;
+
+-- 0433 registra em audit_logs o autor (ID de usuário) de um ajuste de contas. Na bancada esse ID vira um usuário
+-- sintético, sem nenhum dado real, só para a chave estrangeira da auditoria fechar.
+insert into auth.users (id, email, raw_user_meta_data)
+values ('934884cf-48c0-42ed-bb8f-d0f6ec330d7f', 'iso.autor-migracoes@lardan.test', '{"sintetico":true}'::jsonb)
+on conflict do nothing;

@@ -1,5 +1,7 @@
 /**
  * 0398 — Captação: aprovadas sem maleta e os documentos delas.
+ * 0435 — "Aprovadas" mostra só quem assinou o contrato; quem ainda está em documentos/conferência/contrato fica em "A caminho".
+ * Destinos: Comercial Interno, Correios ou representante; escolher libera a consultora para a montagem.
  * Aprovadas (vista da Captação): o Daniel escolhe, para a candidata do site, Correios (a Lardan monta e manda)
  * ou um representante (ela passa para a carteira dele). Candidata de representante volta para ele, sem escolha.
  * DocumentosCandidata (ficha): os 4 itens com foto, conferir ou pedir de novo, e o link para mandar para ela.
@@ -11,7 +13,7 @@ import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { Copy, ExternalLink, MessageCircle, PackageCheck, Truck, UserRound } from "lucide-react";
+import { Building2, Copy, ExternalLink, FileSignature, MessageCircle, PackageCheck, ScanSearch, Truck, UserRound } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { EmptyState, ErrorState, Panel, Skeleton } from "@/components/admin/ui";
 import { SmartSelect } from "@/components/premium/SmartSelect";
@@ -24,7 +26,11 @@ type Aprovada = {
   id: string; nome: string; cidade: string; uf: string; whatsapp: string; protocolo: string; canal: "site" | "representante";
   aprovada_em: string; automatica: boolean; representante: { id: string; nome: string } | null; representante_origem: string | null;
   docs: { token: string | null; finalizado_em: string | null; enviados: number; conferidos: number; refazer: number };
-  envio: { modo: "correios" | "representante"; nota: string | null; em: string; representante: string | null } | null;
+  envio: { modo: "correios" | "representante" | "interno"; nota: string | null; em: string; representante: string | null } | null;
+  party_id: string | null;
+  fase: "documentos" | "conferencia" | "contrato" | "pronta";
+  contrato: { status: "pendente" | "assinado"; enviado_em: string; assinado_em: string | null; link: string | null } | null;
+  esteira: { etapa: "conferir" | "revisao" | "contrato" | "aguardando_assinatura" | "assinado" | "parada"; resultado: "aprovado" | "revisao" | null; motivos: string[]; erro: string | null } | null;
 };
 type Rep = { id: string; nome: string; whatsapp: string | null };
 
@@ -47,90 +53,186 @@ function Docs({ d }: { d: Aprovada["docs"] }) {
   return <span className="rounded-full bg-surface-muted px-2 py-0.5 text-[0.6875rem] font-semibold text-ledger-muted">{d.enviados}/4 enviados</span>;
 }
 
+type Modo = "interno" | "correios" | "representante";
+const FASE: Record<Aprovada["fase"], { rotulo: string; cor: string }> = {
+  documentos: { rotulo: "Enviando documentos", cor: "bg-surface-muted text-ledger-muted" },
+  conferencia: { rotulo: "Conferência dos documentos", cor: "bg-warning/15 text-warning" },
+  contrato: { rotulo: "Contrato para assinar", cor: "bg-champagne-soft text-bronze" },
+  pronta: { rotulo: "Contrato assinado", cor: "bg-success/15 text-success" },
+};
+
+/** O que está acontecendo com quem ainda não assinou — sempre com o motivo, nunca só "aguardando". */
+function situacao(a: Aprovada): string {
+  const e = a.esteira;
+  if (a.fase === "documentos") return a.docs.refazer ? "Ela precisa refazer foto(s) pedida(s) pela equipe." : "Aguardando ela enviar as 4 fotos pelo link.";
+  if (a.fase === "contrato") {
+    if (a.contrato?.status === "pendente") return `Contrato enviado em ${dataBR(a.contrato.enviado_em)} pela ZapSign. Aguardando a assinatura dela.`;
+    if (e?.etapa === "parada") return `O contrato não saiu: ${e.erro ?? "falta um dado no cadastro"}`;
+    return e?.erro ? `Preparando o contrato (nova tentativa em instantes): ${e.erro}` : "Documentos conferidos. O contrato sai em até 1 minuto.";
+  }
+  if (!e) return "Documentos enviados. Peça a conferência automática ou confira na ficha.";
+  if (e.etapa === "revisao") return `A conferência automática pediu o olhar de uma pessoa: ${e.motivos.join(" ") || "abra a ficha para ver as fotos."}`;
+  if (e.etapa === "parada") return `A conferência automática parou: ${e.erro ?? "abra a ficha."}`;
+  return e.erro ? `Conferência automática vai tentar de novo: ${e.erro}` : "Conferência automática em andamento (até 1 minuto).";
+}
+
 export function Aprovadas({ canal, podeEscolher }: { canal: "site" | "representante"; podeEscolher: boolean }) {
   const qc = useQueryClient();
-  const q = useQuery({ queryKey: ["crm", "aprovadas", canal], queryFn: () => rpc<Aprovada[]>("captacao_aprovadas", { _canal: canal }) });
+  const q = useQuery({ queryKey: ["crm", "aprovadas", canal], queryFn: () => rpc<Aprovada[]>("captacao_aprovadas", { _canal: canal }), refetchInterval: 60_000 });
   const reps = useQuery({ queryKey: ["crm", "captacao-reps"], enabled: podeEscolher && canal === "site", staleTime: 300_000,
     queryFn: () => rpc<Rep[]>("captacao_representantes", {}) });
   const definir = useMutation({
-    mutationFn: (a: { lead: string; modo: "correios" | "representante"; rep?: string | null | undefined }) =>
-      rpc<{ modo: string; representante: string | null }>("captacao_envio_definir", { _lead: a.lead, _modo: a.modo, _rep: a.rep ?? null, _nota: null }),
-    onSuccess: (r) => { toast.success(r.modo === "correios" ? "Correios: a Lardan monta e envia." : `Encaminhada para ${r.representante}.`); void qc.invalidateQueries({ queryKey: ["crm", "aprovadas"] }); },
+    mutationFn: (a: { lead: string; modo: Modo; rep?: string | null | undefined }) =>
+      rpc<{ modo: Modo; representante: string | null; liberou_montagem: boolean }>("captacao_envio_definir", { _lead: a.lead, _modo: a.modo, _rep: a.rep ?? null, _nota: null }),
+    onSuccess: (r) => {
+      const destino = r.modo === "correios" ? "Correios: a Lardan monta e envia." : r.modo === "interno" ? "Comercial Interno monta e entrega." : `Encaminhada para ${r.representante}.`;
+      toast.success(`${destino} Liberada para a montagem.`);
+      void qc.invalidateQueries({ queryKey: ["crm", "aprovadas"] });
+      void qc.invalidateQueries({ queryKey: ["captacao-montagem"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  const iniciar = useMutation({
+    mutationFn: (lead: string) => rpc<string>("captacao_esteira_iniciar", { _lead: lead }),
+    onSuccess: (etapa) => { toast.success(etapa === "contrato" ? "Contrato pedido: sai em até 1 minuto." : "Conferência automática pedida: resultado em até 1 minuto."); void qc.invalidateQueries({ queryKey: ["crm", "aprovadas"] }); },
     onError: (e: Error) => toast.error(e.message),
   });
 
   if (q.isLoading) return <Skeleton className="h-[360px] w-full" />;
   if (q.error) return <ErrorState message={(q.error as Error).message} onRetry={() => void q.refetch()} />;
   const itens = q.data ?? [];
+  // Aprovadas = contrato assinado (ou já encaminhada antes desta regra). As outras ficam em "A caminho".
+  const prontas = itens.filter((a) => a.fase === "pronta" || !!a.envio);
+  const caminho = itens.filter((a) => !(a.fase === "pronta" || !!a.envio));
   return (
-    <Panel title={`Aprovadas sem maleta · ${itens.length}`} flush>
-      <p className="border-b border-line px-5 py-3 text-xs text-ledger-muted">
-        {canal === "site"
-          ? "Mande o link dos documentos, confira na ficha e escolha como a maleta vai: Correios (a Lardan monta e envia) ou um representante (ela passa para a carteira dele)."
-          : "Candidatas de representante voltam para ele: o app dele libera a maleta assim que ela é aprovada."}
-      </p>
-      {itens.length === 0 ? (
-        <div className="px-5"><EmptyState title="Nenhuma aprovada esperando maleta." description="Quando alguém for aprovada (sozinha ou pelo Daniel), ela aparece aqui." /></div>
-      ) : (
-        <ul className="divide-y divide-line-soft">
-          {itens.map((a) => (
-            <li key={a.id} className="grid gap-3 px-5 py-4 lg:grid-cols-[1.4fr_1fr_1.6fr] lg:items-center">
-              <div className="min-w-0">
-                <Link to="/admin/candidaturas/$id" params={{ id: a.id }} className="font-semibold text-ledger-text hover:text-bronze">{a.nome}</Link>
-                <p className="text-xs text-ledger-muted">{a.cidade}/{a.uf} · aprovada {a.automatica ? "automaticamente" : "pela equipe"} em {dataBR(a.aprovada_em)}</p>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <Docs d={a.docs} />
-                {a.docs.token ? (
-                  <>
-                    <a href={linkWhatsapp(a.whatsapp, mensagemDocumentos(a.nome, a.docs.token))} target="_blank" rel="noopener noreferrer" className="admin-btn inline-flex items-center gap-1.5" title="Abre o WhatsApp com a mensagem pronta">
-                      <MessageCircle aria-hidden className="size-4" /> Link
-                    </a>
-                    <button type="button" className="admin-btn inline-flex items-center gap-1.5" onClick={() => void navigator.clipboard.writeText(linkDocumentos(a.docs.token!)).then(() => toast.success("Link copiado."))}>
-                      <Copy aria-hidden className="size-4" /> Copiar
-                    </button>
-                  </>
-                ) : (
-                  <Link to="/admin/candidaturas/$id" params={{ id: a.id }} className="text-xs font-semibold text-bronze">Gerar link na ficha</Link>
-                )}
-              </div>
-              <div>
-                {a.canal === "representante" ? (
-                  <p className="inline-flex items-center gap-1.5 text-sm"><UserRound aria-hidden className="size-4" /> Com o representante {a.representante?.nome ?? ""}</p>
-                ) : (
-                  <Envio a={a} reps={reps.data ?? []} pode={podeEscolher} ocupado={definir.isPending}
-                    onDefinir={(modo, rep) => definir.mutate({ lead: a.id, modo, rep })} />
-                )}
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
-    </Panel>
+    <div className="space-y-6">
+      <Panel title={`Aprovadas com contrato assinado · ${prontas.length}`} flush>
+        <p className="border-b border-line px-5 py-3 text-xs text-ledger-muted">
+          {canal === "site"
+            ? "Só entra aqui quem já assinou o contrato. Escolha quem cuida da maleta: Comercial Interno, Correios ou um representante. Ao escolher, ela fica liberada para a montagem."
+            : "Candidatas de representante voltam para ele: com o contrato assinado, o app dele libera a maleta."}
+        </p>
+        {prontas.length === 0 ? (
+          <div className="px-5"><EmptyState title="Nenhuma aprovada com contrato assinado esperando maleta." description="Assim que a candidata assina o contrato, ela aparece aqui." /></div>
+        ) : (
+          <ul className="divide-y divide-line-soft">
+            {prontas.map((a) => (
+              <li key={a.id} className="grid gap-3 px-5 py-4 lg:grid-cols-[1.3fr_0.9fr_2fr] lg:items-center">
+                <div className="min-w-0">
+                  <Link to="/admin/candidaturas/$id" params={{ id: a.id }} className="font-semibold text-ledger-text hover:text-bronze">{a.nome}</Link>
+                  <p className="text-xs text-ledger-muted">{a.cidade}/{a.uf} · aprovada {a.automatica ? "automaticamente" : "pela equipe"} em {dataBR(a.aprovada_em)}</p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  {a.fase === "pronta"
+                    ? <span className="inline-flex items-center gap-1 rounded-full bg-success/15 px-2 py-0.5 text-[0.6875rem] font-semibold text-success"><FileSignature aria-hidden className="size-3.5" /> Contrato assinado{a.contrato?.assinado_em ? ` em ${dataBR(a.contrato.assinado_em)}` : ""}</span>
+                    : <span className="rounded-full bg-warning/15 px-2 py-0.5 text-[0.6875rem] font-semibold text-warning" title={situacao(a)}>Encaminhada antes · {FASE[a.fase].rotulo.toLowerCase()}</span>}
+                  <Docs d={a.docs} />
+                </div>
+                <div>
+                  {a.canal === "representante" ? (
+                    <p className="inline-flex items-center gap-1.5 text-sm"><UserRound aria-hidden className="size-4" /> Com o representante {a.representante?.nome ?? ""}</p>
+                  ) : (
+                    <Envio a={a} reps={reps.data ?? []} pode={podeEscolher} ocupado={definir.isPending}
+                      onDefinir={(modo, rep) => definir.mutate({ lead: a.id, modo, rep })} />
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Panel>
+
+      <Panel title={`A caminho · ${caminho.length}`} flush>
+        <p className="border-b border-line px-5 py-3 text-xs text-ledger-muted">
+          Aprovadas no crédito que ainda não assinaram. Os documentos são conferidos sozinhos (nome e CPF do documento contra o cadastro) e o contrato sai em seguida pela ZapSign, com aviso da Lara.
+          O que a conferência não fechar fica aqui com o motivo, para uma pessoa olhar. Nada é recusado sozinho.
+        </p>
+        {caminho.length === 0 ? (
+          <div className="px-5"><EmptyState title="Ninguém a caminho." description="Quando alguém for aprovada no crédito, ela aparece aqui até assinar o contrato." /></div>
+        ) : (
+          <ul className="divide-y divide-line-soft">
+            {caminho.map((a) => {
+              const precisaPessoa = a.esteira?.etapa === "revisao" || a.esteira?.etapa === "parada";
+              const podePedir = a.fase === "conferencia" && (!a.esteira || precisaPessoa);
+              return (
+                <li key={a.id} className="grid gap-3 px-5 py-4 lg:grid-cols-[1.3fr_2fr_auto] lg:items-center">
+                  <div className="min-w-0">
+                    <Link to="/admin/candidaturas/$id" params={{ id: a.id }} className="font-semibold text-ledger-text hover:text-bronze">{a.nome}</Link>
+                    <p className="text-xs text-ledger-muted">{a.cidade}/{a.uf} · aprovada em {dataBR(a.aprovada_em)}{a.canal === "representante" && a.representante ? ` · ${a.representante.nome}` : ""}</p>
+                  </div>
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className={cn("rounded-full px-2 py-0.5 text-[0.6875rem] font-semibold", precisaPessoa ? "bg-danger/15 text-danger" : FASE[a.fase].cor)}>
+                        {precisaPessoa ? "Precisa de uma pessoa" : FASE[a.fase].rotulo}
+                      </span>
+                      <Docs d={a.docs} />
+                    </div>
+                    <p className="text-xs text-ledger-muted">{situacao(a)}</p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 lg:justify-end">
+                    {a.fase === "documentos" && a.docs.token && (
+                      <>
+                        <a href={linkWhatsapp(a.whatsapp, mensagemDocumentos(a.nome, a.docs.token))} target="_blank" rel="noopener noreferrer" className="admin-btn inline-flex items-center gap-1.5" title="Abre o WhatsApp com a mensagem pronta">
+                          <MessageCircle aria-hidden className="size-4" /> Link
+                        </a>
+                        <button type="button" className="admin-btn inline-flex items-center gap-1.5" onClick={() => void navigator.clipboard.writeText(linkDocumentos(a.docs.token!)).then(() => toast.success("Link copiado."))}>
+                          <Copy aria-hidden className="size-4" /> Copiar
+                        </button>
+                      </>
+                    )}
+                    {a.fase === "documentos" && !a.docs.token && <Link to="/admin/candidaturas/$id" params={{ id: a.id }} className="text-xs font-semibold text-bronze">Gerar link na ficha</Link>}
+                    {podePedir && (
+                      <button type="button" className="admin-btn inline-flex items-center gap-1.5" disabled={iniciar.isPending} onClick={() => iniciar.mutate(a.id)}>
+                        <ScanSearch aria-hidden className="size-4" /> {a.esteira ? "Conferir de novo" : "Conferir sozinho"}
+                      </button>
+                    )}
+                    {(precisaPessoa || a.fase === "conferencia") && (
+                      <Link to="/admin/candidaturas/$id" params={{ id: a.id }} className="admin-btn inline-flex items-center gap-1.5"><ExternalLink aria-hidden className="size-4" /> Ver fotos</Link>
+                    )}
+                    {a.contrato?.status === "pendente" && a.contrato.link && (
+                      <button type="button" className="admin-btn inline-flex items-center gap-1.5" onClick={() => void navigator.clipboard.writeText(a.contrato!.link!).then(() => toast.success("Link do contrato copiado."))}>
+                        <Copy aria-hidden className="size-4" /> Link do contrato
+                      </button>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </Panel>
+    </div>
   );
 }
 
 function Envio({ a, reps, pode, ocupado, onDefinir }: {
-  a: Aprovada; reps: Rep[]; pode: boolean; ocupado: boolean; onDefinir: (modo: "correios" | "representante", rep?: string) => void;
+  a: Aprovada; reps: Rep[]; pode: boolean; ocupado: boolean; onDefinir: (modo: Modo, rep?: string) => void;
 }) {
   const [rep, setRep] = React.useState(a.envio?.modo === "representante" ? a.representante?.id ?? "" : "");
   const atual = a.envio
-    ? a.envio.modo === "correios" ? "Correios: a Lardan monta e envia" : `Representante: ${a.envio.representante ?? ""}`
+    ? a.envio.modo === "correios" ? "Correios: a Lardan monta e envia" : a.envio.modo === "interno" ? "Comercial Interno monta e entrega" : `Representante: ${a.envio.representante ?? ""}`
     : null;
-  if (!pode) return <p className="text-sm text-ledger-muted">{atual ?? "Aguardando a escolha do Daniel."}</p>;
+  if (!pode) return <p className="text-sm text-ledger-muted">{atual ?? "Aguardando a escolha de quem cuida da maleta (precisa da permissão de encaminhar candidaturas)."}</p>;
   const escolhido = reps.find((r) => r.id === rep);
   return (
     <div className="space-y-2">
-      {atual && <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-success"><PackageCheck aria-hidden className="size-4" /> {atual}</p>}
+      {atual && <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-success"><PackageCheck aria-hidden className="size-4" /> {atual} · liberada para a montagem</p>}
       <div className="flex flex-wrap items-center gap-2">
+        <button type="button" disabled={ocupado || a.envio?.modo === "interno"} onClick={() => onDefinir("interno")}
+          title="A equipe interna monta e entrega a maleta. Libera para a montagem."
+          className={cn("admin-btn inline-flex items-center gap-1.5", a.envio?.modo === "interno" && "bg-champagne-soft text-bronze")}>
+          <Building2 aria-hidden className="size-4" /> Comercial Interno
+        </button>
         <button type="button" disabled={ocupado || a.envio?.modo === "correios"} onClick={() => onDefinir("correios")}
+          title="A Lardan monta e envia pelos Correios. Libera para a montagem."
           className={cn("admin-btn inline-flex items-center gap-1.5", a.envio?.modo === "correios" && "bg-champagne-soft text-bronze")}>
           <Truck aria-hidden className="size-4" /> Correios
         </button>
-        <div className="min-w-[12rem] flex-1">
+        <div className="min-w-[11rem] flex-1">
           <SmartSelect value={rep} onChange={setRep} placeholder="Representante…" options={reps.map((r) => ({ value: r.id, label: r.nome }))} />
         </div>
-        <button type="button" disabled={ocupado || !rep || (a.envio?.modo === "representante" && a.representante?.id === rep)} onClick={() => onDefinir("representante", rep)} className="admin-btn">
+        <button type="button" disabled={ocupado || !rep || (a.envio?.modo === "representante" && a.representante?.id === rep)} onClick={() => onDefinir("representante", rep)} className="admin-btn"
+          title={!rep ? "Escolha o representante ao lado." : "Passa para a carteira do representante e libera para a montagem."}>
           Encaminhar
         </button>
       </div>

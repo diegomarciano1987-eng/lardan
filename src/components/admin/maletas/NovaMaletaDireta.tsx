@@ -27,9 +27,15 @@ async function buscarPracas() {
   return ((data ?? []) as unknown as { id: string; nome: string; ativo: boolean }[]).filter((p) => p.ativo).map((p) => ({ value: p.id, label: p.nome }));
 }
 
-export function NovaMaletaDireta({ aoCriar }: { aoCriar: (cycleId: string) => void }) {
+export function NovaMaletaDireta({ aoCriar, pedido }: { aoCriar: (cycleId: string) => void; pedido?: { busca: string; n: number } | null }) {
   const [aberto, setAberto] = React.useState(false);
   const [busca, setBusca] = React.useState("");
+  // 0435: "Montar maleta" em Captação aprovadas abre este formulário já com a busca da consultora.
+  React.useEffect(() => {
+    if (!pedido?.n) return;
+    setAberto(true);
+    setBusca(pedido.busca);
+  }, [pedido?.n, pedido?.busca]);
   const [consultora, setConsultora] = React.useState("");
   const [escolhida, setEscolhida] = React.useState<ConsultoraDireta | null>(null);
   const [acerto, setAcerto] = React.useState<Date | undefined>();

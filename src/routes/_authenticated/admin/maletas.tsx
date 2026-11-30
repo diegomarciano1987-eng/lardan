@@ -21,6 +21,7 @@ import { MaletasNaRua } from "@/components/admin/maletas/MaletasNaRua";
 import { ConfigurarImpressora } from "@/components/admin/maletas/ConfigurarImpressora";
 import { AcertosPainel } from "@/components/admin/maletas/AcertosPainel";
 import { NovaMaletaDireta } from "@/components/admin/maletas/NovaMaletaDireta";
+import { CaptacaoAprovadas } from "@/components/admin/maletas/CaptacaoAprovadas";
 import { RelatorioAcertos } from "@/components/admin/maletas/RelatorioAcertos";
 import { MaletasIndividuais } from "@/components/admin/maletas/MaletasIndividuais";
 import { STATUS_REMESSA, buscarMaletasIndividuais, buscarRemessas, criarRemessa, representanteSugerido, dataBR, definirEnvioRemessa, isoDia, type RemessaCard, type TipoEnvio } from "@/lib/remessas";
@@ -220,6 +221,7 @@ function RemessasPage() {
   const [fonte, setFonte] = React.useState<"lardan" | "jflex">("lardan");
   // 0362: maletas diretas (só responsável) ficam em aba própria, fora da lista de remessas
   const [aba, setAba] = React.useState<"remessas" | "individuais">("remessas");
+  const [pedidoMaleta, setPedidoMaleta] = React.useState<{ busca: string; n: number } | null>(null);
   const individuais = useQuery({ queryKey: ["remessas", "individuais", "", "abertas"], queryFn: () => buscarMaletasIndividuais("", "abertas") });
   const [remessaAberta, setRemessaAberta] = React.useState<number | null>(null);
   const [periodo, setPeriodo] = React.useState<DateRange | undefined>();
@@ -301,8 +303,12 @@ function RemessasPage() {
               </Link>
             )}
             {/* 0356: Nova maleta para TODA colaboradora com módulo de maletas (carteira inclusive) */}
+            {/* 0435: consultoras novas da captação esperando a 1ª maleta (medir e cobrar) */}
+            {(podeMontar || caps.includes("candidaturas.view" as never)) && (
+              <CaptacaoAprovadas aoMontar={podeMontar ? (i) => setPedidoMaleta((p) => ({ busca: i.code ?? i.nome, n: (p?.n ?? 0) + 1 })) : undefined} />
+            )}
             {podeMontar && (
-              <NovaMaletaDireta aoCriar={(id) => {
+              <NovaMaletaDireta pedido={pedidoMaleta} aoCriar={(id) => {
                 qc.invalidateQueries({ queryKey: ["remessas"] });
                 navigate({ to: "/admin/maletas/$id", params: { id } });
               }} />

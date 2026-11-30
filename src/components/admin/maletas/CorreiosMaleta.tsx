@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { Package, Truck } from "lucide-react";
 import { Panel, StatusBadge, type StatusTone } from "@/components/admin/ui";
 import { supabase } from "@/integrations/supabase/client";
+import { A_CAMINHO, ConfirmarEntrega } from "@/components/admin/maletas/ConfirmarEntregaCorreios";
 import {
   correiosCancelarEnvio, correiosEnviarMaleta, correiosEtiqueta, correiosPreviaEnvio, correiosRastrearMaleta,
 } from "@/lib/correios/correios.functions";
@@ -19,6 +20,8 @@ interface Envio {
   valor_declarado_cents: number; previsto_entrega: string | null; postado_em: string | null; entregue_em: string | null;
   codigo_enviado_em: string | null; limite_postagem: string | null; tem_rotulo: boolean; erro: string | null; ambiente: string;
   ultimo_evento: string | null; consultora: string | null; debito_liberado_motivo: string | null; whatsapp: string | null;
+  /** 0437 */
+  entrega_manual?: boolean; entrega_manual_motivo?: string | null; pode_confirmar?: boolean;
 }
 const STATUS: Record<string, { r: string; t: StatusTone }> = {
   criando: { r: "Gerando", t: "neutral" }, pre_postada: { r: "Etiqueta gerada", t: "warning" }, postada: { r: "Postada", t: "info" },
@@ -128,6 +131,7 @@ export function CorreiosMaleta({ cycleId, status, comRepresentante = false }: { 
               {e.limite_postagem ? ` · postar até ${dt(e.limite_postagem)}` : ""}{e.ambiente !== "producao" ? " · homologação" : ""}
             </p>
             {e.ultimo_evento && <p className="text-xs">Último evento: {e.ultimo_evento}</p>}
+            {e.entrega_manual && <p className="text-xs">Entrega confirmada pela equipe{e.entrega_manual_motivo ? `: ${e.entrega_manual_motivo}` : ""}</p>}
             {e.debito_liberado_motivo && <p className="text-xs text-warning">Liberada com débito: {e.debito_liberado_motivo}</p>}
             {e.erro && <p className="text-xs text-destructive">{e.erro}</p>}
             <div className="flex flex-wrap gap-2">
@@ -141,6 +145,9 @@ export function CorreiosMaleta({ cycleId, status, comRepresentante = false }: { 
               {["pre_postada", "criando"].includes(e.status) && (
                 <button type="button" className="admin-btn h-9 px-3 text-xs" disabled={cancelar.isPending}
                   onClick={() => { const m = window.prompt("Motivo do cancelamento:"); if (m && m.trim().length >= 3) cancelar.mutate({ id: e.id, motivo: m }); }}>Cancelar envio</button>
+              )}
+              {e.direcao === "ida" && e.codigo_objeto && e.pode_confirmar && A_CAMINHO.includes(e.status) && (
+                <ConfirmarEntrega envioId={e.id} aoConfirmar={() => void qc.invalidateQueries({ queryKey: ["maletas"] })} />
               )}
             </div>
           </div>

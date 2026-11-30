@@ -3060,6 +3060,13 @@
       "when": 1796068306455,
       "tag": "0436_crm_maleta_confirmada_equipe_0436",
       "breakpoints": true
+    },
+    {
+      "idx": 437,
+      "version": "7",
+      "when": 1796069653781,
+      "tag": "0437_rep_decide_e_entrega_manual_0437",
+      "breakpoints": true
     }
   ]
 }

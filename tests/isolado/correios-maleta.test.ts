@@ -142,6 +142,71 @@ describe("4. rastreio", () => {
   });
 });
 
+describe("4b. entrega confirmada pela equipe (0437)", () => {
+  // maleta de verdade (estoque, composição e conferência pelos motores oficiais), como a que sai da montagem
+  const novoEnvio = async (_status?: string) => {
+    const dep = await criarDeposito(`ISO COR ${marca()}`);
+    const v = await criarVariante(`ISO-COR-MAN-${marca()}`);
+    await adm.unsafe(`update public.product_variants set finished_piece_cost_cents = 1200 where id = $1`, [v]);
+    await porEstoque(v, dep, 5);
+    const cons = await um<{ id: string }>(`insert into public.parties (kind, display_name, legal_name, status, doc) values ('pessoa',$1,$1,'ativo','52998224725') returning id`, [`ISO Manual ${marca()}`]);
+    await endereco(cons.id, "15520011");
+    await adm.unsafe(`insert into public.party_roles (party_id, role) values ($1,'consultora') on conflict do nothing`, [cons.id]);
+    const c = await rpc<{ cycle_id: string }>(master, "kit_cycle_create", { _payload: { origin_location_id: dep, consultora_party_id: cons.id } });
+    const ciclo = c.dados.cycle_id;
+    await rpc(master, "kit_item_upsert", { _cycle: ciclo, _variant: v, _qty: 3 });
+    expect((await rpc(master, "kit_conferir", { _cycle: ciclo, _note: null })).erro).toBeNull();
+    const a = await abrir(ciclo, "ida", master.uid);
+    await resultado(a.dados!, true, `AD${String(Math.floor(Math.random() * 1e9)).padStart(9, "0")}BR`);
+    return { ciclo, party: cons.id, envio: a.dados! };
+  };
+  const hojeSP = async (delta = 0) => (await um<{ d: string }>(`select ((now() at time zone 'America/Sao_Paulo')::date + $1::int)::text d`, [delta])).d;
+
+  test("confirmar a entrega libera a maleta e começa os 30 dias da data informada", async () => {
+    const m = await novoEnvio("expedida");
+    const hoje = await hojeSP();
+    const r = await rpc<{ ok: boolean; com_representante: boolean }>(master, "correios_entrega_confirmar", { _envio: m.envio, _data: hoje, _motivo: "Consultora confirmou no WhatsApp" });
+    expect(r.erro).toBeNull();
+    expect(r.dados.com_representante).toBe(false);
+    const e = await um<{ status: string; manual: boolean; por: string; motivo: string }>(
+      `select status, entrega_manual_em is not null manual, entrega_manual_por::text por, entrega_manual_motivo motivo from public.correios_envios where id = $1`, [m.envio]);
+    expect(e).toMatchObject({ status: "entregue", manual: true, por: master.uid, motivo: "Consultora confirmou no WhatsApp" });
+    const c = await um<{ status: string; dias: number }>(
+      `select k.status::text status, ((k.due_at at time zone 'America/Sao_Paulo')::date - (e.entregue_em at time zone 'America/Sao_Paulo')::date) dias
+         from public.kit_cycles k join public.correios_envios e on e.cycle_id = k.id where e.id = $1`, [m.envio]);
+    expect(c.dias).toBe(30);
+    expect(c.status).toBe("recebida");   // saiu de "a caminho": liberada para a consultora (aguarda o aceite dela)
+    const log = await um<{ n: string }>(`select count(*)::text n from public.audit_logs where action = 'correios.entrega_confirmada_equipe' and entity_id = $1`, [m.envio]);
+    expect(Number(log.n)).toBe(1);
+    // segunda vez: já consta entregue
+    expect((await rpc(master, "correios_entrega_confirmar", { _envio: m.envio, _data: hoje, _motivo: "de novo, sem querer" })).erro).toContain("não está a caminho");
+    // e sai da fila do rastreio
+    const fila = await servico<number>(`select count(*)::int r from public.correios_para_rastrear(200) where id = $1`, [m.envio]);
+    expect(fila.dados).toBe(0);
+  });
+
+  test("data passada conta dela; futuro, sem motivo e sem permissão são recusados", async () => {
+    const m = await novoEnvio("expedida");
+    expect((await rpc(consultora, "correios_entrega_confirmar", { _envio: m.envio, _data: await hojeSP(), _motivo: "quero liberar" })).erro).toContain("Sem permissão");
+    expect((await rpc(master, "correios_entrega_confirmar", { _envio: m.envio, _data: await hojeSP(1), _motivo: "chega amanhã" })).erro).toContain("futuro");
+    expect((await rpc(master, "correios_entrega_confirmar", { _envio: m.envio, _data: await hojeSP(), _motivo: " " })).erro).toContain("como soube");
+    expect((await rpc(master, "correios_entrega_confirmar", { _envio: m.envio, _data: await hojeSP(-3), _motivo: "antes da etiqueta" })).erro).toContain("antes de a etiqueta");
+    await adm.unsafe(`update public.correios_envios set created_at = now() - interval '6 days' where id = $1`, [m.envio]);
+    const ha2 = await hojeSP(-2);
+    expect((await rpc(master, "correios_entrega_confirmar", { _envio: m.envio, _data: ha2, _motivo: "Chegou há dois dias, vizinha avisou" })).erro).toBeNull();
+    const c = await um<{ due: string }>(`select to_char(due_at at time zone 'America/Sao_Paulo','YYYY-MM-DD HH24:MI') due from public.kit_cycles where id = $1`, [m.ciclo]);
+    const esperado = (await um<{ d: string }>(`select to_char($1::date + 30, 'YYYY-MM-DD') || ' 12:00' d`, [ha2])).d;
+    expect(c.due).toBe(esperado);
+  });
+
+  test("a volta não tem entrega para confirmar", async () => {
+    const m = await maleta("encerrada");
+    const a = await abrir(m.ciclo, "volta", montagem.uid);
+    await resultado(a.dados!, true, `AE${String(Math.floor(Math.random() * 1e9)).padStart(9, "0")}BR`);
+    expect((await rpc(montagem, "correios_entrega_confirmar", { _envio: a.dados, _data: await hojeSP(), _motivo: "chegou na Lardan" })).erro).toContain("Só a ida");
+  });
+});
+
 describe("5. volta", () => {
   test("só com acerto fechado; código enviado conta 5 dias; atraso vira alerta", async () => {
     const aberta = await maleta("operacao");

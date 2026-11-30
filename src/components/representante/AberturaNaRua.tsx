@@ -536,7 +536,7 @@ type Situacao = {
   /** 0412 */
   falta?: string[];
   pode_aprovar?: boolean;
-  /** 0427: na Análise, com o crédito dentro da regra, o representante decide se pede os documentos */
+  /** 0427/0437: na Análise o representante decide se pede os documentos, mesmo com o crédito fora da regra */
   pode_pedir_documentos?: boolean;
   resumo?: { semaforo: string | null; perfil_disc: string | null; ipl: number | null; credito: "dentro" | "fora" | "sem_consulta"; score: number | null; score_minimo: number | null; motivos: string[] } | null;
 };
@@ -573,6 +573,8 @@ export function GateAprovacao({ rep, leadId, nome, whatsapp, onLiberada, onFecha
 }) {
   const qc = useQueryClient();
   const [testeAqui, setTesteAqui] = React.useState(false);
+  // 0437: crédito fora da regra não trava; o representante confirma que a decisão é dele
+  const [confirmarFora, setConfirmarFora] = React.useState(false);
   const chave = ["rep", rep, "situacao", leadId];
   const q = useQuery({
     queryKey: chave,
@@ -606,7 +608,7 @@ export function GateAprovacao({ rep, leadId, nome, whatsapp, onLiberada, onFecha
       const { error } = await supabase.rpc("rep_candidata_aprovar" as never, { _rep: rep, _lead: leadId, _nota: null } as never);
       if (error) throw new Error(error.message);
     },
-    onSuccess: () => { toast.success("Aprovada. Pode escolher a maleta."); void qc.invalidateQueries({ queryKey: chave }); },
+    onSuccess: () => { setConfirmarFora(false); toast.success("Aprovada. Pode escolher a maleta."); void qc.invalidateQueries({ queryKey: chave }); },
     onError: (e: Error) => toast.error(e.message),
   });
   const s = q.data;
@@ -663,7 +665,7 @@ export function GateAprovacao({ rep, leadId, nome, whatsapp, onLiberada, onFecha
               ? `Teste e crédito de ${primeiro} passaram. Assim que ela mandar os documentos, a aprovação sai sozinha e a maleta libera.`
               : s.resumo?.credito === "dentro"
                 ? `${primeiro} não passou direto na análise automática. Veja o resumo: se você quiser seguir com ela, peça os documentos e, quando chegarem, aprove.`
-                : `O crédito de ${primeiro} ficou fora da regra. A Lardan (Daniel) decide se segue e se pede os documentos.`}
+                : `O crédito de ${primeiro} ficou fora da regra da Lardan, mas quem decide é você. Veja o resumo: se quiser seguir com ela, peça os documentos e, quando chegarem, aprove.`}
         </p>
         <ResumoCandidata s={s} />
         {docs && (
@@ -685,14 +687,31 @@ export function GateAprovacao({ rep, leadId, nome, whatsapp, onLiberada, onFecha
         )}
         {s.situacao === "analise" && (
           s.pode_aprovar ? (
-            <Button type="button" disabled={aprovar.isPending} onClick={() => aprovar.mutate()} className="min-h-12 w-full rounded-xl text-sm font-semibold">
-              {aprovar.isPending ? "Aprovando…" : `Aprovar ${primeiro}`}
-            </Button>
+            s.resumo?.credito === "fora" && !confirmarFora ? (
+              <Button type="button" onClick={() => setConfirmarFora(true)} className="min-h-12 w-full rounded-xl text-sm font-semibold">
+                {`Aprovar ${primeiro} mesmo assim`}
+              </Button>
+            ) : s.resumo?.credito === "fora" ? (
+              <div className="space-y-2 rounded-xl border border-border p-3">
+                <p className="text-sm font-medium">Confirmar a aprovação de {primeiro}?</p>
+                <p className="text-xs text-muted-foreground">
+                  O crédito dela ficou fora da regra{s.resumo.score != null ? ` (score ${s.resumo.score}${s.resumo.score_minimo != null ? `, mínimo ${s.resumo.score_minimo}` : ""})` : ""}. A decisão é sua e fica registrada no seu nome.
+                </p>
+                <div className="grid grid-cols-2 gap-2">
+                  <button type="button" onClick={() => setConfirmarFora(false)} disabled={aprovar.isPending} className="min-h-11 rounded-xl border border-border text-sm">Voltar</button>
+                  <Button type="button" disabled={aprovar.isPending} onClick={() => aprovar.mutate()} className="min-h-11 rounded-xl text-sm font-semibold">
+                    {aprovar.isPending ? "Aprovando…" : "Sim, aprovar"}
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <Button type="button" disabled={aprovar.isPending} onClick={() => aprovar.mutate()} className="min-h-12 w-full rounded-xl text-sm font-semibold">
+                {aprovar.isPending ? "Aprovando…" : `Aprovar ${primeiro}`}
+              </Button>
+            )
           ) : (
             <p className="text-xs text-muted-foreground">
-              {s.resumo?.credito !== "dentro"
-                ? "O crédito dela ficou fora da regra: só a Lardan (Daniel) pode aprovar."
-                : (s.falta ?? []).length > 0 ? `Para aprovar ainda falta ${(s.falta ?? []).join(", ")}.` : ""}
+              {(s.falta ?? []).length > 0 ? `Para aprovar ainda falta ${(s.falta ?? []).join(", ")}.` : ""}
             </p>
           )
         )}

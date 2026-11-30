@@ -6646,6 +6646,9 @@ export type Database = {
           debito_cents: number | null
           debito_liberado_motivo: string | null
           direcao: string
+          entrega_manual_em: string | null
+          entrega_manual_motivo: string | null
+          entrega_manual_por: string | null
           entregue_em: string | null
           erro: string | null
           eventos: Json
@@ -6678,6 +6681,9 @@ export type Database = {
           debito_cents?: number | null
           debito_liberado_motivo?: string | null
           direcao: string
+          entrega_manual_em?: string | null
+          entrega_manual_motivo?: string | null
+          entrega_manual_por?: string | null
           entregue_em?: string | null
           erro?: string | null
           eventos?: Json
@@ -6710,6 +6716,9 @@ export type Database = {
           debito_cents?: number | null
           debito_liberado_motivo?: string | null
           direcao?: string
+          entrega_manual_em?: string | null
+          entrega_manual_motivo?: string | null
+          entrega_manual_por?: string | null
           entregue_em?: string | null
           erro?: string | null
           eventos?: Json
@@ -23917,6 +23926,10 @@ export type Database = {
       correios_debito_vencido: { Args: { _party: string }; Returns: number }
       correios_eh_servidor: { Args: never; Returns: boolean }
       correios_endereco: { Args: { _party: string }; Returns: Json }
+      correios_entrega_confirmar: {
+        Args: { _data: string; _envio: string; _motivo: string }
+        Returns: Json
+      }
       correios_envio_abrir: {
         Args: {
           _ambiente: string
@@ -23979,6 +23992,9 @@ export type Database = {
           debito_cents: number | null
           debito_liberado_motivo: string | null
           direcao: string
+          entrega_manual_em: string | null
+          entrega_manual_motivo: string | null
+          entrega_manual_por: string | null
           entregue_em: string | null
           erro: string | null
           eventos: Json

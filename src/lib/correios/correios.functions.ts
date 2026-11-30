@@ -216,7 +216,7 @@ export const correiosEtiqueta = createServerFn({ method: "POST" })
   });
 
 /** Atualiza o rastreio (uma maleta, ou todas as pendentes quando chamado pela rotina da manhã). */
-export async function atualizarRastros(cycleId?: string): Promise<{ consultados: number; entregues: number; erros: number }> {
+export async function atualizarRastros(cycleId?: string, completa = false): Promise<{ consultados: number; entregues: number; erros: number }> {
   const api = await import("./api.server");
   if (!api.configCorreios().pronto) return { consultados: 0, entregues: 0, erros: 0 };
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -224,6 +224,15 @@ export async function atualizarRastros(cycleId?: string): Promise<{ consultados:
   if (cycleId) {
     const { data } = await supabaseAdmin.from("correios_envios" as never).select("id,codigo_objeto,cycle_id")
       .eq("cycle_id", cycleId).not("codigo_objeto", "is", null).in("status", ["pre_postada", "postada", "em_transito"]);
+    lista = (data ?? []) as typeof lista;
+  } else if (completa) {
+    // 0437: varredura forçada 1x por dia. Todos os objetos a caminho, sem o intervalo de 1 h nem o teto de 60, e as
+    // entregas que os Correios já confirmaram mas a liberação da maleta falhou. Entrega confirmada pela equipe fica de fora.
+    const { data, error } = await supabaseAdmin.from("correios_envios" as never).select("id,codigo_objeto,cycle_id")
+      .not("codigo_objeto", "is", null).is("entrega_manual_em", null)
+      .or("status.in.(pre_postada,postada,em_transito),and(status.eq.entregue,direcao.eq.ida,auto_entregue_em.is.null)")
+      .order("rastreado_em", { ascending: true, nullsFirst: true }).limit(400);
+    if (error) throw new Error(error.message);
     lista = (data ?? []) as typeof lista;
   } else {
     lista = await servidor<typeof lista>("correios_para_rastrear", { _limite: 60 });

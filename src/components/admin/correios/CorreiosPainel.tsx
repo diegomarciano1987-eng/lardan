@@ -37,7 +37,7 @@ export function CorreiosPainel() {
   return (
     <Panel title="Maletas nos Correios">
       <div className="space-y-4 text-sm">
-        <p className="text-xs text-ledger-muted">Rastreio automático nos Correios às 8h e às 15h: quando o objeto é entregue, a maleta é liberada para a consultora sozinha e os 30 dias começam a contar.</p>
+        <p className="text-xs text-ledger-muted">Rastreio automático nos Correios às 6h (todos os objetos), 8h e 15h: quando o objeto é entregue, a maleta é liberada para a consultora sozinha e os 30 dias começam a contar.</p>
         <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
           {[
             ["Em trânsito", String(i.em_transito)], ["Aguardando postagem", String(i.aguardando_postagem)],

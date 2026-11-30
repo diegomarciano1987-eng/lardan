@@ -22,6 +22,7 @@ import { ConfigurarImpressora } from "@/components/admin/maletas/ConfigurarImpre
 import { AcertosPainel } from "@/components/admin/maletas/AcertosPainel";
 import { NovaMaletaDireta } from "@/components/admin/maletas/NovaMaletaDireta";
 import { CaptacaoAprovadas } from "@/components/admin/maletas/CaptacaoAprovadas";
+import { CorreiosACaminho } from "@/components/admin/maletas/ConfirmarEntregaCorreios";
 import { RelatorioAcertos } from "@/components/admin/maletas/RelatorioAcertos";
 import { MaletasIndividuais } from "@/components/admin/maletas/MaletasIndividuais";
 import { STATUS_REMESSA, buscarMaletasIndividuais, buscarRemessas, criarRemessa, representanteSugerido, dataBR, definirEnvioRemessa, isoDia, type RemessaCard, type TipoEnvio } from "@/lib/remessas";
@@ -307,6 +308,8 @@ function RemessasPage() {
             {(podeMontar || caps.includes("candidaturas.view" as never)) && (
               <CaptacaoAprovadas aoMontar={podeMontar ? (i) => setPedidoMaleta((p) => ({ busca: i.code ?? i.nome, n: (p?.n ?? 0) + 1 })) : undefined} />
             )}
+            {/* 0437: maletas nos Correios ainda sem entrega, com "Confirmar entrega" (começa os 30 dias) */}
+            {podeMontar && <CorreiosACaminho />}
             {podeMontar && (
               <NovaMaletaDireta pedido={pedidoMaleta} aoCriar={(id) => {
                 qc.invalidateQueries({ queryKey: ["remessas"] });

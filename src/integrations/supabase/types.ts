@@ -8112,6 +8112,7 @@ export type Database = {
           business_entity_id: string | null
           conta_digito: string | null
           conta_masked: string | null
+          conta_principal_id: string | null
           created_at: string
           created_by: string | null
           data_corte: string | null
@@ -8144,6 +8145,7 @@ export type Database = {
           business_entity_id?: string | null
           conta_digito?: string | null
           conta_masked?: string | null
+          conta_principal_id?: string | null
           created_at?: string
           created_by?: string | null
           data_corte?: string | null
@@ -8176,6 +8178,7 @@ export type Database = {
           business_entity_id?: string | null
           conta_digito?: string | null
           conta_masked?: string | null
+          conta_principal_id?: string | null
           created_at?: string
           created_by?: string | null
           data_corte?: string | null
@@ -8204,6 +8207,13 @@ export type Database = {
             columns: ["business_entity_id"]
             isOneToOne: false
             referencedRelation: "business_entities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "financial_accounts_conta_principal_id_fkey"
+            columns: ["conta_principal_id"]
+            isOneToOne: false
+            referencedRelation: "financial_accounts"
             referencedColumns: ["id"]
           },
         ]
@@ -18147,6 +18157,7 @@ export type Database = {
       }
       remessas: {
         Row: {
+          comercial_interno: boolean
           created_at: string
           created_by: string | null
           data_acerto: string | null
@@ -18164,6 +18175,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          comercial_interno?: boolean
           created_at?: string
           created_by?: string | null
           data_acerto?: string | null
@@ -18181,6 +18193,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          comercial_interno?: boolean
           created_at?: string
           created_by?: string | null
           data_acerto?: string | null
@@ -24480,6 +24493,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      fin_varredura_automatica: {
+        Args: { _historico: string }
+        Returns: boolean
+      }
       find_party_duplicates: {
         Args: { _contact?: string; _doc?: string; _ignore?: string }
         Returns: {
@@ -26605,6 +26622,10 @@ export type Database = {
         Returns: Json
       }
       remessa_informacoes_lista: { Args: { _remessa: string }; Returns: Json }
+      remessa_maleta_comercial_interno: {
+        Args: { _cycle: string; _data_acerto: string; _motivo: string }
+        Returns: Json
+      }
       remessa_maleta_excluir: {
         Args: { _cycle: string; _motivo: string }
         Returns: Json

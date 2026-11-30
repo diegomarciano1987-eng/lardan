@@ -3032,6 +3032,13 @@
       "when": 1796043361202,
       "tag": "0432_maleta_cancelada_nota_devolucao_auto",
       "breakpoints": true
+    },
+    {
+      "idx": 433,
+      "version": "7",
+      "when": 1796054003644,
+      "tag": "0433_comercial_interno_e_conta_unica_0432",
+      "breakpoints": true
     }
   ]
 }

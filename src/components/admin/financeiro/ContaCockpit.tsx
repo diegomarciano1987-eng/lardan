@@ -145,6 +145,16 @@ export function ContaCockpit({ id }: { id: string }) {
                 {formatBRLFromCents(conta.saldo_cents)}
               </p>
             )}
+            {conta.composicao && (
+              <p className="mt-1 text-xs tabular-nums text-ledger-muted" data-composicao>
+                Saldo único · corrente {formatBRLFromCents(conta.composicao.corrente_cents)} · aplicado {formatBRLFromCents(conta.composicao.aplicado_cents)}
+              </p>
+            )}
+            {conta.agrupada_em_nome && (
+              <p className="mt-1 text-xs text-ledger-muted">
+                Somada em {conta.agrupada_em_nome}. Saldo próprio: {formatBRLFromCents(conta.saldo_proprio_cents ?? 0)}
+              </p>
+            )}
           </div>
         </div>
       </Panel>

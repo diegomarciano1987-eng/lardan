@@ -24,3 +24,5 @@ export const cancelarDevolucao = (id: string, motivo: string) => chamar<{ id: st
 export const receberDevolucao = (id: string) =>
   chamar<{ pecas: number; pendencia_fiscal: boolean; promissorias_invalidadas: number; repetida?: boolean }>("maleta_devolucao_receber", { _id: id });
 export const devolucoesAbertas = (rep: string | null = null) => chamar<DevolucaoAberta[]>("maleta_devolucoes_lista", { _rep: rep });
+export const mudarParaComercialInterno = (cycle: string, dataAcerto: string, motivo: string) =>
+  chamar<{ remessa: number; data_acerto: string; custodia_mudou: boolean }>("remessa_maleta_comercial_interno", { _cycle: cycle, _data_acerto: dataAcerto, _motivo: motivo });

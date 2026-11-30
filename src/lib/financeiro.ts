@@ -96,6 +96,12 @@ export interface FinAccount {
   /** Lançamentos com data posterior à data de corte: não entram no saldo realizado. */
   previsto_futuro_cents?: number;
   data_corte?: string;
+  /** Conta de aplicação somada no saldo único da conta corrente (0432). */
+  agrupada_em?: string | null;
+  agrupada_em_nome?: string | null;
+  saldo_proprio_cents?: number;
+  /** Só para consulta: divisão do saldo único entre corrente e aplicação. */
+  composicao?: { corrente_cents: number; aplicado_cents: number } | null;
 }
 
 export interface FinInstallment {

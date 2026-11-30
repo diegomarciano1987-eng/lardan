@@ -142,6 +142,9 @@ export function ContasCaixas() {
                       ? `último movimento em ${new Intl.DateTimeFormat("pt-BR").format(new Date(`${c.ultimo_movimento}T12:00:00`))}`
                       : "sem movimentos"}
                   </p>
+                  {c.agrupada_em_nome && (
+                    <p className="text-xs text-ledger-muted">Somada no saldo de {c.agrupada_em_nome} · histórico preservado</p>
+                  )}
                 </div>
                 <span className="flex items-center gap-3">
                   <StatusBadge tone={c.is_active ? "success" : "neutral"}>
@@ -151,6 +154,11 @@ export function ContasCaixas() {
                     <span className="text-sm font-semibold tabular-nums text-ledger-text">
                       {formatBRLFromCents(c.saldo_cents)}
                     </span>
+                    {c.composicao && (
+                      <span className="text-xs tabular-nums text-ledger-muted" data-composicao>
+                        Corrente {formatBRLFromCents(c.composicao.corrente_cents)} · Aplicado {formatBRLFromCents(c.composicao.aplicado_cents)}
+                      </span>
+                    )}
                     {(c.previsto_futuro_cents ?? 0) !== 0 && (
                       <span className="text-xs tabular-nums text-ledger-muted" data-previsto>
                         Previsto (data futura): {formatBRLFromCents(c.previsto_futuro_cents ?? 0)}

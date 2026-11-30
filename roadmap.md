@@ -1,5 +1,10 @@
 # Roadmap — correções imediatas 17/11
 
+## 30/11 — Pacote 0431: mensagem de erro da Assertiva
+- [x] Exibir o motivo devolvido pela Assertiva nas novas consultas, ocultando CPF e limitando a 200 caracteres; funções conferidas no Cloud.
+- [x] Validar duas aplicações na bancada isolada e o registro oficial de consulta: 19 testes, 79 verificações, zero falhas.
+- [x] Informar o JSON de erro de 30/11 sem dados pessoais: Assertiva informa saldo insuficiente; nenhuma publicação solicitada.
+
 ## 28/11 — DISC sem travas e continuidade
 - [x] Corrigir seleção Mais/Menos, instruções e orientação de pendências em todos os grupos.
 - [x] Preservar o link de Cinthia e das candidatas em andamento, incluindo respostas parciais.

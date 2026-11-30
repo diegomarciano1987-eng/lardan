@@ -22737,6 +22737,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      assertiva_mensagem_erro: { Args: { _resposta: Json }; Returns: string }
       assinatura_arquivo_salvar: {
         Args: { _doc_token: string; _path: string; _sha: string }
         Returns: undefined

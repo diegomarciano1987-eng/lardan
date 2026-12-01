@@ -89,10 +89,83 @@ export async function avisarContratoPelaLara(n = 5) {
   return enviadas;
 }
 
+/**
+ * 0443 — Contrato assinado: só agora sai o convite do Portal da Consultora (e-mail; e pela Lara se a conversa está aberta)
+ * e, se ninguém escolheu o destino, a candidata cai direto no Comercial Interno (feito no banco, auditado).
+ */
+export async function depoisDaAssinatura(n = 3) {
+  type Pos = { lead: string; nome: string; email: string | null; convidar: boolean; motivo: string | null; interno: boolean; wa: string | null; janela: boolean };
+  const lista = (await chamar<Pos[] | null>("captacao_pos_assinatura_pegar", { _n: n })) ?? [];
+  let convites = 0;
+  for (const p of lista) {
+    if (!p.convidar) continue;
+    try {
+      const bytes = crypto.getRandomValues(new Uint8Array(32));
+      const token = Array.from(bytes).map((b) => b.toString(16).padStart(2, "0")).join("");
+      const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
+      const hash = Array.from(new Uint8Array(d)).map((b) => b.toString(16).padStart(2, "0")).join("");
+      const c = await chamar<{ ok: boolean; id?: string; email?: string; nome?: string; conflito?: string }>("captacao_convite_criar", { _lead: p.lead, _token_hash: hash });
+      if (!c.ok || !c.id || !c.email) continue;
+      const link = `https://www.lardan.com.br/convite/${token}`;
+      let ok = false;
+      let erro = "";
+      try {
+        const { sendTemplateEmail } = await import("@/lib/email-templates/send-email");
+        const expira = new Date(Date.now() + 48 * 3600e3).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+        const r = await sendTemplateEmail("convite-acesso", c.email, { templateData: { nome: (c.nome ?? p.nome).split(" ")[0], link, expira }, idempotencyKey: `convite-${c.id}-1` });
+        ok = r.sent;
+        if (!ok) erro = "E-mail bloqueado pelo destinatário (descadastro ou devolução).";
+      } catch (e) { erro = ((e as Error).message ?? "falha no envio").slice(0, 200); }
+      await chamar("captacao_convite_envio", { _lead: p.lead, _id: c.id, _ok: ok, _erro: erro });
+      if (ok) convites += 1;
+      // conversa aberta (ela falou nas últimas 24 h): a Lara também entrega o link, para não depender do e-mail
+      if (p.janela && p.wa) {
+        const { TEXTO } = await import("@/lib/lara/textos");
+        const texto = TEXTO.portal(p.nome, link);
+        await chamar("lara_enfileirar", { _lead: p.lead, _wa: p.wa, _tipo: "texto", _conteudo: { texto }, _registro: TEXTO.portal(p.nome, "[link do convite]"), _chave: `portal:${p.lead}` });
+      }
+    } catch (e) {
+      console.error("[captacao] convite depois da assinatura:", (e as Error).message.slice(0, 200));
+    }
+  }
+  return { assinadas: lista.length, internos: lista.filter((p) => p.interno).length, convites };
+}
+
+const FASE_PARADA: Record<string, string> = {
+  documentos: "sem enviar os documentos", conferencia: "na conferência dos documentos", pessoa: "esperando uma pessoa conferir",
+  contrato: "sem assinar o contrato", montagem: "com contrato assinado e sem maleta",
+};
+
+/** 0443 — Avisa a equipe (notificação no celular/computador): conferência que precisa de uma pessoa e aprovada parada há mais de 48 h. */
+export async function avisarEquipe() {
+  type Alertas = { pessoa: { lead: string; nome: string; motivo: string }[]; paradas: { lead: string; nome: string; fase: string; horas: number }[] };
+  const a = await chamar<Alertas>("captacao_alertas_pegar");
+  const pessoa = a?.pessoa ?? [];
+  const paradas = a?.paradas ?? [];
+  if (!pessoa.length && !paradas.length) return { pessoa: 0, paradas: 0 };
+  const { enviarAvisoPush } = await import("@/lib/push/notificar.server");
+  const url = "/admin/candidaturas?vista=aprovadas";
+  if (pessoa.length === 1) {
+    const p = pessoa[0]!;
+    await enviarAvisoPush({ titulo: "Documentos: precisa de uma pessoa", corpo: `${p.nome} — ${p.motivo}`.slice(0, 180), url: `/admin/candidaturas/${p.lead}`, tag: `cap-pessoa-${p.lead}` }).catch(() => undefined);
+  } else if (pessoa.length > 1) {
+    await enviarAvisoPush({ titulo: `${pessoa.length} candidatas precisam de uma pessoa`, corpo: `A conferência dos documentos não fechou: ${pessoa.slice(0, 3).map((p) => p.nome.split(" ")[0]).join(", ")}${pessoa.length > 3 ? "…" : ""}`, url, tag: "cap-pessoa" }).catch(() => undefined);
+  }
+  if (paradas.length === 1) {
+    const p = paradas[0]!;
+    await enviarAvisoPush({ titulo: "Aprovada parada há mais de 48 h", corpo: `${p.nome} está há ${Math.floor(p.horas / 24)} dia(s) ${FASE_PARADA[p.fase] ?? "parada"}.`, url: `/admin/candidaturas/${p.lead}`, tag: `cap-48h-${p.lead}` }).catch(() => undefined);
+  } else if (paradas.length > 1) {
+    await enviarAvisoPush({ titulo: `${paradas.length} aprovadas paradas há mais de 48 h`, corpo: `${paradas.slice(0, 3).map((p) => p.nome.split(" ")[0]).join(", ")}${paradas.length > 3 ? "…" : ""}. Veja o motivo de cada uma em Aprovadas.`, url, tag: "cap-48h" }).catch(() => undefined);
+  }
+  return { pessoa: pessoa.length, paradas: paradas.length };
+}
+
 export async function processarEsteira(n = 1) {
   const itens = await chamar<Item[]>("captacao_esteira_pegar", { _n: n });
   const resultados = [];
   for (const it of itens ?? []) resultados.push(await processarItem(it));
   const avisos = await avisarContratoPelaLara().catch(() => 0);
-  return { esteira: resultados, avisos_contrato: avisos };
+  const assinatura = await depoisDaAssinatura().catch((e) => { console.error("[captacao] depois da assinatura:", (e as Error).message.slice(0, 200)); return null; });
+  const equipe = await avisarEquipe().catch((e) => { console.error("[captacao] avisos da equipe:", (e as Error).message.slice(0, 200)); return null; });
+  return { esteira: resultados, avisos_contrato: avisos, assinatura, equipe };
 }

@@ -3,7 +3,7 @@
  * A fila é a única porta de saída (idempotente, com novas tentativas). Desligada (lara_ativa = false):
  * as mensagens que chegam ficam gravadas, mas ninguém responde sozinho.
  */
-import { decidir, juntar, ler, lerCpf, lerNascimento, type Contexto, type Envio, type Estado } from "./roteiro";
+import { decidir, juntar, ler, lerCpf, lerNascimento, leituraCortesia, type Contexto, type Envio, type Estado } from "./roteiro";
 import { TEXTO, linkTeste } from "./textos";
 
 type Rpc = (f: string, a?: Record<string, unknown>) => PromiseLike<{ data: unknown; error: { message: string } | null }>;
@@ -20,11 +20,15 @@ type MsgMeta = {
   text?: { body?: string }; button?: { text?: string; payload?: string };
   interactive?: { button_reply?: { title?: string }; list_reply?: { title?: string } };
   audio?: { id?: string };
+  reaction?: { emoji?: string };
 };
 type StatusMeta = { id: string; status: string; errors?: { code?: number; title?: string; message?: string }[] };
 type Aviso = { entry?: { changes?: { field?: string; value?: { messages?: MsgMeta[]; statuses?: StatusMeta[] } }[] }[] };
 
-function textoDe(m: MsgMeta): { texto: string; soMidia: boolean; tipo: string } {
+function textoDe(m: MsgMeta): { texto: string; soMidia: boolean; tipo: string; aceno?: boolean } {
+  // 0443: reação e figurinha são um aceno ("ok"): ficam no histórico, mas a Lara não responde nem chama uma pessoa
+  if (m.type === "reaction") return { texto: m.reaction?.emoji ? `[reação ${m.reaction.emoji}]` : "[reação]", soMidia: false, tipo: "reacao", aceno: true };
+  if (m.type === "sticker") return { texto: "[figurinha]", soMidia: false, tipo: "figurinha", aceno: true };
   if (m.type === "text") return { texto: m.text?.body ?? "", soMidia: false, tipo: "texto" };
   if (m.type === "button") return { texto: m.button?.text ?? m.button?.payload ?? "", soMidia: false, tipo: "botao" };
   if (m.type === "interactive") return { texto: m.interactive?.button_reply?.title ?? m.interactive?.list_reply?.title ?? "", soMidia: false, tipo: "botao" };
@@ -68,7 +72,7 @@ type Entrada = {
 
 async function tratarMensagem(m: MsgMeta) {
   if (!/^\d{10,15}$/.test(m.from ?? "") || !m.id) return;
-  const { texto, soMidia, tipo } = textoDe(m);
+  const { texto, soMidia, tipo, aceno } = textoDe(m);
   const em = m.timestamp ? new Date(Number(m.timestamp) * 1000).toISOString() : new Date().toISOString();
   const r = await chamar<Entrada>("lara_entrada", { _wa_id: m.from, _wamid: m.id, _tipo: tipo, _texto: texto, _em: em });
   if (r.duplicada) return;
@@ -79,11 +83,11 @@ async function tratarMensagem(m: MsgMeta) {
     const guardado = await chamar<boolean>("lara_audio_registrar", { _mensagem: r.mensagem_id, _midia: m.audio.id });
     if (guardado) { await transcreverAudios(1, r.mensagem_id); return; }
   }
-  await responder(r, m.from, texto, soMidia);
+  await responder(r, m.from, texto, soMidia, !!aceno);
 }
 
 /** A Lara responde ao que chegou (escrito, botão ou áudio já transcrito). Desligada: fica só o registro. */
-async function responder(r: Entrada, wa: string, texto: string, soMidia: boolean) {
+async function responder(r: Entrada, wa: string, texto: string, soMidia: boolean, aceno = false) {
   const ativa = await chamar<boolean>("lara_ativa");
   if (!ativa) return;
 
@@ -98,8 +102,8 @@ async function responder(r: Entrada, wa: string, texto: string, soMidia: boolean
   const cpf = r.estado === "cpf" && !soMidia ? lerCpf(texto) : null;
   // 0441: a data de nascimento pedida pela Lara também é lida por regra, sem IA
   const nascimento = r.estado === "nascimento" && !soMidia ? lerNascimento(texto) : null;
-  let leitura = ler(soMidia ? "" : texto);
-  if (!soMidia && !cpf && !nascimento && !leitura.entendeu && !r.humano && !r.opt_out) {
+  let leitura = aceno ? leituraCortesia() : ler(soMidia ? "" : texto);
+  if (!aceno && !soMidia && !cpf && !nascimento && !leitura.entendeu && !r.humano && !r.opt_out) {
     const { lerComIa } = await import("./ia.server");
     leitura = juntar(leitura, await lerComIa(texto, ETAPA[r.estado ?? ""] ?? "conversa de candidatura"));
   }
@@ -206,10 +210,27 @@ export async function processarFila(n = 20) {
   return { enviadas, falhas };
 }
 
-/** Rotina de 1 minuto: lembrete do dia 2, expiração, áudios pendentes, pedido de CPF e fila. */
+/** 0443 — Régua de quem parou: lembrete em 24 h, 3 dias e 7 dias; depois a candidatura vira "Sem retorno". */
+async function rodarRegua() {
+  // quem parou antes do teste só recebe o modelo de retomada depois que a Meta aprovar (conferido a cada 10 minutos)
+  let retomarOk = false;
+  if (new Date().getUTCMinutes() % 10 === 0) {
+    try {
+      const meta = await import("./meta.server");
+      retomarOk = (await meta.listarModelos()).some((m) => m.nome === "lara_retomar_conversa" && m.status === "APPROVED");
+    } catch (e) { console.error("[lara] régua (modelos):", (e as Error).message); }
+  }
+  return chamar<{ lembretes: number; sem_retorno: number; aguardando_modelo: number }>("lara_regua", { _retomar_ok: retomarOk });
+}
+
+/** Rotina de 1 minuto: régua de lembretes, áudios pendentes, pedido de CPF e de data de nascimento, e fila. */
 export async function rodarRotina() {
   const ativa = await chamar<boolean>("lara_ativa");
-  const prazos = ativa ? await chamar<{ lembretes: number; expiradas: number }>("lara_prazos") : { lembretes: 0, expiradas: 0 };
+  let prazos = { lembretes: 0, sem_retorno: 0, aguardando_modelo: 0 };
+  if (ativa) {
+    try { prazos = await rodarRegua(); }
+    catch (e) { console.error("[lara] régua:", (e as Error).message); }
+  }
   // 0428: quem enviou o formulário nas últimas 24 h e ficou sem conversa (falha no envio, reenvio, Lara ligada depois) começa agora.
   let iniciadas = 0;
   if (ativa) {

@@ -14,7 +14,7 @@ import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { Building2, Copy, ExternalLink, FileSignature, MessageCircle, PackageCheck, ScanSearch, Truck, UserRound } from "lucide-react";
+import { AlarmClock, Building2, Copy, ExternalLink, FileSignature, MessageCircle, PackageCheck, ScanSearch, Truck, UserRound } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { EmptyState, ErrorState, Panel, Skeleton } from "@/components/admin/ui";
 import { SmartSelect } from "@/components/premium/SmartSelect";
@@ -27,7 +27,11 @@ type Aprovada = {
   id: string; nome: string; cidade: string; uf: string; whatsapp: string; protocolo: string; canal: "site" | "representante";
   aprovada_em: string; automatica: boolean; representante: { id: string; nome: string } | null; representante_origem: string | null;
   docs: { token: string | null; finalizado_em: string | null; enviados: number; conferidos: number; refazer: number };
-  envio: { modo: "correios" | "representante" | "interno"; nota: string | null; em: string; representante: string | null } | null;
+  envio: { modo: "correios" | "representante" | "interno"; nota: string | null; em: string; representante: string | null; automatico?: boolean } | null;
+  /** 0443: desde quando ela está no ponto atual; alerta = mais de 48 h. */
+  parada?: { fase: "documentos" | "conferencia" | "pessoa" | "contrato" | "montagem"; desde: string; horas: number; alerta: boolean } | null;
+  /** 0443: convite do portal automático (depois da assinatura). */
+  convite?: { em: string | null; erro: string | null } | null;
   party_id: string | null;
   fase: "documentos" | "conferencia" | "contrato" | "pronta";
   contrato: { status: "pendente" | "assinado"; enviado_em: string; assinado_em: string | null; link: string | null } | null;
@@ -52,6 +56,18 @@ function Docs({ d }: { d: Aprovada["docs"] }) {
   if (d.refazer) return <span className="rounded-full bg-danger/15 px-2 py-0.5 text-[0.6875rem] font-semibold text-danger">{d.refazer} para refazer</span>;
   if (d.finalizado_em) return <span className={cn("rounded-full px-2 py-0.5 text-[0.6875rem] font-semibold", d.conferidos === 4 ? "bg-success/15 text-success" : "bg-warning/15 text-warning")}>{d.conferidos === 4 ? "Conferidos" : `Enviados · ${d.conferidos}/4 conferidos`}</span>;
   return <span className="rounded-full bg-surface-muted px-2 py-0.5 text-[0.6875rem] font-semibold text-ledger-muted">{d.enviados}/4 enviados</span>;
+}
+
+/** 0443 — Selo de alerta: parada há mais de 48 h no ponto atual. */
+function Parada({ a }: { a: Aprovada }) {
+  if (!a.parada?.alerta) return null;
+  const dias = Math.floor(a.parada.horas / 24);
+  const onde = { documentos: "sem enviar os documentos", conferencia: "na conferência", pessoa: "esperando uma pessoa", contrato: "sem assinar o contrato", montagem: "sem maleta" }[a.parada.fase];
+  return (
+    <span data-testid="parada-48h" className="inline-flex items-center gap-1 rounded-full bg-danger/15 px-2 py-0.5 text-[0.6875rem] font-semibold text-danger" title={`Desde ${new Date(a.parada.desde).toLocaleString("pt-BR")}`}>
+      <AlarmClock aria-hidden className="size-3.5" /> Parada há {dias} {dias === 1 ? "dia" : "dias"} {onde}
+    </span>
+  );
 }
 
 type Modo = "interno" | "correios" | "representante";
@@ -105,8 +121,16 @@ export function Aprovadas({ canal, podeEscolher }: { canal: "site" | "representa
   // Aprovadas = contrato assinado (ou já encaminhada antes desta regra). As outras ficam em "A caminho".
   const prontas = itens.filter((a) => a.fase === "pronta" || !!a.envio);
   const caminho = itens.filter((a) => !(a.fase === "pronta" || !!a.envio));
+  const paradas = itens.filter((a) => a.parada?.alerta);
   return (
     <div className="space-y-6">
+      {paradas.length > 0 && (
+        <div role="alert" className="flex items-start gap-3 rounded-2xl border border-danger/30 bg-danger/10 px-5 py-4 text-sm text-ledger-text">
+          <AlarmClock aria-hidden className="mt-0.5 size-5 shrink-0 text-danger" />
+          <p><strong>{paradas.length} {paradas.length === 1 ? "aprovada parada" : "aprovadas paradas"} há mais de 48 horas.</strong>{" "}
+            Cada uma está marcada abaixo com o ponto em que parou. A equipe também recebe o aviso no celular.</p>
+        </div>
+      )}
       <Panel title={`Contrato assinado ou já encaminhadas · ${prontas.length}`} flush>
         <p className="border-b border-line px-5 py-3 text-xs text-ledger-muted">
           {canal === "site"
@@ -128,6 +152,9 @@ export function Aprovadas({ canal, podeEscolher }: { canal: "site" | "representa
                     ? <span className="inline-flex items-center gap-1 rounded-full bg-success/15 px-2 py-0.5 text-[0.6875rem] font-semibold text-success"><FileSignature aria-hidden className="size-3.5" /> Contrato assinado{a.contrato?.assinado_em ? ` em ${dataBR(a.contrato.assinado_em)}` : ""}</span>
                     : <span className="rounded-full bg-warning/15 px-2 py-0.5 text-[0.6875rem] font-semibold text-warning" title={situacao(a)}>Encaminhada · {FASE[a.fase].rotulo.toLowerCase()}</span>}
                   <Docs d={a.docs} />
+                  <Parada a={a} />
+                  {a.convite?.em && <span className="rounded-full bg-success/15 px-2 py-0.5 text-[0.6875rem] font-semibold text-success">Convite do portal enviado</span>}
+                  {a.convite?.erro && <span className="rounded-full bg-warning/15 px-2 py-0.5 text-[0.6875rem] font-semibold text-warning" title={a.convite.erro}>Convite do portal: enviar pela ficha</span>}
                 </div>
                 <div>
                   {a.canal === "representante" ? (
@@ -146,6 +173,7 @@ export function Aprovadas({ canal, podeEscolher }: { canal: "site" | "representa
       <Panel title={`A caminho · ${caminho.length}`} flush>
         <p className="border-b border-line px-5 py-3 text-xs text-ledger-muted">
           Aprovadas no crédito que ainda não assinaram. Os documentos são conferidos sozinhos (nome e CPF do documento contra o cadastro) e o contrato sai em seguida pela ZapSign, com aviso da Lara.
+          Quando ela assina, o convite do portal sai sozinho e ela cai direto no Comercial Interno (troque abaixo se for representante ou Correios).
           O que a conferência não fechar fica aqui com o motivo, para uma pessoa olhar. Nada é recusado sozinho.
           {canal === "site" && " Você já pode escolher quem cuida da maleta na linha de cada uma, mesmo antes da assinatura."}
         </p>
@@ -168,6 +196,7 @@ export function Aprovadas({ canal, podeEscolher }: { canal: "site" | "representa
                         {precisaPessoa ? "Precisa de uma pessoa" : FASE[a.fase].rotulo}
                       </span>
                       <Docs d={a.docs} />
+                      <Parada a={a} />
                     </div>
                     <p className="text-xs text-ledger-muted">{situacao(a)}</p>
                   </div>
@@ -219,7 +248,7 @@ function Envio({ a, reps, pode, ocupado, onDefinir }: {
 }) {
   const [rep, setRep] = React.useState(a.envio?.modo === "representante" ? a.representante?.id ?? "" : "");
   const atual = a.envio
-    ? a.envio.modo === "correios" ? "Correios: a Lardan monta e envia" : a.envio.modo === "interno" ? "Comercial Interno monta e entrega" : `Representante: ${a.envio.representante ?? ""}`
+    ? a.envio.modo === "correios" ? "Correios: a Lardan monta e envia" : a.envio.modo === "interno" ? `Comercial Interno monta e entrega${a.envio.automatico ? " (automático, contrato assinado)" : ""}` : `Representante: ${a.envio.representante ?? ""}`
     : null;
   if (!pode) return <p className="text-sm text-ledger-muted">{atual ?? "Aguardando a escolha de quem cuida da maleta (precisa da permissão de encaminhar candidaturas)."}</p>;
   const escolhido = reps.find((r) => r.id === rep);

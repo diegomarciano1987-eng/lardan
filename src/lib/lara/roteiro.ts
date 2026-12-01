@@ -9,6 +9,10 @@ export type ComoConheceu = "indicacao" | "instagram" | "google" | "outro" | null
 export type Leitura = {
   intencao: Intencao; duvida: boolean; robo: boolean; sair: boolean; humano: boolean; revisao: boolean; link: boolean;
   comoConheceu: ComoConheceu; entendeu: boolean;
+  /** 0443: "Ok", "Obrigada", "Combinado!", emoji ou reação — não é pergunta e não precisa de pessoa. */
+  cortesia: boolean;
+  /** 0443: resposta automática do WhatsApp dela (ausência, saudação de conta comercial). A Lara ignora. */
+  automatica: boolean;
 };
 export type Estado = "nova" | "msg1" | "msg2" | "teste" | "lembrete" | "teste_feito" | "pensando" | "desistiu" | "expirada" | "aprovada" | "recusada" | "revisao_pedida" | "cpf" | "nascimento";
 
@@ -26,10 +30,26 @@ const BOTOES: Record<string, Partial<Leitura>> = {
 
 const tem = (t: string, r: RegExp) => r.test(t);
 
+const FRASES_CORTESIA = [
+  "muito obrigada", "muito obrigado", "fico no aguardo", "estou aguardando", "to aguardando", "vou aguardar", "deus abencoe", "tudo certo", "tudo bem",
+  "ta certo", "ta bom", "ta bem", "bom dia", "boa tarde", "boa noite", "ate mais", "ate logo", "de nada", "por nada", "no aguardo",
+  "obrigada", "obrigado", "brigada", "brigado", "obgda", "obgdo", "obg", "valeu", "vlw", "combinado", "combinadissimo", "certinho", "certo", "beleza", "blz",
+  "perfeito", "otimo", "maravilha", "entendido", "entendi", "aguardo", "gratidao", "imagina", "disponha", "amem", "okay", "okey", "oki", "joia", "show", "top", "ta", "ok", "okk", "okkk", "kk", "kkk", "kkkk", "rs", "rsrs",
+];
+const CORTESIA = new RegExp(`^(?:(?:${FRASES_CORTESIA.join("|")})(?:\\s+|$))+$`);
+const AUTOMATICA = /\b(mensagem automatica|resposta automatica|agradec\w+ (o |pelo )?(seu |teu )?contato|agradec\w+ (a |pela )?(sua |tua )?mensagem|no momento nao (posso|podemos|estou|estamos|consigo|conseguimos)|respond\w+ (assim que|em breve|o mais)|retorn\w+ (assim que|em breve|o mais)|em breve (retorn|respond|entr)\w+|horario de atendimento|fora do (nosso )?horario|estou ausente|estamos ausentes|como (posso|podemos) (te |lhe )?ajudar)\b/;
+const POSITIVO = /[\u{1F44D}\u{1F44C}\u{2705}\u{1F91D}]/u;
+
+export const LEITURA_VAZIA: Leitura = { intencao: null, duvida: false, robo: false, sair: false, humano: false, revisao: false, link: false, comoConheceu: null, entendeu: false, cortesia: false, automatica: false };
+/** Reação, figurinha ou só emoji: vale como um "ok" (nunca vira pergunta para uma pessoa). */
+export const leituraCortesia = (positivo = false): Leitura => ({ ...LEITURA_VAZIA, intencao: positivo ? "sim" : null, cortesia: true, entendeu: true });
+
 export function ler(textoBruto: string | null | undefined): Leitura {
   const t = normalizar(textoBruto ?? "");
-  const vazio: Leitura = { intencao: null, duvida: false, robo: false, sair: false, humano: false, revisao: false, link: false, comoConheceu: null, entendeu: false };
-  if (!t) return vazio;
+  const vazio: Leitura = LEITURA_VAZIA;
+  const bruto = (textoBruto ?? "").trim();
+  // só emoji ou pontuação: é um "ok" (joinha conta como sim)
+  if (!t.replace(/[?!,.\s]/g, "")) return bruto && !bruto.includes("?") ? leituraCortesia(POSITIVO.test(bruto)) : vazio;
   const botao = BOTOES[t];
   if (botao) return { ...vazio, ...botao, entendeu: true };
 
@@ -52,7 +72,12 @@ export function ler(textoBruto: string | null | undefined): Leitura {
   else if (tem(t, /\b(google|pesquis\w*|site)\b/)) r.comoConheceu = "google";
   else if (tem(t, /\b(facebook|face|tiktok|tik tok|anuncio|propaganda|youtube|whatsapp de|grupo)\b/)) r.comoConheceu = "outro";
 
-  r.entendeu = Boolean(r.intencao || r.sair || r.robo || r.humano || r.revisao || r.comoConheceu || r.duvida);
+  // 0443: resposta automática do WhatsApp dela não é pergunta; "ok/obrigada/combinado" é só um aceno
+  r.automatica = tem(t, AUTOMATICA);
+  if (r.automatica) return { ...vazio, automatica: true, entendeu: true };
+  r.cortesia = !t.includes("?") && CORTESIA.test(t.replace(/[!,.]/g, " ").replace(/\s+/g, " ").trim());
+
+  r.entendeu = Boolean(r.intencao || r.sair || r.robo || r.humano || r.revisao || r.comoConheceu || r.duvida || r.cortesia);
   return r;
 }
 
@@ -67,6 +92,8 @@ export function juntar(regra: Leitura, ia: Partial<Leitura> | null): Leitura {
     sair: regra.sair || Boolean(ia.sair),
     humano: regra.humano || Boolean(ia.humano),
     revisao: regra.revisao || Boolean(ia.revisao),
+    cortesia: regra.cortesia || Boolean(ia.cortesia),
+    automatica: regra.automatica || Boolean(ia.automatica),
     comoConheceu: regra.comoConheceu ?? ia.comoConheceu ?? null,
     entendeu: true,
   };
@@ -136,11 +163,13 @@ export function decidir(c: Contexto, l: Leitura): Passo {
   if (c.optOut) return { enviar: [] };
   if (l.sair) return { enviar: [{ tipo: "texto", texto: TEXTO.sair() }], optOut: true, limparProxima: true };
   if (c.humano) return { enviar: [], comoConheceu: l.comoConheceu }; // a equipe está conversando: a Lara só observa
+  if (l.automatica) return { enviar: [] }; // 0443: resposta automática do WhatsApp dela: ninguém responde, ninguém é chamado
   if (c.soMidia) return { enviar: [{ tipo: "texto", texto: TEXTO.midia() }] };
   if (l.robo) return { enviar: [{ tipo: "texto", texto: TEXTO.robo() }], comoConheceu: l.comoConheceu };
   if (l.humano) return paraPessoa("Pediu para falar com uma pessoa");
 
   const como = l.comoConheceu;
+  const calada: Passo = { enviar: [], comoConheceu: como };
   const naoQuer: Passo = { enviar: [{ tipo: "texto", texto: TEXTO.nao(c.nome) }], estado: "desistiu", limparProxima: true, comoConheceu: como };
   const pensa: Passo = { enviar: [{ tipo: "texto", texto: TEXTO.pensar(c.nome) }], estado: "pensando", limparProxima: true, comoConheceu: como };
   const msg2: Passo = { enviar: [{ tipo: "botoes", texto: TEXTO.msg2(), botoes: [BOTAO.combinado, BOTAO.pensar] }], estado: "msg2", comoConheceu: como };
@@ -155,20 +184,24 @@ export function decidir(c: Contexto, l: Leitura): Passo {
       if (l.intencao === "nao") return naoQuer;
       if (l.intencao === "pensar") return pensa;
       if (como && !l.duvida) return { enviar: [{ tipo: "botoes", texto: TEXTO.confirmaInteresse(c.nome), botoes: [BOTAO.sim, BOTAO.pensar, BOTAO.nao] }], comoConheceu: como };
+      if (l.cortesia) return calada;
       return { ...paraPessoa(l.duvida ? "Dúvida antes de começar" : "Resposta que a Lara não entendeu"), comoConheceu: como };
     case "msg2":
       if (l.intencao === "sim" && !l.duvida) return msg3;
       if (l.intencao === "nao") return naoQuer;
       if (l.intencao === "pensar") return pensa;
+      if (l.cortesia) return calada;
       return { ...paraPessoa(l.duvida ? "Dúvida sobre o consignado" : "Resposta que a Lara não entendeu"), comoConheceu: como };
     case "pensando":
     case "desistiu":
+      if (l.cortesia) return calada; // "ok" depois de "vou pensar" é só um aceno
       if (l.intencao === "sim" && !l.duvida) return msg2;
       if (l.intencao === "nao" || l.intencao === "pensar") return { enviar: [], comoConheceu: como };
       return paraPessoa("Voltou a falar depois de dizer que ia pensar");
     case "teste":
     case "lembrete":
       if (c.testeConcluido) return { enviar: [{ tipo: "texto", texto: TEXTO.analisando(c.nome) }], estado: "teste_feito", limparProxima: true };
+      if (l.cortesia) return calada; // "ok" depois de receber o link não reenvia o link
       if (l.intencao === "nao") return naoQuer;
       if (l.intencao === "pensar") return { enviar: [{ tipo: "texto", texto: TEXTO.pensar(c.nome) }] };
       // Pedir o link de novo ("pode me mandar o link?") é atendido na hora, mesmo escrito como pergunta.
@@ -177,22 +210,29 @@ export function decidir(c: Contexto, l: Leitura): Passo {
       if (l.intencao === "sim") return { enviar: [{ tipo: "link_teste", modelo: "link_de_novo" }] };
       return paraPessoa("Mensagem durante o teste");
     case "teste_feito":
+      // 0443: "Recebemos o seu teste" sai uma vez só (na passagem para este passo); aceno não repete nem chama pessoa
+      if (l.cortesia) return calada;
       if (l.duvida || !l.entendeu) return paraPessoa("Mensagem depois do teste");
-      return { enviar: [{ tipo: "texto", texto: TEXTO.analisando(c.nome) }] };
+      return calada;
     case "cpf":
       if (c.cpf) return { enviar: [], cpf: c.cpf };
+      if (l.cortesia) return calada;
       if (l.intencao === "nao") return naoQuer;
       return paraPessoa(l.duvida ? "Dúvida na confirmação do CPF" : "Mensagem na confirmação do CPF");
     case "nascimento":
       if (c.nascimento) return { enviar: [], nascimento: c.nascimento };
+      if (l.cortesia) return calada;
       if (l.intencao === "nao") return naoQuer;
       return paraPessoa(l.duvida ? "Dúvida na confirmação da data de nascimento" : "Mensagem na confirmação da data de nascimento");
     case "recusada":
+      if (l.cortesia && !l.revisao) return calada; // "ok" depois da recusa não é pedido de revisão
       if (l.revisao || l.intencao === "sim") return { enviar: [{ tipo: "texto", texto: TEXTO.revisaoRecebida(c.nome) }], revisao: true };
       return paraPessoa("Mensagem depois da recusa");
     case "aprovada":
+      if (l.cortesia) return calada;
       return paraPessoa("Aprovada mandou mensagem");
     default:
+      if (l.cortesia) return calada;
       return paraPessoa("Mensagem fora do roteiro");
   }
 }

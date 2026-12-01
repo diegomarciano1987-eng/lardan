@@ -47,6 +47,10 @@ export const TEXTO = {
   contrato: (nome: string, link: string) =>
     `Oi, ${n(nome)}! Seus documentos foram conferidos e está tudo certo. Agora falta só assinar o contrato de consignação da Lardan, pelo celular mesmo, em uns 2 minutos: ${link}\n\n` +
     "Assim que você assinar, a nossa equipe já separa a sua maleta.",
+  // 0443: contrato assinado → o convite do portal sai por e-mail; dentro da janela de 24 h a Lara também manda o link
+  portal: (nome: string, link: string) =>
+    `Contrato assinado, ${n(nome)}! Seja bem-vinda à Lardan. A nossa equipe já vai separar a sua maleta. ` +
+    `Enquanto isso, crie a sua senha do Portal da Consultora por este link (vale por 48 horas): ${link}\n\nEle também foi para o seu e-mail.`,
   // 0439: a consulta não localizou o CPF do cadastro; a Lara pede os 11 números uma única vez
   cpfPedir: (nome: string) =>
     `Oi, ${n(nome)}! Fui dar andamento na sua candidatura aqui na Lardan e o CPF do cadastro não foi localizado na consulta. ` +
@@ -133,6 +137,16 @@ export const MODELOS: Modelo[] = [
       "Pode me responder por aqui com a data no formato dia/mês/ano, por exemplo 05/03/1990? Assim eu concluo a sua análise.",
     exemplo: ["Maria"],
     botoes: [],
+  },
+  {
+    // 0443: régua de quem parou antes do teste (24 h, 3 dias e 7 dias sem resposta); a resposta segue o roteiro normal
+    nome: "lara_retomar_conversa",
+    categoria: "UTILITY",
+    corpo:
+      "Oi, {{1}}! Aqui é a Lara, da Lardan Semijoias. A sua candidatura para revender semijoias no consignado continua aberta e ficou faltando a sua resposta para seguirmos. " +
+      "Você ainda tem interesse? É só tocar em uma das opções abaixo.",
+    exemplo: ["Maria"],
+    botoes: [{ tipo: "QUICK_REPLY", texto: BOTAO.sim }, { tipo: "QUICK_REPLY", texto: BOTAO.pensar }, { tipo: "QUICK_REPLY", texto: BOTAO.nao }],
   },
   {
     nome: "lara_resultado_candidatura",

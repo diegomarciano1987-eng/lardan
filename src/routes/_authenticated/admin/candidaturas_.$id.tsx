@@ -141,7 +141,6 @@ function CockpitCandidata() {
     staleTime: 60_000,
   });
 
-  const [autoConvite, setAutoConvite] = useState(false);
   const recarregar = async () => {
     await qc.invalidateQueries({ queryKey: ["crm"] });
     await qc.invalidateQueries({ queryKey: ["acesso-consultora", id] });
@@ -159,7 +158,6 @@ function CockpitCandidata() {
   const mover = useMutation(
     acao(async (etapa: string) => {
       await moverEtapa(id, etapa);
-      if (opcoes.data?.etapas.find((e) => e.id === etapa)?.chave === "aprovada") setAutoConvite(true);
     }, "Etapa atualizada."),
   );
   const responsavel = useMutation(
@@ -696,11 +694,12 @@ function CockpitCandidata() {
                   <SmartSelect
                     value={c.responsavel_id ?? ""}
                     onChange={(v) => responsavel.mutate(v)}
-                    placeholder="Sem responsável"
-                    options={(opcoes.data?.usuarios ?? []).map((u) => ({
-                      value: u.id,
-                      label: u.nome,
-                    }))}
+                    placeholder="Equipe Comercial Interno (sem responsável)"
+                    options={[
+                      // 0443: tira a pessoa responsável; a candidata fica com a equipe do Comercial Interno
+                      { value: "", label: "Equipe Comercial Interno (sem responsável)" },
+                      ...(opcoes.data?.usuarios ?? []).map((u) => ({ value: u.id, label: u.nome })),
+                    ]}
                   />
                 </div>
               )}
@@ -753,7 +752,10 @@ function CockpitCandidata() {
           )}
 
           <Panel title="Acesso ao Portal da Consultora">
-            <ConviteConsultora key={autoConvite ? "auto" : "manual"} leadId={id} auto={autoConvite} />
+            <p className="mb-3 text-xs text-ledger-muted">
+              O convite sai sozinho por e-mail quando ela assina o contrato. Use o botão abaixo só se precisar enviar ou reenviar antes.
+            </p>
+            <ConviteConsultora leadId={id} />
           </Panel>
 
           <Panel title="Ligação com cadastros">

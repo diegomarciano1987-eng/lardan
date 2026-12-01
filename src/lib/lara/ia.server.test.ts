@@ -16,7 +16,7 @@ beforeEach(() => {
 });
 
 test("IA devolve somente a classificação validada", async () => {
-  estado.resposta = JSON.stringify({ intencao: "sim", duvida: false, robo: false, humano: false, sair: false, revisao: false, como_conheceu: "instagram" });
+  estado.resposta = JSON.stringify({ intencao: "sim", duvida: false, robo: false, humano: false, sair: false, revisao: false, cortesia: false, automatica: false, como_conheceu: "instagram" });
   await expect(lerComIa("Quero participar", "mensagem 1")).resolves.toMatchObject({ intencao: "sim", comoConheceu: "instagram", duvida: false });
   expect(estado.chamadas).toHaveLength(1);
   expect(JSON.stringify(estado.chamadas[0])).toContain('"json_schema"');

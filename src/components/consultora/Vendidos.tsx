@@ -1,5 +1,5 @@
 /**
- * 0211 — "Vendidos": tudo o que a consultora vendeu no período, com o total e as formas
+ * 0211 — "Vendidos": tudo o que a consultora vendeu no período (0443: por padrão o período da maleta que está com ela), com o total e as formas
  * (Pix/cartão/boleto pela Lardan, dinheiro, receber depois, marcada como feita) e o que foi marcado na maleta sem pedido.
  * Números só do banco (consultora_vendidos).
  */
@@ -31,21 +31,41 @@ export const FORMA_VENDA: Record<Forma, { rotulo: string; icone: typeof QrCode }
 };
 
 const iso = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-function periodo(p: "mes" | "anterior" | "7d" | "ano") {
+type Periodo = "maleta" | "mes" | "anterior" | "7d" | "ano";
+function periodo(p: Exclude<Periodo, "maleta">) {
   const hoje = new Date();
   if (p === "7d") { const d = new Date(hoje); d.setDate(d.getDate() - 6); return { de: iso(d), ate: iso(hoje) }; }
   if (p === "anterior") return { de: iso(new Date(hoje.getFullYear(), hoje.getMonth() - 1, 1)), ate: iso(new Date(hoje.getFullYear(), hoje.getMonth(), 0)) };
   if (p === "ano") return { de: iso(new Date(hoje.getFullYear(), 0, 1)), ate: iso(hoje) };
   return { de: iso(new Date(hoje.getFullYear(), hoje.getMonth(), 1)), ate: iso(hoje) };
 }
-const ROTULO_PERIODO = { mes: "Este mês", anterior: "Mês passado", "7d": "7 dias", ano: "Este ano" } as const;
+const ROTULO_PERIODO: Record<Periodo, string> = { maleta: "Esta maleta", mes: "Este mês", anterior: "Mês passado", "7d": "7 dias", ano: "Este ano" };
+const diaBR = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+type MaletaPeriodo = { maleta: false } | { maleta: true; de: string; ate: string; acerto: string | null; kits: number };
 
 export function Vendidos() {
-  const [p, setP] = React.useState<keyof typeof ROTULO_PERIODO>("mes");
-  const { de, ate } = periodo(p);
+  // 0443: o período padrão é o da maleta que está com ela (do recebimento até hoje), mesmo pegando dois meses.
+  const maleta = useQuery({
+    queryKey: ["consultora", "maleta-periodo"],
+    staleTime: 60_000,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("consultora_maleta_periodo" as never);
+      if (error) throw error;
+      return data as unknown as MaletaPeriodo;
+    },
+  });
+  const m = maleta.data?.maleta ? maleta.data : null;
+  const [escolha, setEscolha] = React.useState<Periodo | null>(null);
+  const semMaleta = maleta.isSuccess && !m;
+  // sem maleta aberta (ou se a consulta falhar) vale "Este mês", como antes
+  const p: Periodo = escolha ?? (m ? "maleta" : "mes");
+  const abas = (Object.keys(ROTULO_PERIODO) as Periodo[]).filter((k) => k !== "maleta" || !!m);
+  const { de, ate } = p === "maleta" && m ? { de: m.de, ate: m.ate } : periodo(p === "maleta" ? "mes" : p);
+  const pronto = !maleta.isLoading;
   const q = useQuery({
     queryKey: ["consultora", "vendidos", de, ate],
     staleTime: 60_000,
+    enabled: pronto,
     queryFn: async () => {
       const { data, error } = await supabase.rpc("consultora_vendidos" as never, { _de: de, _ate: ate } as never);
       if (error) throw error;
@@ -55,13 +75,23 @@ export function Vendidos() {
   const d = q.data;
   return (
     <div className="max-w-3xl space-y-6">
-      <div role="tablist" aria-label="Período" className="grid grid-cols-4 gap-2">
-        {(Object.keys(ROTULO_PERIODO) as (keyof typeof ROTULO_PERIODO)[]).map((k) => (
-          <button key={k} type="button" role="tab" aria-selected={p === k} onClick={() => setP(k)}
-            className={`min-h-12 rounded-2xl border px-2 text-[0.95rem] font-medium ${p === k ? "border-primary bg-primary/10 text-primary" : "border-border bg-card"}`}>{ROTULO_PERIODO[k]}</button>
+      <div role="tablist" aria-label="Período" className={`grid gap-2 ${abas.length === 5 ? "grid-cols-2 sm:grid-cols-5" : "grid-cols-2 sm:grid-cols-4"}`}>
+        {abas.map((k) => (
+          <button key={k} type="button" role="tab" aria-selected={p === k} onClick={() => setEscolha(k)}
+            className={`min-h-12 rounded-2xl border px-2 text-[0.95rem] font-medium ${k === "maleta" ? "col-span-2 sm:col-span-1" : ""} ${p === k ? "border-primary bg-primary/10 text-primary" : "border-border bg-card"}`}>{ROTULO_PERIODO[k]}</button>
         ))}
       </div>
-      {q.isLoading && <p role="status" className="flex items-center gap-3 text-muted-foreground"><LoaderCircle className="size-5 animate-spin" /> Somando suas vendas…</p>}
+      {p === "maleta" && m && (
+        <p data-testid="periodo-maleta" className="rounded-2xl border border-border bg-muted/40 px-4 py-3 text-[0.98rem] text-foreground">
+          Vendas da maleta que está com você: de <strong>{diaBR(m.de)}</strong> até <strong>hoje</strong>
+          {m.acerto ? <> · acerto em <strong>{diaBR(m.acerto)}</strong></> : null}
+          {m.kits > 1 ? ` · ${m.kits} maletas juntas` : ""}.
+        </p>
+      )}
+      {semMaleta && p === "mes" && !escolha && (
+        <p className="text-sm text-muted-foreground">Você está sem maleta aberta agora. Mostrando as vendas deste mês.</p>
+      )}
+      {(q.isLoading || maleta.isLoading) && <p role="status" className="flex items-center gap-3 text-muted-foreground"><LoaderCircle className="size-5 animate-spin" /> Somando suas vendas…</p>}
       {q.isError && <p role="alert">{traduzir(q.error)}</p>}
       {d && (
         <>

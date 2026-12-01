@@ -1,6 +1,6 @@
 /**
  * Teste de candidatura (0284) — o que a candidata vê, celular primeiro.
- * Início (autorização) → Parte 1 Seu dia a dia → Parte 2 Como você se organiza → Parte 3 Perfil (20 grupos) → Final.
+ * Início (autorização) → Parte 1 Seu dia a dia → Parte 2 Como você se organiza → Parte 3 Perfil (8 grupos) → Final.
  * Salva a cada tela no servidor; o mesmo link retoma de onde parou. Pontos, cores e riscos nunca aparecem aqui.
  */
 import * as React from "react";
@@ -103,7 +103,7 @@ export function TesteCandidatura({ token, novaAba = false }: { token: string; no
     corpo = (
       <div className="space-y-5">
         <h1 className="text-2xl text-foreground">Vamos conhecer você melhor</h1>
-        <p className="text-base leading-relaxed text-muted-foreground">São 3 partes curtas, uns 10 minutos. Tudo fica salvo a cada tela: se precisar parar, é só abrir este mesmo link depois.</p>
+        <p className="text-base leading-relaxed text-muted-foreground">São 3 partes. A última tem 8 grupos de frases. Tudo fica salvo a cada tela: se precisar parar, é só abrir este mesmo link depois.</p>
         <label className="flex items-start gap-3 rounded-xl border border-border bg-card p-4 text-sm text-foreground">
           <input type="checkbox" className="mt-0.5 size-5 shrink-0" checked={aceite} onChange={(e) => setAceite(e.target.checked)} />
           {ACEITE_TEXTO}

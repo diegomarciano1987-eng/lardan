@@ -3,7 +3,7 @@
  * Uma lista só, já em ordem de prioridade, e cada candidata com UM botão grande do que fazer agora:
  *  • nova (inclusive a que o Daniel passou do site): "Chamar no WhatsApp" — e já anda para "Conversando";
  *  • conversando: "Próximo: <etapa>";
- *  • aprovada pela Lardan: "Fazer abertura" e, ali mesmo, contrato e promissória;
+ *  • aprovada (pelo próprio representante, 0440, ou pela Lardan no site): "Fazer abertura" e, ali mesmo, contrato e promissória;
  *  • com maleta: contrato e promissória;
  *  • reprovada (0364: pelo representante, com motivo do CRM, ou pela Lardan): motivo, contato e "Desfazer" se foi ele.
  * A candidata que a Lardan aprovou deixa de ficar "travada": ela vira a próxima tarefa do representante.

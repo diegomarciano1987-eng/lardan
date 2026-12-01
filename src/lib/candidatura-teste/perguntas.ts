@@ -125,7 +125,7 @@ export const FRASES: { id: string; texto: string; grupo: "disciplina" | "iniciat
 export const DISC_ABERTURA =
   "Em cada grupo, marque a frase que MAIS tem a ver com você e a que MENOS tem a ver. Responda como você é hoje, não como gostaria de ser.";
 
-/** 20 grupos; frases na ordem D, I, S, C (a tela sorteia a ordem por candidata). */
+/** Primeiros oito grupos do questionário original, para permitir a retomada de links antigos; frases na ordem D, I, S, C (a tela sorteia a ordem por candidata). */
 export const DISC: { enunciado: string; frases: [string, string, string, string] }[] = [
   { enunciado: "Eu sou uma pessoa que…", frases: ["Decide rápido", "Faz amizade com facilidade", "Tem paciência com as pessoas", "Faz as coisas com capricho"] },
   { enunciado: "Eu sou uma pessoa que…", frases: ["Gosta de desafio e de metas", "Adora conversar e contar novidades", "Prefere uma rotina tranquila", "Confere tudo antes de entregar"] },
@@ -135,18 +135,6 @@ export const DISC: { enunciado: string; frases: [string, string, string, string]
   { enunciado: "Eu sou uma pessoa…", frases: ["Determinada, vai até o fim", "Otimista, vê o lado bom", "Calma, mesmo sob pressão", "Organizada com suas coisas"] },
   { enunciado: "Quando recebo uma novidade, eu…", frases: ["Já penso em como aproveitar", "Conto logo para as amigas", "Espero para ver se é boa mesmo", "Pesquiso antes de opinar"] },
   { enunciado: "Num grupo de trabalho, eu…", frases: ["Lidero e divido as tarefas", "Animo e uno o grupo", "Faço a minha parte sem reclamar", "Garanto que tudo saia certo"] },
-  { enunciado: "Quando alguém me diz \"não\", eu…", frases: ["Insisto e busco outro jeito", "Brinco e tento de novo mais tarde", "Aceito, não quero incomodar", "Quero entender o motivo"] },
-  { enunciado: "O que mais me motiva é…", frases: ["Bater metas e ganhar", "Ser reconhecida e elogiada", "Ter segurança e estabilidade", "Fazer um trabalho bem feito"] },
-  { enunciado: "Numa festa, eu normalmente…", frases: ["Puxo os assuntos que me interessam", "Converso com todo mundo, até com quem não conheço", "Fico perto de quem já conheço", "Observo mais do que falo"] },
-  { enunciado: "Para resolver um problema, eu…", frases: ["Resolvo na hora, do meu jeito", "Peço opinião para várias pessoas", "Sigo o jeito que já deu certo", "Analiso com calma todas as opções"] },
-  { enunciado: "Meus amigos dizem que eu sou…", frases: ["Forte e decidida", "Divertida e comunicativa", "Tranquila e de confiança", "Certinha e caprichosa"] },
-  { enunciado: "Com dinheiro, eu…", frases: ["Arrisco para ganhar mais", "Gosto de aproveitar o momento", "Guardo para garantir o futuro", "Controlo cada centavo"] },
-  { enunciado: "Quando começo algo novo, eu…", frases: ["Quero resultado rápido", "Fico empolgada e conto para todos", "Vou devagar até me sentir segura", "Primeiro estudo como funciona"] },
-  { enunciado: "Se uma cliente reclama, eu…", frases: ["Resolvo logo e sigo em frente", "Converso com carinho e deixo ela de bom humor", "Escuto com paciência até ela se acalmar", "Explico direitinho as regras e a garantia"] },
-  { enunciado: "Uma meta de venda, para mim, é…", frases: ["Um desafio que quero superar", "Uma chance de mostrar que sou boa", "Tranquila se for passo a passo", "Um número que preciso planejar"] },
-  { enunciado: "Eu fico mal quando…", frases: ["Perco o controle da situação", "Fico sozinha, sem conversar", "Algo muda de repente", "Cometo um erro"] },
-  { enunciado: "No tempo livre, prefiro…", frases: ["Fazer algo produtivo ou competitivo", "Sair e encontrar gente", "Ficar com a família", "Ler, assistir ou aprender algo"] },
-  { enunciado: "No trabalho, prefiro que…", frases: ["Me deem liberdade para fazer do meu jeito", "Tenha gente animada ao redor", "As coisas sejam estáveis e previsíveis", "Tudo seja bem explicado e organizado"] },
 ];
 
 /** 0427: só aparece para quem passou na análise automática (teste + Assertiva) — o link dos documentos já existe. */

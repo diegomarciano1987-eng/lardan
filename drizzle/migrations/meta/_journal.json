@@ -3081,6 +3081,13 @@
       "when": 1796071951252,
       "tag": "0439_lara_audio_e_cpf_0439",
       "breakpoints": true
+    },
+    {
+      "idx": 440,
+      "version": "7",
+      "when": 1796141257085,
+      "tag": "0440_rep_autonomia_captacao_0440",
+      "breakpoints": true
     }
   ]
 }

@@ -176,7 +176,7 @@ function PerfilESonho({ lead, nome, whatsapp }: { lead: string; nome: string; wh
                   <p className="text-muted-foreground">{p.link_aberto ? `Teste começado (parte ${Math.min(p.link_parte ?? 1, 3)} de 3), ainda sem concluir.` : "Ela ainda não fez o teste de perfil."}</p>
                   {token ? (
                     <div className="grid grid-cols-2 gap-2">
-                      <a href={wa(whatsapp, `Olá, ${primeiro}! Aqui é da Lardan Semijoias. Este é o link do seu teste de candidatura, leva uns 10 minutos e fica salvo a cada tela: ${url(token)}`)}
+                      <a href={wa(whatsapp, `Olá, ${primeiro}! Aqui é da Lardan Semijoias. Este é o link do seu teste de candidatura. Seu progresso fica salvo a cada tela: ${url(token)}`)}
                         target="_blank" rel="noreferrer" className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-primary px-2 text-center text-sm font-semibold text-primary-foreground">
                         <MessageCircle className="size-4" /> Mandar no WhatsApp
                       </a>

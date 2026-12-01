@@ -25,7 +25,7 @@ export const TEXTO = {
     "Aqui na Lardan, você que é de Londrina e região tem a possibilidade de vir montar a sua maleta diretamente na empresa. " +
     "E para quem for de outra cidade, nossa equipe escolhe as melhores peças e envia pelo correio diretamente para a sua casa.",
   msg3: (nome: string, link: string) =>
-    `Perfeito, ${n(nome)}! Agora o próximo passo é um teste rápido, de uns 10 minutos, em 3 partes: seu dia a dia e as pessoas que você alcança, ` +
+    `Perfeito, ${n(nome)}! Agora o próximo passo é um teste rápido, em 3 partes: seu dia a dia e as pessoas que você alcança, ` +
     "como você se organiza com dinheiro e combinados, e um perfil de personalidade em que você marca a frase que mais e a que menos combina com você. " +
     `Não tem resposta certa ou errada, é só responder do jeito que você é. Ele fica salvo a cada tela: ${link}\n\n` +
     "Depois do teste, a gente faz uma consulta no seu CPF. Fica tranquila: é só para conhecer melhor o seu perfil, e ter o nome com restrição não impede sozinho a sua aprovação. " +

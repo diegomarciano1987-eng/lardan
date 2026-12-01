@@ -314,7 +314,7 @@ export function NovaCandidata({ rep }: { rep: string }) {
       <button type="button" onClick={() => setAberto(true)} className="flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground"><UserPlus className="size-4" /> Nova candidata</button>
       <Dialog open={aberto} onOpenChange={setAberto}>
         <DialogContent className="max-w-md">
-          <DialogHeader><DialogTitle>Nova candidata</DialogTitle><DialogDescription>Entra no seu funil e chega à Lardan como "aguardando". A aprovação é sempre da Lardan.</DialogDescription></DialogHeader>
+          <DialogHeader><DialogTitle>Nova candidata</DialogTitle><DialogDescription>Entra no seu funil. Você pede os documentos e aprova quando as 4 fotos chegarem.</DialogDescription></DialogHeader>
           <div className="space-y-3">
             {inp("nome", "Nome completo", { autoFocus: true })}
             {inp("whatsapp", "WhatsApp", { inputMode: "tel", placeholder: "(43) 99999-9999" }, fone)}
@@ -347,14 +347,14 @@ export function Captacao({ rep }: { rep: string; espelho?: boolean }) {
   const d = q.data;
   const livres = d.etapas.filter((e) => !e.sistema);
   const link = d.codigo ? `https://www.lardan.com.br/seja-lardan?rep=${d.codigo}` : null;
-  const STATUS: Record<string, string> = { novo: "Aguardando Lardan", em_analise: "Em análise na Lardan", qualificado: "Qualificada", aprovado: "Aprovada pela Lardan", recusado: "Não aprovada" };
+  const STATUS: Record<string, string> = { novo: "Nova", em_analise: "Em andamento", qualificado: "Qualificada", aprovado: "Aprovada", recusado: "Não aprovada" };
   const ORIGEM: Record<string, string> = { link: "pelo seu link", manual: "cadastrada por você", encaminhada: "enviada pela Lardan", madrinha: "indicada por uma consultora sua" };
 
   return (
     <div className="space-y-5">
       <section className="rounded-2xl border border-border bg-card p-5 md:p-6">
         <h2 className="text-lg font-semibold">Seu link Seja Lardan</h2>
-        <p className="mt-1 text-sm text-muted-foreground">Quem se cadastrar por ele chega para a Lardan já ligada a você. A aprovação de entrada é sempre da Lardan.</p>
+        <p className="mt-1 text-sm text-muted-foreground">Quem se cadastrar por ele chega para a Lardan já ligada a você. Você acompanha e aprova na Captação.</p>
         {link && (
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <code className="min-w-0 flex-1 truncate rounded-xl bg-muted px-3 py-2.5 text-sm">{link}</code>

@@ -72,3 +72,34 @@ export const nascimentoDefinir = createServerFn({ method: "POST" })
     if (r.error) throw new Error(r.error.message.includes("permiss") ? "Sem permissão." : r.error.message);
     return { ok: true };
   });
+
+/**
+ * 0440 — o representante consulta o CPF da candidata da própria carteira quando quiser (opcional para ele).
+ * Reaproveita a consulta dos últimos 30 dias; nunca devolve o relatório, só se consultou.
+ */
+export const repCreditoConsultar = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({ rep: z.string().uuid(), lead: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const c = context as unknown as { supabase: Admin };
+    // a carteira é conferida no banco, no papel de quem chamou
+    const dono = await c.supabase.rpc("rep_candidata_situacao", { _rep: data.rep, _lead: data.lead });
+    if (dono.error) throw new Error("Esta candidata não está na sua carteira.");
+    const sit = dono.data as { liberada?: boolean; situacao?: string } | null;
+    if (!sit || sit.liberada || sit.situacao === "reprovada") return { consultou: false, aviso: "Esta candidatura não está mais aberta." };
+    try {
+      const r = await consultarCreditoDaCandidata(data.lead, "automatica", null, false);
+      if (!r.reaproveitada && r.situacao === "erro") return { consultou: false, aviso: "A Assertiva não respondeu agora. Pode seguir sem a consulta." };
+    } catch (e) {
+      console.error("[credito] consulta pedida pelo representante não rodou:", (e as Error).message.slice(0, 120));
+      return { consultou: false, aviso: "Não foi possível consultar agora. Pode seguir sem a consulta." };
+    }
+    try {
+      const sb = await admin();
+      const d = await sb.rpc("captacao_decidir", { _lead: data.lead });
+      if (!d.error && (d.data as { decisao?: string } | null)?.decisao !== "aguardando") await sb.rpc("captacao_fila_concluir", { _lead: data.lead, _erro: null });
+    } catch {
+      console.error("[credito] decisão depois da consulta do representante não rodou; a rotina retoma pela fila.");
+    }
+    return { consultou: true, aviso: null as string | null };
+  });

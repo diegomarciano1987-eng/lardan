@@ -17,20 +17,21 @@
  *   terminou de assinar (mesmo com o fluxo fechado) sai sozinha. A lista "Aguardando assinatura" da
  *   Captação vem do servidor, então não depende do aparelho.
  *
- * 0398 (Diego/Daniel 26/11): entra a etapa "Aprovação" entre o perfil e a maleta. Depois do cadastro ela faz o
- *   teste de perfil (link no WhatsApp ou no celular do representante) e a Lardan decide (crédito + teste,
- *   automático quando tudo passa, senão o Daniel). A maleta só libera com a aprovação; o servidor também trava
- *   (rep_maleta_repassar). O representante nunca vê crédito nem motivos, só a situação.
+ * 0398 + 0440 (Diego 01/12): a etapa "Aprovação" fica entre o perfil e a maleta e quem decide é o próprio
+ *   representante, na hora. O teste de perfil (8 grupos) e a consulta na Assertiva aparecem, mas são opcionais;
+ *   só as 4 fotos dos documentos são obrigatórias. Nada passa pelo Daniel. A maleta só libera com a aprovação;
+ *   o servidor também trava (rep_maleta_repassar) e registra o que foi pulado.
  */
 import * as React from "react";
 import { createPortal } from "react-dom";
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { Check, ChevronLeft, CircleCheckBig, ClipboardCheck, Copy, Hourglass, Loader2, MapPin, MessageCircle, PackageOpen, UserPlus, X } from "lucide-react";
+import { Check, ChevronLeft, CircleCheckBig, ClipboardCheck, Copy, Loader2, MapPin, MessageCircle, PackageOpen, UserPlus, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { consultarCep } from "@/lib/br/lookup.functions";
+import { repCreditoConsultar } from "@/lib/credito/credito.functions";
 import { brl, maletasDoRepresentante, mensagem, receberMaleta, repassarMaleta, rotuloAbertura, trocarDestinoMaleta } from "@/lib/maletas-perdidas";
 import { AssinaturaDigital } from "@/components/representante/AssinaturaDigital";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -252,7 +253,7 @@ export function AberturaHost({ rep }: { rep: string }) {
     const nome = primeiroNome(r.f.nome) || "candidata";
     if (window.confirm(`Descartar os dados guardados da abertura de ${nome}?${r.feito ? "\n\nO cadastro dela continua salvo na Lardan." : ""}`)) apagarRascunho(rep, r.chave);
   };
-  const etapa = (r: Rascunho) => `Etapa ${Math.min(r.passo, 4) + 1} de 5${r.passo >= 4 ? " · aguardando assinatura" : r.passo === 2 ? " · teste DISC e aprovação da Lardan" : r.passo === 3 ? " · escolher a maleta" : " · dados guardados"}`;
+  const etapa = (r: Rascunho) => `Etapa ${Math.min(r.passo, 4) + 1} de 5${r.passo >= 4 ? " · aguardando assinatura" : r.passo === 2 ? " · documentos e aprovação" : r.passo === 3 ? " · escolher a maleta" : " · dados guardados"}`;
   const um = rascunhos.length === 1 ? rascunhos[0]! : null;
   return (
     <div role="status" className="fixed inset-x-3 bottom-[calc(6.5rem+env(safe-area-inset-bottom))] z-40 mx-auto max-w-md space-y-2 rounded-2xl border border-primary/40 bg-card p-3 shadow-lg md:bottom-6 md:right-6 md:left-auto">
@@ -529,7 +530,7 @@ function Bloco({ titulo, icone, children }: { titulo: string; icone?: React.Reac
   );
 }
 
-// ---------------------------------------------------------------- 0398: teste + aprovação da Lardan antes da maleta
+// ---------------------------------------------------------------- 0398/0440: aprovação do representante antes da maleta
 type Situacao = {
   situacao: "sem_teste" | "teste_em_andamento" | "aguardando_decisao" | "documentos" | "analise" | "aprovada" | "reprovada";
   liberada: boolean; isenta: boolean; teste_token: string | null; teste_parte: number | null; documentos_token: string | null; documentos_enviados: boolean;
@@ -538,6 +539,8 @@ type Situacao = {
   pode_aprovar?: boolean;
   /** 0427/0437: na Análise o representante decide se pede os documentos, mesmo com o crédito fora da regra */
   pode_pedir_documentos?: boolean;
+  /** 0440: teste e consulta são opcionais para o representante */
+  teste_feito?: boolean; credito?: "dentro" | "fora" | "sem_consulta"; tem_cpf?: boolean;
   resumo?: { semaforo: string | null; perfil_disc: string | null; ipl: number | null; credito: "dentro" | "fora" | "sem_consulta"; score: number | null; score_minimo: number | null; motivos: string[] } | null;
 };
 const COR_SEMAFORO: Record<string, string> = { verde: "Verde", amarelo: "Amarelo", vermelho: "Vermelho" };
@@ -552,7 +555,7 @@ function ResumoCandidata({ s }: { s: Situacao }) {
       <div><dt className="text-xs text-muted-foreground">Nota do teste (IPL)</dt><dd className="font-medium tabular-nums">{r.ipl ?? "—"}</dd></div>
       <div className="col-span-2"><dt className="text-xs text-muted-foreground">Assertiva</dt>
         <dd className="font-medium">
-          {r.credito === "sem_consulta" ? "Consultando…" : r.credito === "dentro" ? "Dentro da regra" : "Fora da regra"}
+          {r.credito === "sem_consulta" ? "Sem consulta" : r.credito === "dentro" ? "Dentro da regra" : "Fora da regra"}
           {r.score != null && <span className="font-normal text-muted-foreground"> · score {r.score}{r.score_minimo != null ? ` (mínimo ${r.score_minimo})` : ""}</span>}
         </dd>
       </div>
@@ -603,6 +606,12 @@ export function GateAprovacao({ rep, leadId, nome, whatsapp, onLiberada, onFecha
     onSuccess: () => { toast.success("Link dos documentos pronto. Mande para ela."); void qc.invalidateQueries({ queryKey: chave }); },
     onError: (e: Error) => toast.error(e.message),
   });
+  const consultarFn = useServerFn(repCreditoConsultar);
+  const consultar = useMutation({
+    mutationFn: () => consultarFn({ data: { rep, lead: leadId } }),
+    onSuccess: (r) => { toast.success(r.consultou ? "Consulta feita." : (r.aviso ?? "Não foi possível consultar agora. Pode seguir sem a consulta.")); void qc.invalidateQueries({ queryKey: chave }); },
+    onError: () => toast.error("Não foi possível consultar agora. Pode seguir sem a consulta."),
+  });
   const aprovar = useMutation({
     mutationFn: async () => {
       const { error } = await supabase.rpc("rep_candidata_aprovar" as never, { _rep: rep, _lead: leadId, _nota: null } as never);
@@ -621,7 +630,7 @@ export function GateAprovacao({ rep, leadId, nome, whatsapp, onLiberada, onFecha
   }, [s, gerar, leadId]);
   const primeiro = primeiroNome(nome);
   const token = s?.teste_token ?? gerar.data ?? null;
-  const msgTeste = (t: string) => `Olá, ${primeiro}! Aqui é da Lardan Semijoias. O próximo passo é um teste rápido de perfil, de uns 10 minutos, que fica salvo a cada tela: ${linkTeste(t)}\n\nDepois do teste a Lardan consulta o seu CPF. Ter o nome com restrição não impede sozinho a sua aprovação.`;
+  const msgTeste = (t: string) => `Olá, ${primeiro}! Aqui é da Lardan Semijoias. O próximo passo é um teste rápido de perfil, que fica salvo a cada tela: ${linkTeste(t)}\n\nDepois do teste a Lardan pode consultar o seu CPF. Ter o nome com restrição não impede sozinho a sua aprovação.`;
   const copiar = (t: string) => void navigator.clipboard.writeText(t).then(() => toast.success("Link copiado."), () => toast.error("Não consegui copiar."));
 
   if (q.isLoading) return <p className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="size-4 animate-spin" /> Conferindo a situação…</p>;
@@ -629,12 +638,12 @@ export function GateAprovacao({ rep, leadId, nome, whatsapp, onLiberada, onFecha
 
   if (s.liberada) {
     return (
-      <Bloco titulo="Aprovada pela Lardan" icone={<CircleCheckBig className="size-4 text-primary" />}>
-        <p className="text-sm">{s.isenta ? `${primeiro} já estava aprovada antes da regra nova.` : `${primeiro} passou no teste e na análise. Pode escolher a maleta.`}</p>
+      <Bloco titulo="Aprovada" icone={<CircleCheckBig className="size-4 text-primary" />}>
+        <p className="text-sm">{s.isenta ? `${primeiro} já estava aprovada antes da regra nova.` : `${primeiro} está aprovada. Pode escolher a maleta.`}</p>
         {s.documentos_token && !s.documentos_enviados && (
           <div className="rounded-xl border border-border p-3 text-sm">
             <p className="font-medium">Documentos</p>
-            <p className="mt-1 text-muted-foreground">A Lardan pede 4 fotos: documento com foto, comprovante de residência, selfie com o documento e a frente da casa. Ela pode mandar agora pelo link.</p>
+            <p className="mt-1 text-muted-foreground">Faltam as 4 fotos: documento com foto, comprovante de residência, selfie com o documento e a frente da casa. Ela pode mandar agora pelo link.</p>
             <div className="mt-2 grid grid-cols-2 gap-2">
               <a href={waLink(whatsapp, `Olá, ${primeiro}! Seu cadastro na Lardan foi aprovado. Envie por este link as 4 fotos (documento com foto, comprovante de residência, selfie com o documento e a frente da sua casa): ${linkDocs(s.documentos_token)}`)}
                 target="_blank" rel="noreferrer" className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-border px-2 text-sm"><MessageCircle className="size-4" /> WhatsApp</a>
@@ -649,95 +658,117 @@ export function GateAprovacao({ rep, leadId, nome, whatsapp, onLiberada, onFecha
   if (s.situacao === "reprovada") {
     return (
       <Bloco titulo="Não aprovada">
-        <p className="text-sm">A candidatura de {primeiro} não foi aprovada pela Lardan, então ela não recebe maleta. Se achar que houve engano, fale com o Daniel.</p>
+        <p className="text-sm">A candidatura de {primeiro} está encerrada como não aprovada, então ela não recebe maleta. Se foi você quem reprovou, dá para desfazer na lista da Captação.</p>
         <button type="button" onClick={onFechar} className="min-h-12 w-full rounded-xl border border-border text-sm font-semibold">Fechar</button>
       </Bloco>
     );
   }
-  if (s.situacao === "aguardando_decisao" || s.situacao === "analise" || s.situacao === "documentos") {
-    const docs = s.documentos_token && !s.documentos_enviados ? s.documentos_token : null;
-    return (
-      <Bloco titulo={s.situacao === "documentos" ? "Pré-aprovada: faltam os documentos" : s.situacao === "analise" ? "Pronta para decidir" : "Teste concluído"} icone={<Hourglass className="size-4" />}>
-        <p className="text-sm">
-          {s.situacao === "aguardando_decisao"
-            ? `${primeiro} terminou o teste. A Lardan está consultando o CPF na Assertiva; costuma sair em poucos minutos. Esta tela atualiza sozinha.`
-            : s.situacao === "documentos"
-              ? `Teste e crédito de ${primeiro} passaram. Assim que ela mandar os documentos, a aprovação sai sozinha e a maleta libera.`
-              : s.resumo?.credito === "dentro"
-                ? `${primeiro} não passou direto na análise automática. Veja o resumo: se você quiser seguir com ela, peça os documentos e, quando chegarem, aprove.`
-                : `O crédito de ${primeiro} ficou fora da regra da Lardan, mas quem decide é você. Veja o resumo: se quiser seguir com ela, peça os documentos e, quando chegarem, aprove.`}
-        </p>
-        <ResumoCandidata s={s} />
-        {docs && (
-          <div className="rounded-xl border border-border p-3 text-sm">
-            <p className="font-medium">Documentos (obrigatórios para aprovar)</p>
-            <p className="mt-1 text-muted-foreground">4 fotos: documento com foto, comprovante de residência, selfie com o documento e a frente da casa.</p>
-            <div className="mt-2 grid grid-cols-2 gap-2">
-              <a href={waLink(whatsapp, `Olá, ${primeiro}! Falta só um passo na Lardan: envie por este link as 4 fotos (documento com foto, comprovante de residência, selfie com o documento e a frente da sua casa): ${linkDocs(docs)}`)}
-                target="_blank" rel="noreferrer" className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-border px-2 text-sm"><MessageCircle className="size-4" /> WhatsApp</a>
-              <a href={linkDocs(docs)} target="_blank" rel="noreferrer" className="flex min-h-11 items-center justify-center rounded-xl border border-border px-2 text-sm">Fazer aqui com ela</a>
-            </div>
-          </div>
-        )}
-        {s.documentos_enviados && <p className="text-xs text-muted-foreground">Documentos recebidos.</p>}
-        {s.situacao === "analise" && s.pode_pedir_documentos && !docs && (
-          <button type="button" disabled={pedirDocs.isPending} onClick={() => pedirDocs.mutate()} className="min-h-11 w-full rounded-xl border border-border text-sm font-medium">
-            {pedirDocs.isPending ? "Preparando…" : `Pedir os documentos de ${primeiro}`}
-          </button>
-        )}
-        {s.situacao === "analise" && (
-          s.pode_aprovar ? (
-            s.resumo?.credito === "fora" && !confirmarFora ? (
-              <Button type="button" onClick={() => setConfirmarFora(true)} className="min-h-12 w-full rounded-xl text-sm font-semibold">
-                {`Aprovar ${primeiro} mesmo assim`}
-              </Button>
-            ) : s.resumo?.credito === "fora" ? (
-              <div className="space-y-2 rounded-xl border border-border p-3">
-                <p className="text-sm font-medium">Confirmar a aprovação de {primeiro}?</p>
-                <p className="text-xs text-muted-foreground">
-                  O crédito dela ficou fora da regra{s.resumo.score != null ? ` (score ${s.resumo.score}${s.resumo.score_minimo != null ? `, mínimo ${s.resumo.score_minimo}` : ""})` : ""}. A decisão é sua e fica registrada no seu nome.
-                </p>
-                <div className="grid grid-cols-2 gap-2">
-                  <button type="button" onClick={() => setConfirmarFora(false)} disabled={aprovar.isPending} className="min-h-11 rounded-xl border border-border text-sm">Voltar</button>
-                  <Button type="button" disabled={aprovar.isPending} onClick={() => aprovar.mutate()} className="min-h-11 rounded-xl text-sm font-semibold">
-                    {aprovar.isPending ? "Aprovando…" : "Sim, aprovar"}
-                  </Button>
-                </div>
+  // 0440 (Diego, 01/12): autonomia total. DISC e Assertiva ficam na tela, mas só as 4 fotos são obrigatórias.
+  const docs = s.documentos_token && !s.documentos_enviados ? s.documentos_token : null;
+  const testeFeito = s.teste_feito ?? ["aguardando_decisao", "analise", "documentos"].includes(s.situacao);
+  const credito = s.credito ?? s.resumo?.credito ?? "sem_consulta";
+  const pulos = [!testeFeito ? "o teste DISC" : null, credito === "sem_consulta" ? "a consulta na Assertiva" : null].filter((x): x is string => !!x);
+  const precisaConfirmar = pulos.length > 0 || credito === "fora";
+  const selo = (texto: string, forte = false) => <span className={`shrink-0 rounded-full px-2 py-0.5 text-[0.7rem] font-semibold ${forte ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>{texto}</span>;
+  return (
+    <Bloco titulo="Aprovação: você decide" icone={<ClipboardCheck className="size-4" />}>
+      <p className="text-sm">Só as 4 fotos dos documentos de {primeiro} são obrigatórias. O teste DISC e a consulta na Assertiva ajudam a decidir, mas você pode pular. A aprovação é sua e sai na hora.</p>
+
+      <section className="space-y-2 rounded-xl border border-border p-3" aria-label="Teste DISC">
+        <div className="flex items-center justify-between gap-2"><p className="text-sm font-medium">1 · Teste DISC</p>{selo(testeFeito ? "Feito" : "Opcional")}</div>
+        {testeFeito ? (
+          <ResumoCandidata s={s} />
+        ) : (
+          <>
+            <p className="text-xs text-muted-foreground">
+              {s.situacao === "teste_em_andamento" && (s.teste_parte ?? 1) > 1
+                ? `Ela já começou (parte ${Math.min(s.teste_parte ?? 1, 3)} de 3). As respostas ficam salvas.`
+                : "Quem responde é ela: mande o link ou entregue o seu celular. Se preferir, siga sem o teste."}
+            </p>
+            {token ? (
+              <div className="grid grid-cols-2 gap-2">
+                <a href={waLink(whatsapp, msgTeste(token))} target="_blank" rel="noreferrer" className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-border px-2 text-sm">
+                  <MessageCircle className="size-4" /> Mandar no WhatsApp
+                </a>
+                <button type="button" onClick={() => setTesteAqui(true)} className="min-h-11 rounded-xl border border-border px-2 text-sm">Fazer aqui com ela</button>
+                <button type="button" onClick={() => copiar(linkTeste(token))} className="col-span-2 flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-border text-sm"><Copy className="size-4" /> Copiar o link</button>
               </div>
             ) : (
-              <Button type="button" disabled={aprovar.isPending} onClick={() => aprovar.mutate()} className="min-h-12 w-full rounded-xl text-sm font-semibold">
-                {aprovar.isPending ? "Aprovando…" : `Aprovar ${primeiro}`}
-              </Button>
-            )
-          ) : (
-            <p className="text-xs text-muted-foreground">
-              {(s.falta ?? []).length > 0 ? `Para aprovar ainda falta ${(s.falta ?? []).join(", ")}.` : ""}
-            </p>
-          )
+              <button type="button" disabled={gerar.isPending} onClick={() => gerar.mutate()} className="min-h-11 w-full rounded-xl border border-border text-sm disabled:opacity-50">
+                {gerar.isPending ? "Preparando o link…" : "Preparar o link do teste"}
+              </button>
+            )}
+          </>
         )}
-        <p className="text-xs text-muted-foreground">Pode fechar: os dados ficam guardados e você continua de onde parou.</p>
-        <button type="button" onClick={() => void q.refetch()} disabled={q.isFetching} className="min-h-11 w-full rounded-xl border border-border text-sm">{q.isFetching ? "Conferindo…" : "Conferir agora"}</button>
-      </Bloco>
-    );
-  }
-  return (
-    <Bloco titulo="Teste DISC" icone={<ClipboardCheck className="size-4" />}>
-      <p className="text-sm">Obrigatório: {primeiro} faz o teste de perfil, que inclui o DISC (3 partes, uns 10 minutos, quem responde é ela). Ao terminar, a Lardan consulta o CPF na Assertiva na hora e ela envia os documentos. Sem esses três passos não há aprovação nem maleta.</p>
-      <p className="text-xs text-muted-foreground">Mande o link no WhatsApp ou entregue o seu celular para ela responder agora.</p>
-      {s.situacao === "teste_em_andamento" && <p className="text-xs text-muted-foreground">Ela já começou (parte {Math.min(s.teste_parte ?? 1, 3)} de 3). As respostas ficam salvas.</p>}
-      {token ? (
-        <div className="grid grid-cols-2 gap-2">
-          <a href={waLink(whatsapp, msgTeste(token))} target="_blank" rel="noreferrer" className="flex min-h-12 items-center justify-center gap-1.5 rounded-xl bg-primary px-2 text-sm font-semibold text-primary-foreground">
-            <MessageCircle className="size-4" /> Mandar no WhatsApp
-          </a>
-          <button type="button" onClick={() => setTesteAqui(true)} className="min-h-12 rounded-xl border border-border px-2 text-sm">Fazer aqui com ela</button>
-          <button type="button" onClick={() => copiar(linkTeste(token))} className="col-span-2 flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-border text-sm"><Copy className="size-4" /> Copiar o link</button>
-        </div>
+      </section>
+
+      <section className="space-y-2 rounded-xl border border-border p-3" aria-label="Assertiva">
+        <div className="flex items-center justify-between gap-2"><p className="text-sm font-medium">2 · Consulta na Assertiva</p>{selo(credito === "sem_consulta" ? "Opcional" : "Feita")}</div>
+        {credito === "sem_consulta" ? (
+          <>
+            <p className="text-xs text-muted-foreground">{testeFeito ? "A consulta sai sozinha depois do teste, em poucos minutos. Não precisa esperar para seguir." : "Consulte o CPF se quiser ver o crédito antes de decidir. Se preferir, siga sem consultar."}</p>
+            <button type="button" disabled={consultar.isPending || s.tem_cpf === false} onClick={() => consultar.mutate()} className="min-h-11 w-full rounded-xl border border-border text-sm disabled:opacity-50">
+              {consultar.isPending ? "Consultando…" : "Consultar o CPF agora"}
+            </button>
+            {s.tem_cpf === false && <p className="text-xs text-muted-foreground">Sem CPF no cadastro não há consulta.</p>}
+          </>
+        ) : (
+          <>
+            <p className="text-sm">
+              {credito === "dentro" ? "Dentro da regra" : "Fora da regra"}
+              {s.resumo?.score != null && <span className="text-muted-foreground"> · score {s.resumo.score}{s.resumo.score_minimo != null ? ` (mínimo ${s.resumo.score_minimo})` : ""}</span>}
+            </p>
+            {credito === "fora" && <p className="text-xs text-muted-foreground">Isso não trava: quem decide é você.</p>}
+          </>
+        )}
+      </section>
+
+      <section className="space-y-2 rounded-xl border border-primary/40 p-3" aria-label="Documentos">
+        <div className="flex items-center justify-between gap-2"><p className="text-sm font-medium">3 · Documentos (4 fotos)</p>{selo(s.documentos_enviados ? "Recebidos" : "Obrigatório", true)}</div>
+        {s.documentos_enviados ? (
+          <p className="text-xs text-muted-foreground">As 4 fotos chegaram.</p>
+        ) : (
+          <>
+            <p className="text-xs text-muted-foreground">Documento com foto, comprovante de residência, selfie com o documento e a frente da casa.</p>
+            {docs ? (
+              <div className="grid grid-cols-2 gap-2">
+                <a href={waLink(whatsapp, `Olá, ${primeiro}! Falta só um passo na Lardan: envie por este link as 4 fotos (documento com foto, comprovante de residência, selfie com o documento e a frente da sua casa): ${linkDocs(docs)}`)}
+                  target="_blank" rel="noreferrer" className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-border px-2 text-sm"><MessageCircle className="size-4" /> WhatsApp</a>
+                <a href={linkDocs(docs)} target="_blank" rel="noreferrer" className="flex min-h-11 items-center justify-center rounded-xl bg-primary px-2 text-sm font-semibold text-primary-foreground">Fazer aqui com ela</a>
+              </div>
+            ) : (
+              <Button type="button" disabled={pedirDocs.isPending || !s.pode_pedir_documentos} onClick={() => pedirDocs.mutate()} className="min-h-11 w-full rounded-xl text-sm font-semibold">
+                {pedirDocs.isPending ? "Preparando…" : `Pedir os documentos de ${primeiro}`}
+              </Button>
+            )}
+          </>
+        )}
+      </section>
+
+      {s.pode_aprovar ? (
+        precisaConfirmar && !confirmarFora ? (
+          <Button type="button" onClick={() => setConfirmarFora(true)} className="min-h-12 w-full rounded-xl text-sm font-semibold">{`Aprovar ${primeiro}`}</Button>
+        ) : precisaConfirmar ? (
+          <div className="space-y-2 rounded-xl border border-border p-3">
+            <p className="text-sm font-medium">Confirmar a aprovação de {primeiro}?</p>
+            <p className="text-xs text-muted-foreground">
+              {pulos.length > 0 ? `Você está seguindo sem ${pulos.join(" e sem ")}. ` : ""}
+              {credito === "fora" ? `O crédito dela ficou fora da regra${s.resumo?.score != null ? ` (score ${s.resumo.score}${s.resumo.score_minimo != null ? `, mínimo ${s.resumo.score_minimo}` : ""})` : ""}. ` : ""}
+              A decisão é sua e fica registrada no seu nome.
+            </p>
+            <div className="grid grid-cols-2 gap-2">
+              <button type="button" onClick={() => setConfirmarFora(false)} disabled={aprovar.isPending} className="min-h-11 rounded-xl border border-border text-sm">Voltar</button>
+              <Button type="button" disabled={aprovar.isPending} onClick={() => aprovar.mutate()} className="min-h-11 rounded-xl text-sm font-semibold">{aprovar.isPending ? "Aprovando…" : "Sim, aprovar"}</Button>
+            </div>
+          </div>
+        ) : (
+          <Button type="button" disabled={aprovar.isPending} onClick={() => aprovar.mutate()} className="min-h-12 w-full rounded-xl text-sm font-semibold">{aprovar.isPending ? "Aprovando…" : `Aprovar ${primeiro}`}</Button>
+        )
       ) : (
-        <button type="button" disabled={gerar.isPending} onClick={() => gerar.mutate()} className="min-h-12 w-full rounded-xl bg-primary text-sm font-semibold text-primary-foreground disabled:opacity-50">
-          {gerar.isPending ? "Preparando o link…" : "Preparar o link do teste"}
-        </button>
+        <p role="status" className="rounded-xl bg-muted p-3 text-sm">Para aprovar {primeiro} faltam só as 4 fotos dos documentos.</p>
       )}
+      <p className="text-xs text-muted-foreground">Pode fechar: os dados ficam guardados e você continua de onde parou.</p>
+      <button type="button" onClick={() => void q.refetch()} disabled={q.isFetching} className="min-h-11 w-full rounded-xl border border-border text-sm">{q.isFetching ? "Conferindo…" : "Conferir agora"}</button>
       {token && (
         <Dialog open={testeAqui} onOpenChange={(v) => { setTesteAqui(v); if (!v) void qc.invalidateQueries({ queryKey: chave }); }}>
           <DialogContent className="z-[260] h-[100dvh] max-h-[100dvh] w-full max-w-none overflow-y-auto rounded-none p-0 sm:h-[92dvh] sm:max-w-2xl sm:rounded-2xl">

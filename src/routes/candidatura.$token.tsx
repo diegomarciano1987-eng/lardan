@@ -6,9 +6,9 @@ export const Route = createFileRoute("/candidatura/$token")({
   head: () => ({
     meta: [
       { title: "Sua candidatura Lardan — teste de perfil" },
-      { name: "description", content: "Responda as 3 partes do teste de candidatura Lardan Semijoias. Leva uns 10 minutos e fica salvo a cada tela." },
+      { name: "description", content: "Responda as 3 partes do teste de candidatura Lardan Semijoias. Seu progresso fica salvo a cada tela." },
       { property: "og:title", content: "Sua candidatura Lardan" },
-      { property: "og:description", content: "Teste de perfil da candidatura Lardan Semijoias: uns 10 minutos, salvo a cada tela." },
+      { property: "og:description", content: "Teste de perfil da candidatura Lardan Semijoias: progresso salvo a cada tela." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex, nofollow" },

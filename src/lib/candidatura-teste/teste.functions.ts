@@ -94,7 +94,7 @@ export const testeAbrir = createServerFn({ method: "POST" })
     }
     const documentos = t.concluido_em ? await tokenDocumentos(data.token) : null;
     return {
-      nome, parte: t.parte, respostas: t.respostas ?? {}, disc_ordem: ordem ?? [], disc_respostas: t.disc_respostas ?? [],
+      nome, parte: t.parte, respostas: t.respostas ?? {}, disc_ordem: ordem ?? [], disc_respostas: (t.disc_respostas ?? []).slice(0, DISC.length),
       disc_rascunhos: t.disc_rascunhos ?? {},
       precisa_aceite: !t.aceite_em, concluido: !!t.concluido_em, devolutiva, documentos,
     };
@@ -124,7 +124,7 @@ export const testeSalvar = createServerFn({ method: "POST" })
     const sb = await admin();
     const t = await carregar(data.token, true);
     const respostas: Respostas = { ...(t.respostas ?? {}), ...data.respostas, frases: { ...(t.respostas?.frases ?? {}), ...(data.respostas.frases ?? {}) } };
-    const disc = [...(t.disc_respostas ?? [])];
+    const disc = (t.disc_respostas ?? []).slice(0, DISC.length);
     while (disc.length < DISC.length) disc.push(null);
     if (data.disc) disc[data.disc.grupo] = { mais: data.disc.mais, menos: data.disc.menos };
     const agora = new Date().toISOString();
@@ -142,13 +142,14 @@ export const testeConcluir = createServerFn({ method: "POST" })
     const sb = await admin();
     const t = await carregar(data.token, true);
     if (!t.aceite_em) throw new Error("Falta marcar a autorização do início.");
-    const falta = faltando(t.respostas ?? {}, t.disc_respostas ?? []);
+    const disc = (t.disc_respostas ?? []).slice(0, DISC.length);
+    const falta = faltando(t.respostas ?? {}, disc);
     if (falta.length) throw new Error(`Ainda falta responder ${falta.length} pergunta(s).`);
     const p = await parametros();
     const fim = new Date().toISOString();
-    const resultado = calcular(t.respostas, t.disc_respostas, p, { ajuste: t.rp_ajuste, discInicio: t.disc_inicio, discFim: fim });
+    const resultado = calcular(t.respostas, disc, p, { ajuste: t.rp_ajuste, discInicio: t.disc_inicio, discFim: fim });
     const { error } = await sb.from("candidatura_testes")
-      .update({ disc_fim: fim, concluido_em: fim, resultado: resultado as never, versao_teste: p.versao, parte: 4, atualizado_em: fim })
+      .update({ disc_respostas: disc as never, disc_fim: fim, concluido_em: fim, resultado: resultado as never, versao_teste: p.versao, parte: 4, atualizado_em: fim })
       .eq("id", t.id).is("concluido_em", null);
     if (error) throw new Error("Não foi possível concluir. Tente de novo.");
     const { error: e2 } = await sb.rpc("candidatura_teste_concluido", { _teste: t.id });

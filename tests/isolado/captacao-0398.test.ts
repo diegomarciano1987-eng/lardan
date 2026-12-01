@@ -200,9 +200,61 @@ describe("0398: app do representante — teste e aprovação antes da maleta", (
     expect((await rpc(rep, "rep_maleta_repassar", { _rep: rep.partyId, _cycle: m, _lead: lead_id })).erro).toBeNull();
   });
 
-  test("sem teste não tem como aprovar, nem pelo quadro (etapa Aprovada/Maleta)", async () => {
+  // 0440 (Diego, 01/12): autonomia total do representante — só as 4 fotos são obrigatórias na carteira dele
+  test("representante pula o teste DISC e a Assertiva: pede os documentos, aprova sozinho e a maleta sai", async () => {
     const { lead_id } = await cadastroNaRua();
-    expect((await rpc(master, "crm_mark_won", { _lead: lead_id, _nota: "na confiança" })).erro).toContain("o teste DISC");
+    const s0 = (await situacao(lead_id)).dados!;
+    expect(s0).toMatchObject({ situacao: "sem_teste", liberada: false, teste_feito: false, credito: "sem_consulta",
+      pode_aprovar: false, pode_pedir_documentos: true, falta: ["os documentos (4 fotos)"] });
+    // sem as fotos ninguém aprova, nem o representante
+    expect((await rpc(rep, "rep_candidata_aprovar", { _rep: rep.partyId, _lead: lead_id, _nota: null })).erro).toContain("os documentos");
+    expect((await rpc(repOutro, "rep_candidata_pedir_documentos", { _rep: repOutro.partyId, _lead: lead_id })).erro).toContain("não é sua");
+    // pede os documentos sem teste e sem consulta
+    expect((await rpc(rep, "rep_candidata_pedir_documentos", { _rep: rep.partyId, _lead: lead_id })).erro).toBeNull();
+    const s1 = (await situacao(lead_id)).dados!;
+    expect(String(s1.documentos_token)).toMatch(/^[a-f0-9]{64}$/);
+    expect(s1).toMatchObject({ pode_aprovar: false, pode_pedir_documentos: false });
+    await enviarDocumentosCandidata(lead_id);
+    expect((await situacao(lead_id)).dados).toMatchObject({ pode_aprovar: true, documentos_enviados: true, falta: [] });
+    expect((await rpc(repOutro, "rep_candidata_aprovar", { _rep: repOutro.partyId, _lead: lead_id, _nota: null })).erro).toContain("não é sua");
+    const ap = await rpc<{ sem_teste: boolean; sem_consulta: boolean }>(rep, "rep_candidata_aprovar", { _rep: rep.partyId, _lead: lead_id, _nota: null });
+    expect(ap.erro).toBeNull();
+    expect(ap.dados).toMatchObject({ sem_teste: true, sem_consulta: true });
+    expect((await situacao(lead_id)).dados).toMatchObject({ situacao: "aprovada", liberada: true });
+    const l = await um<{ outcome: string; won_notes: string }>(`select outcome, won_notes from public.leads where id = $1`, [lead_id]);
+    expect(l.outcome).toBe("ganha");
+    expect(l.won_notes).toContain("sem o teste DISC");
+    expect(l.won_notes).toContain("sem consulta na Assertiva");
+    const a = await um<{ payload: { sem_teste: boolean; sem_consulta: boolean } }>(
+      `select payload from public.audit_logs where action = 'captacao.aprovada_representante' and entity_id = $1`, [lead_id]);
+    expect(a.payload).toMatchObject({ sem_teste: true, sem_consulta: true });
+    const m = await maletaComRep();
+    expect((await rpc(rep, "rep_maleta_repassar", { _rep: rep.partyId, _cycle: m, _lead: lead_id })).erro).toBeNull();
+  });
+
+  test("teste começado e não concluído não trava o representante", async () => {
+    const { lead_id } = await cadastroNaRua();
+    expect((await rpc(rep, "candidatura_teste_gerar", { _lead: lead_id })).erro).toBeNull();
+    expect((await situacao(lead_id)).dados).toMatchObject({ situacao: "teste_em_andamento", pode_pedir_documentos: true });
+    expect((await rpc(rep, "rep_candidata_pedir_documentos", { _rep: rep.partyId, _lead: lead_id })).erro).toBeNull();
+    await enviarDocumentosCandidata(lead_id);
+    expect((await rpc(rep, "rep_candidata_aprovar", { _rep: rep.partyId, _lead: lead_id, _nota: null })).erro).toBeNull();
+    expect((await situacao(lead_id)).dados).toMatchObject({ situacao: "aprovada", liberada: true });
+  });
+
+  test("candidata do site sem representante continua exigindo teste, Assertiva e documentos", async () => {
+    const site = await leadSite({ aprovada: false });
+    const erro = (await rpc(master, "crm_mark_won", { _lead: site, _nota: "na confiança" })).erro;
+    expect(erro).toContain("o teste DISC");
+    expect(erro).toContain("a consulta na Assertiva");
+    expect(erro).toContain("os documentos");
+  });
+
+  test("sem as 4 fotos não tem como aprovar a candidata do representante, nem pelo quadro (etapa Aprovada/Maleta)", async () => {
+    const { lead_id } = await cadastroNaRua();
+    const erro = (await rpc(master, "crm_mark_won", { _lead: lead_id, _nota: "na confiança" })).erro;
+    expect(erro).toContain("os documentos");
+    expect(erro).not.toContain("o teste DISC");
     const ap = await um<{ id: string }>(`select id from public.candidatura_stages where key='aprovada'`);
     await expect(adm.unsafe(`update public.leads set stage_id=$2 where id=$1`, [lead_id, ap.id])).rejects.toThrow("Ainda não dá para aprovar");
   });

@@ -111,7 +111,7 @@ function Conteudo() {
 
       <h2 className="mt-10 text-xl text-foreground">Próximos passos</h2>
       <ol className="mt-4 space-y-4">
-        <Passo n={1} icone={<FileText className="h-5 w-5 text-primary" aria-hidden />} titulo="Teste de perfil (uns 10 minutos)">
+        <Passo n={1} icone={<FileText className="h-5 w-5 text-primary" aria-hidden />} titulo="Teste de perfil">
           {d.testeToken ? (
             <>
               <p>São 3 partes curtas sobre o seu dia a dia, a sua organização e o seu perfil. Fica salvo a cada tela.</p>

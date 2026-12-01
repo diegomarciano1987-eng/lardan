@@ -90,7 +90,7 @@ export function AnaliseTeste({ leadId, podeEditar }: { leadId: string; podeEdita
   const feito = testes.find((t) => t.concluido_em && t.resultado);
   const aberto = testes.find((t) => !t.concluido_em && new Date(t.expira_em) > new Date());
   const primeiro = (lead?.full_name ?? "").split(" ")[0] ?? "";
-  const msg = (t: string) => `Olá, ${primeiro}! Aqui é da Lardan Semijoias. Este é o link do seu teste de candidatura, leva uns 10 minutos e fica salvo a cada tela: ${urlTeste(t)}`;
+  const msg = (t: string) => `Olá, ${primeiro}! Aqui é da Lardan Semijoias. Este é o link do seu teste de candidatura. Seu progresso fica salvo a cada tela: ${urlTeste(t)}`;
 
   const blocoLink = (
     <div className="rounded-xl border border-line-soft bg-surface p-4">
@@ -185,7 +185,7 @@ export function AnaliseTeste({ leadId, podeEditar }: { leadId: string; podeEdita
               <tr><td className="py-2 pr-3 text-ledger-muted">{RESTRICAO.pergunta}</td><td className="py-2 text-ledger-text" colSpan={2}>{texto(RESTRICAO.opcoes, resp.restricao_declarada)}</td></tr>
             </tbody>
           </table>
-          <p className="text-ledger-muted">IOA = {br(pr.ioa_o)} × {r.o_soma} + {br(pr.ioa_disciplina)} × {r.disciplina} (disciplina) + {br(pr.ioa_cs)} × {br(Math.max(0, Math.min(100, 50 + 2.5 * (r.disc.C + r.disc.S))))} (C+S) = <strong className="text-ledger-text">{r.ioa}</strong> · sinais críticos: {r.sinais_criticos.length}</p>
+          <p className="text-ledger-muted">IOA = {br(pr.ioa_o)} × {r.o_soma} + {br(pr.ioa_disciplina)} × {r.disciplina} (disciplina) + {br(pr.ioa_cs)} × {br(Math.max(0, Math.min(100, (r.disc_pct.C + r.disc_pct.S) - 50)))} (C+S) = <strong className="text-ledger-text">{r.ioa}</strong> · sinais críticos: {r.sinais_criticos.length}</p>
           {alertasRisco.length > 0 && <ul className="list-disc space-y-1 pl-5">{alertasRisco.map((a) => <li key={a}>{ALERTA_TEXTO[a] ?? a}</li>)}</ul>}
           <div className="rounded-xl border border-dashed border-line p-4">
             <p className="font-semibold text-ledger-text">Conferir no Serasa / perfil comercial</p>
@@ -213,7 +213,7 @@ export function AnaliseTeste({ leadId, podeEditar }: { leadId: string; podeEdita
               </div>
             ))}
           </div>
-          <p className="text-ledger-muted">AV = {br(pr.av_disc)} × {br(Math.max(0, Math.min(100, 50 + 2.5 * r.disc.I)))} (I) + {br(pr.av_iniciativa)} × {r.iniciativa} (iniciativa) = <strong className="text-ledger-text">{r.av}</strong>{r.disc_segundos !== null ? ` · tempo no perfil: ${Math.floor(r.disc_segundos / 60)} min ${r.disc_segundos % 60} s` : ""}</p>
+          <p className="text-ledger-muted">AV = {br(pr.av_disc)} × {br(Math.max(0, Math.min(100, r.disc_pct.I)))} (I) + {br(pr.av_iniciativa)} × {r.iniciativa} (iniciativa) = <strong className="text-ledger-text">{r.av}</strong>{r.disc_segundos !== null ? ` · tempo no perfil: ${Math.floor(r.disc_segundos / 60)} min ${r.disc_segundos % 60} s` : ""}</p>
           {alertasDisc.length > 0 && <ul className="list-disc space-y-1 pl-5">{alertasDisc.map((a) => <li key={a}>{ALERTA_TEXTO[a] ?? a}</li>)}</ul>}
         </section>
 

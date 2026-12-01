@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { calcular, perfilDisc, semaforo } from "@/lib/candidatura-teste/calculo";
 import { PADRAO } from "@/lib/candidatura-teste/padrao";
-import type { RespostaDisc, Respostas } from "@/lib/candidatura-teste/perguntas";
+import { DISC, type RespostaDisc, type Respostas } from "@/lib/candidatura-teste/perguntas";
 
 // Exemplo do documento do Daniel (30/09/2026)
 const respostas: Respostas = {
@@ -51,5 +51,36 @@ describe("regras", () => {
   test("resposta rápida demais (< 120 s) gera alerta", () => {
     const r = calcular(respostas, disc, PADRAO, { discInicio: "2026-11-11T10:00:00Z", discFim: "2026-11-11T10:01:30Z" });
     expect(r.alertas).toContain("disc_rapido");
+  });
+});
+
+// DISC curto (01/12/2026): 8 grupos, 16 marcações. Os resultados de 20 grupos continuam como estavam.
+describe("DISC curto de 8 grupos", () => {
+  const curto: RespostaDisc[] = [
+    ...Array.from({ length: 5 }, () => ({ mais: "I", menos: "C" }) as RespostaDisc),
+    ...Array.from({ length: 3 }, () => ({ mais: "S", menos: "D" }) as RespostaDisc),
+  ];
+  const r = calcular(respostas, curto, PADRAO);
+  test("o instrumento tem 8 grupos", () => expect(DISC.length).toBe(8));
+  test("guarda a contagem real das 16 marcações", () => expect(r.disc).toEqual({ D: -3, I: 5, S: 3, C: -5 }));
+  test("percentual na mesma escala do teste de 20 grupos", () => expect(r.disc_pct).toEqual({ D: 31.25, I: 81.25, S: 68.75, C: 18.75 }));
+  test("perfil principal e secundário", () => { expect(r.disc_principal).toBe("I"); expect(r.disc_perfil).toBe("I+S"); });
+  test("8 respostas completas não geram alerta de grupo sem resposta", () => expect(r.alertas).not.toContain("disc_incompleto"));
+  test("faltando um dos 8 grupos gera o alerta", () => {
+    expect(calcular(respostas, [...curto.slice(0, 7), null], PADRAO).alertas).toContain("disc_incompleto");
+  });
+  test("preenchimento rápido: limite proporcional de 48 s", () => {
+    const em = (s: number) => calcular(respostas, curto, PADRAO, { discInicio: "2026-12-01T10:00:00Z", discFim: new Date(Date.parse("2026-12-01T10:00:00Z") + s * 1000).toISOString() }).alertas;
+    expect(PADRAO.alertas.disc_rapido_s * 8 / 20).toBe(48);
+    expect(em(47)).toContain("disc_rapido");
+    expect(em(48)).not.toContain("disc_rapido");
+    expect(em(90)).not.toContain("disc_rapido");
+  });
+  test("teste antigo de 20 grupos segue com o limite de 120 s e o mesmo resultado", () => {
+    const antigo = calcular(respostas, disc, PADRAO, { discInicio: "2026-11-11T10:00:00Z", discFim: "2026-11-11T10:01:30Z" });
+    expect(antigo.alertas).toContain("disc_rapido");
+    expect(antigo.disc).toEqual({ D: -5, I: -5, S: 4, C: 6 });
+    expect(antigo.av).toBe(41); expect(antigo.ipl).toBe(55.4);
+    expect(calcular(respostas, disc, PADRAO, { discInicio: "2026-11-11T10:00:00Z", discFim: "2026-11-11T10:02:00Z" }).alertas).not.toContain("disc_rapido");
   });
 });

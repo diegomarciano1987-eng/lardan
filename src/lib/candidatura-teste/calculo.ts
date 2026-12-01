@@ -68,7 +68,11 @@ export function calcular(
   const rp = Math.min(100, rp_base + (opts.ajuste ? p.ajuste_rp : 0));
   const rp_faixa = faixa(rp, p.faixas.rp_alta, p.faixas.rp_media);
 
-  const x = discBruto(disc);
+  // Resultados concluídos conservam o tamanho do instrumento usado (8 ou 20).
+  const grupos = disc.length === DISC.length ? DISC.length : 20;
+  const bruto = discBruto(disc);
+  const x = { ...bruto };
+  for (const fator of FATORES) x[fator] *= 20 / grupos;
   const disc_pct = Object.fromEntries(FATORES.map((f) => [f, (x[f] + 20) * 2.5])) as Record<Fator, number>;
   const { perfil, principal } = perfilDisc(x);
   const disciplina = notaFrases(r.frases, "disciplina");
@@ -90,10 +94,10 @@ export function calcular(
   const seg = opts.discInicio && opts.discFim ? Math.round((Date.parse(opts.discFim) - Date.parse(opts.discInicio)) / 1000) : null;
   const a = p.alertas;
   const alertas: string[] = [];
-  if (seg !== null && seg < a.disc_rapido_s) alertas.push("disc_rapido");
+  if (seg !== null && seg < a.disc_rapido_s * grupos / 20) alertas.push("disc_rapido");
   if (FATORES.every((f) => Math.abs(x[f]) <= a.disc_plano)) alertas.push("disc_plano");
   if (x.I + x.D >= a.vitrine_id && x.C <= a.vitrine_c) alertas.push("disc_vitrine");
-  if (x.D + x.I + x.S + x.C !== 0 || disc.filter(Boolean).length < DISC.length) alertas.push("disc_incompleto");
+  if (x.D + x.I + x.S + x.C !== 0 || disc.filter(Boolean).length < grupos) alertas.push("disc_incompleto");
   for (const k of sinais_criticos) alertas.push(`critico_${k}`);
   const g14 = disc[13];
   if (g14 && (g14.mais === "D" || g14.mais === "I")) alertas.push("dinheiro_disc");
@@ -107,7 +111,7 @@ export function calcular(
 
   return {
     versao_teste: p.versao, r: rr, rp_base, rp, rp_faixa,
-    disc: x, disc_pct, disc_perfil: perfil, disc_principal: principal, disciplina, iniciativa, av, av_faixa,
+    disc: bruto, disc_pct, disc_perfil: perfil, disc_principal: principal, disciplina, iniciativa, av, av_faixa,
     o, o_soma, ioa, risco_acerto, sinais_criticos, semaforo_base, semaforo_final, rebaixado: semaforo_final !== semaforo_base,
     ipl, publico_sugerido: rp_faixa === "alta" ? 2 : rp_faixa === "media" ? 1 : 0, alertas, disc_segundos: seg,
   };

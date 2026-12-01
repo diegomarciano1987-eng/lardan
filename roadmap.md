@@ -1,5 +1,14 @@
 # Roadmap — correções imediatas 17/11
 
+## 01/12 — Pacote 0443: depois da aprovação, régua da Lara e período da maleta
+- [x] Convite do portal só depois do contrato assinado; Comercial Interno automático; alerta de conferência e de parada > 48 h.
+- [x] Ficha: "Sem responsável · Equipe Comercial Interno".
+- [x] Lara: régua 24 h / 3 dias / 7 dias → Sem retorno; ok, emoji e resposta automática não chamam pessoa; "Recebemos o seu teste" uma vez só.
+- [x] App da consultora: Vendidos abre em "Esta maleta".
+- [x] 133 testes isolados + 54 de regra; telas conferidas. Provas em /mnt/documents/provas-captacao-fluxo-0443.
+- [ ] Meta: lara_retomar_conversa e lara_nascimento_confirmar em análise; nome de exibição recusado (reenviar no painel da Meta — depende do Diego).
+- [ ] Publicar (aguarda autorização do Diego): sem publicar, nada disso roda no WhatsApp nem no app.
+
 ## 30/11 — Pacote 0439: Lara ouve áudio e pede o CPF de novo
 - [x] Áudio do WhatsApp transcrito (só o texto fica) e seguindo o roteiro; 3 tentativas antes de pedir para escrever.
 - [x] CPF não localizado: a Lara pede uma vez, corrige o cadastro e reabre a consulta; falhou de novo, vai para uma pessoa.

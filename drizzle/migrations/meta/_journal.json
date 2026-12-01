@@ -3102,6 +3102,13 @@
       "when": 1796144652749,
       "tag": "0442_nascimento_pela_equipe_refaz_decisao_0441b",
       "breakpoints": true
+    },
+    {
+      "idx": 443,
+      "version": "7",
+      "when": 1796167592415,
+      "tag": "0443_captacao_pos_assinatura_alertas_regua_lara_periodo_maleta_0443",
+      "breakpoints": true
     }
   ]
 }

@@ -22,7 +22,7 @@ export const normalizar = (t: string) =>
 
 const BOTOES: Record<string, Partial<Leitura>> = {
   [normalizar(BOTAO.sim)]: { intencao: "sim" },
-  [normalizar(BOTAO.combinado)]: { intencao: "sim" },
+  [normalizar(BOTAO.combinado)]: { intencao: "sim", cortesia: true }, // fora da pergunta "Combinado?" é só um aceno
   [normalizar(BOTAO.pensar)]: { intencao: "pensar" },
   [normalizar(BOTAO.nao)]: { intencao: "nao" },
   [normalizar(BOTAO.revisao)]: { revisao: true },

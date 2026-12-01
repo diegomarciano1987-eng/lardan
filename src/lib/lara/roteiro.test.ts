@@ -174,3 +174,61 @@ describe("data de nascimento pelo WhatsApp", () => {
     expect(MODELOS.some((m) => m.nome === "lara_nascimento_confirmar" && m.categoria === "UTILITY")).toBe(true);
   });
 });
+
+describe("0443: aceno, emoji e resposta automática não chamam uma pessoa", () => {
+  it("ok, obrigada, combinado e emoji são acenos; pergunta nunca é aceno", () => {
+    for (const t of ["Ok", "Obrigada!", "Combinado!", "ok obrigada", "Tá bom", "blz", "🙏", "👍", "❤️❤️", "Muito obrigada, boa noite"]) expect(ler(t).cortesia).toBe(true);
+    for (const t of ["ok, mas quanto eu ganho?", "obrigada, qual o valor da maleta", "?", "Não quero, obrigada"]) expect(ler(t).cortesia).toBe(false);
+    expect(ler("👍").intencao).toBe("sim");
+    expect(ler("🙏").intencao).toBeNull();
+  });
+  it("resposta automática do WhatsApp dela é ignorada em qualquer passo", () => {
+    const auto = "Olá! Agradecemos seu contato. No momento não podemos responder, retornaremos assim que possível.";
+    expect(ler(auto).automatica).toBe(true);
+    expect(ler("Olá, como posso ajudar?").automatica).toBe(true);
+    for (const estado of ["msg1", "msg2", "teste", "teste_feito", "aprovada", "recusada", "cpf", "nascimento"] as const) {
+      const p = decidir(ctx({ estado }), ler(auto));
+      expect(p.enviar).toHaveLength(0);
+      expect(p.humano).toBeUndefined();
+    }
+  });
+  it("depois do teste: aceno não repete 'Recebemos o seu teste' nem escala; pergunta de verdade vai para uma pessoa", () => {
+    for (const t of ["Ok", "Obrigada", "Combinado!", "🙏", "Sim"]) {
+      const p = decidir(ctx({ estado: "teste_feito", testeConcluido: true }), ler(t));
+      expect(p.enviar).toHaveLength(0);
+      expect(p.humano).toBeUndefined();
+    }
+    expect(decidir(ctx({ estado: "teste_feito", testeConcluido: true }), ler("quando sai o resultado?")).humano).toBe("Mensagem depois do teste");
+    // a mensagem sai uma vez, na passagem para "teste feito"
+    const passagem = decidir(ctx({ estado: "teste", testeConcluido: true }), ler("terminei"));
+    expect(passagem.enviar[0]).toMatchObject({ tipo: "texto", texto: TEXTO.analisando("Maria") });
+    expect(passagem.estado).toBe("teste_feito");
+  });
+  it("aprovada, recusada, CPF e data de nascimento: aceno fica em silêncio, sem pessoa e sem pedido de revisão", () => {
+    for (const estado of ["aprovada", "recusada", "cpf", "nascimento", "pensando", "expirada"] as const) {
+      const p = decidir(ctx({ estado }), ler("Ok, obrigada"));
+      expect(p.enviar).toHaveLength(0);
+      expect(p.humano).toBeUndefined();
+      expect(p.revisao).toBeUndefined();
+    }
+    expect(decidir(ctx({ estado: "aprovada" }), ler("quando chega minha maleta?")).humano).toBe("Aprovada mandou mensagem");
+    expect(decidir(ctx({ estado: "recusada" }), ler(BOTAO.revisao)).revisao).toBe(true);
+  });
+  it("com o link do teste na mão, 'ok' não reenvia o link; pedir o link continua funcionando", () => {
+    expect(decidir(ctx({ estado: "teste" }), ler("ok")).enviar).toHaveLength(0);
+    expect(decidir(ctx({ estado: "teste" }), ler("pode mandar o link de novo")).enviar[0]).toMatchObject({ tipo: "link_teste" });
+  });
+  it("o roteiro de entrada não muda: 'ok' e 'Combinado!' seguem valendo como sim", () => {
+    expect(decidir(ctx({ estado: "msg1" }), ler("ok")).estado).toBe("msg2");
+    expect(decidir(ctx({ estado: "msg2" }), ler(BOTAO.combinado)).estado).toBe("teste");
+    expect(decidir(ctx({ estado: "msg2" }), ler("👍")).estado).toBe("teste");
+    // só agradecimento na pergunta do consignado: silêncio (a régua lembra em 24 h), sem chamar pessoa
+    const p = decidir(ctx({ estado: "msg2" }), ler("obrigada"));
+    expect(p.enviar).toHaveLength(0);
+    expect(p.humano).toBeUndefined();
+  });
+  it("modelo de retomada da régua existe com os 3 botões do começo", () => {
+    const m = MODELOS.find((x) => x.nome === "lara_retomar_conversa")!;
+    expect(m.botoes.map((b) => b.texto)).toEqual([BOTAO.sim, BOTAO.pensar, BOTAO.nao]);
+  });
+});

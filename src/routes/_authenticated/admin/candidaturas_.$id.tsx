@@ -175,8 +175,7 @@ function CockpitCandidata() {
   const ganho = useMutation(
     acao(async (obs: string) => {
       await marcarGanho(id, obs || undefined);
-      setAutoConvite(true);
-    }, "Candidatura aprovada."),
+    }, "Candidatura aprovada. O convite do portal sai sozinho quando ela assinar o contrato."),
   );
   const perda = useMutation(
     acao((v: { motivo: string; obs: string }) => marcarPerdido(id, v.motivo, v.obs || undefined), "Candidatura marcada como perdida."),
@@ -694,10 +693,10 @@ function CockpitCandidata() {
                   <SmartSelect
                     value={c.responsavel_id ?? ""}
                     onChange={(v) => responsavel.mutate(v)}
-                    placeholder="Equipe Comercial Interno (sem responsável)"
+                    placeholder="Sem responsável · Equipe Comercial Interno"
                     options={[
                       // 0443: tira a pessoa responsável; a candidata fica com a equipe do Comercial Interno
-                      { value: "", label: "Equipe Comercial Interno (sem responsável)" },
+                      { value: "", label: "Sem responsável · Equipe Comercial Interno" },
                       ...(opcoes.data?.usuarios ?? []).map((u) => ({ value: u.id, label: u.nome })),
                     ]}
                   />

@@ -74,7 +74,7 @@ export type Database = {
           aceito_at: string | null
           aceito_por: string | null
           created_at: string
-          created_by: string
+          created_by: string | null
           email: string
           envios: number
           expires_at: string
@@ -95,7 +95,7 @@ export type Database = {
           aceito_at?: string | null
           aceito_por?: string | null
           created_at?: string
-          created_by: string
+          created_by?: string | null
           email: string
           envios?: number
           expires_at?: string
@@ -115,7 +115,7 @@ export type Database = {
           aceito_at?: string | null
           aceito_por?: string | null
           created_at?: string
-          created_by?: string
+          created_by?: string | null
           email?: string
           envios?: number
           expires_at?: string
@@ -3687,6 +3687,33 @@ export type Database = {
         }
         Relationships: []
       }
+      captacao_alertas: {
+        Row: {
+          chave: string
+          criado_em: string
+          lead_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          chave: string
+          criado_em?: string
+          lead_id: string
+        }
+        Update: {
+          chave?: string
+          criado_em?: string
+          lead_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "captacao_alertas_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       captacao_config: {
         Row: {
           atualizado_em: string
@@ -3817,6 +3844,8 @@ export type Database = {
           atualizado_em: string
           contrato_assinado_em: string | null
           contrato_enviado_em: string | null
+          convite_em: string | null
+          convite_erro: string | null
           criado_em: string
           erro: string | null
           etapa: string
@@ -3827,6 +3856,7 @@ export type Database = {
           lara_em: string | null
           lara_tentar_em: string | null
           lead_id: string
+          pos_assinatura_em: string | null
           proxima_em: string
           tentativas: number
         }
@@ -3836,6 +3866,8 @@ export type Database = {
           atualizado_em?: string
           contrato_assinado_em?: string | null
           contrato_enviado_em?: string | null
+          convite_em?: string | null
+          convite_erro?: string | null
           criado_em?: string
           erro?: string | null
           etapa?: string
@@ -3846,6 +3878,7 @@ export type Database = {
           lara_em?: string | null
           lara_tentar_em?: string | null
           lead_id: string
+          pos_assinatura_em?: string | null
           proxima_em?: string
           tentativas?: number
         }
@@ -3854,6 +3887,8 @@ export type Database = {
           atualizado_em?: string
           contrato_assinado_em?: string | null
           contrato_enviado_em?: string | null
+          convite_em?: string | null
+          convite_erro?: string | null
           criado_em?: string
           erro?: string | null
           etapa?: string
@@ -3864,6 +3899,7 @@ export type Database = {
           lara_em?: string | null
           lara_tentar_em?: string | null
           lead_id?: string
+          pos_assinatura_em?: string | null
           proxima_em?: string
           tentativas?: number
         }
@@ -12844,6 +12880,9 @@ export type Database = {
           atualizado_em: string
           criado_em: string
           estado: string
+          followup_desde: string
+          followup_em: string | null
+          followup_n: number
           humano: boolean
           humano_desde: string | null
           humano_motivo: string | null
@@ -12861,6 +12900,9 @@ export type Database = {
           atualizado_em?: string
           criado_em?: string
           estado?: string
+          followup_desde?: string
+          followup_em?: string | null
+          followup_n?: number
           humano?: boolean
           humano_desde?: string | null
           humano_motivo?: string | null
@@ -12877,6 +12919,9 @@ export type Database = {
           atualizado_em?: string
           criado_em?: string
           estado?: string
+          followup_desde?: string
+          followup_em?: string | null
+          followup_n?: number
           humano?: boolean
           humano_desde?: string | null
           humano_motivo?: string | null
@@ -23604,6 +23649,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: string[]
       }
+      captacao_alertas_pegar: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       captacao_aprovadas: { Args: { _canal?: string }; Returns: Json }
       captacao_aprovar_interno: {
         Args: { _auto: boolean; _lead: string; _nota: string; _por: string }
@@ -23619,6 +23668,14 @@ export type Database = {
         Returns: string
       }
       captacao_contrato_dados: { Args: { _lead: string }; Returns: Json }
+      captacao_convite_criar: {
+        Args: { _lead: string; _token_hash: string }
+        Returns: Json
+      }
+      captacao_convite_envio: {
+        Args: { _erro: string; _id: string; _lead: string; _ok: boolean }
+        Returns: undefined
+      }
       captacao_decidir: { Args: { _lead: string }; Returns: Json }
       captacao_decisao_ver: { Args: { _lead: string }; Returns: Json }
       captacao_envio_definir: {
@@ -23665,6 +23722,8 @@ export type Database = {
         Args: { _key: string; _lead: string; _nota: string }
         Returns: undefined
       }
+      captacao_parada: { Args: { _lead: string }; Returns: Json }
+      captacao_pos_assinatura_pegar: { Args: { _n?: number }; Returns: Json }
       captacao_reenvio: {
         Args: { _payload: Json; _protocolo: string }
         Returns: Json
@@ -24390,6 +24449,10 @@ export type Database = {
         Returns: undefined
       }
       consultora_madrinha_ler: { Args: { _party: string }; Returns: Json }
+      consultora_maleta_periodo: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       consultora_maletas: { Args: { _party: string }; Returns: Json }
       consultora_meu_financeiro: {
         Args: Record<PropertyKey, never>
@@ -26059,6 +26122,10 @@ export type Database = {
           >
         }
         Returns: string
+      }
+      lara_regua: {
+        Args: { _qualquer_hora?: boolean; _retomar_ok?: boolean }
+        Returns: Json
       }
       lara_responder: {
         Args: { _lead: string; _texto: string }

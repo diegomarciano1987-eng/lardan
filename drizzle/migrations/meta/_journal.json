@@ -3088,6 +3088,20 @@
       "when": 1796141257085,
       "tag": "0440_rep_autonomia_captacao_0440",
       "breakpoints": true
+    },
+    {
+      "idx": 441,
+      "version": "7",
+      "when": 1796144278520,
+      "tag": "0441_captacao_site_so_score_e_lara_nascimento_0441",
+      "breakpoints": true
+    },
+    {
+      "idx": 442,
+      "version": "7",
+      "when": 1796144652749,
+      "tag": "0442_nascimento_pela_equipe_refaz_decisao_0441b",
+      "breakpoints": true
     }
   ]
 }

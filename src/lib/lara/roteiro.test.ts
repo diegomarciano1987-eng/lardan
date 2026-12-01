@@ -1,6 +1,6 @@
 // 0402 — roteiro da Lara: como ela entende a resposta e qual o próximo passo (sem banco e sem rede).
 import { describe, expect, it } from "vitest";
-import { decidir, juntar, ler, lerCpf, type Contexto } from "./roteiro";
+import { decidir, juntar, ler, lerCpf, lerNascimento, type Contexto } from "./roteiro";
 import { BOTAO, MODELOS, TEXTO } from "./textos";
 
 const ctx = (o: Partial<Contexto> = {}): Contexto => ({ estado: "msg1", humano: false, optOut: false, nome: "Maria", testeConcluido: false, soMidia: false, ...o });
@@ -130,5 +130,47 @@ describe("confirmação de CPF", () => {
     expect(TEXTO.cpfPedir("Ana")).toContain("11 números do seu CPF");
     expect(TEXTO.cpfCorrigido("Ana")).not.toMatch(/aprovad/i);
     expect(MODELOS.some((m) => m.nome === "lara_cpf_confirmar" && m.categoria === "UTILITY")).toBe(true);
+  });
+});
+
+// 0441 — a Lara pede a data de nascimento a quem se candidatou antes de o campo ser obrigatório
+describe("data de nascimento pelo WhatsApp", () => {
+  const hoje = new Date("2026-12-01T12:00:00Z");
+  it("entende a data com barra, traço, ponto, espaço, só números, ano curto e mês por extenso", () => {
+    expect(lerNascimento("05/03/1990", hoje)).toBe("1990-03-05");
+    expect(lerNascimento("nasci em 5-3-1990", hoje)).toBe("1990-03-05");
+    expect(lerNascimento("05.03.1990", hoje)).toBe("1990-03-05");
+    expect(lerNascimento("05 03 1990", hoje)).toBe("1990-03-05");
+    expect(lerNascimento("05031990", hoje)).toBe("1990-03-05");
+    expect(lerNascimento("5 de março de 1990", hoje)).toBe("1990-03-05");
+    expect(lerNascimento("19 jan 89", hoje)).toBe("1989-01-19");
+  });
+  it("ano com 2 números: 90 é 1990 e 05 é 2005; nunca devolve criança", () => {
+    expect(lerNascimento("05/03/90", hoje)).toBe("1990-03-05");
+    expect(lerNascimento("29/08/05", hoje)).toBe("2005-08-29");
+    expect(lerNascimento("01/01/20", hoje)).toBe("1920-01-01");
+  });
+  it("data que não existe ou números soltos pedem de novo; conversa sem data não é resposta", () => {
+    expect(lerNascimento("31/02/1990", hoje)).toBe("invalida");
+    expect(lerNascimento("15/13/1990", hoje)).toBe("invalida");
+    expect(lerNascimento("09970275410", hoje)).toBe("invalida");
+    expect(lerNascimento("tenho 30 anos", hoje)).toBeNull();
+    expect(lerNascimento("por que precisa?", hoje)).toBeNull();
+    expect(lerNascimento("", hoje)).toBeNull();
+  });
+  it("no passo da data, ela vai para conferência e a Lara não responde antes do banco", () => {
+    expect(decidir(ctx({ estado: "nascimento", nascimento: "1990-03-05" }), ler("05/03/1990"))).toEqual({ enviar: [], nascimento: "1990-03-05" });
+    expect(decidir(ctx({ estado: "nascimento", nascimento: "invalida" }), ler("31/02/1990")).nascimento).toBe("invalida");
+  });
+  it("dúvida ou outra conversa no passo da data vai para uma pessoa; fora desse passo a data não muda nada", () => {
+    expect(decidir(ctx({ estado: "nascimento", nascimento: null }), ler("por que precisa disso?")).humano).toBe("Dúvida na confirmação da data de nascimento");
+    expect(decidir(ctx({ estado: "nascimento", nascimento: null }), ler("depois eu vejo isso")).humano).toBe("Mensagem na confirmação da data de nascimento");
+    expect(decidir(ctx({ estado: "teste_feito", nascimento: null }), ler("05/03/1990")).nascimento).toBeUndefined();
+    expect(decidir(ctx({ estado: "nascimento", nascimento: null }), ler("para de me mandar mensagem")).optOut).toBe(true);
+  });
+  it("o pedido mostra o formato e não promete resultado", () => {
+    expect(TEXTO.nascimentoPedir("Ana")).toContain("dia/mês/ano");
+    expect(TEXTO.nascimentoRecebida("Ana")).not.toMatch(/aprovad/i);
+    expect(MODELOS.some((m) => m.nome === "lara_nascimento_confirmar" && m.categoria === "UTILITY")).toBe(true);
   });
 });

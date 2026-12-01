@@ -81,6 +81,8 @@ describe("0435: documentos → conferência automática → contrato → montage
     await enviarDocumentosCandidata(l);
     expect((await esteira(l)).etapa).toBe("conferir");
     expect((await naLista(l))?.fase).toBe("conferencia");
+    // a fila entrega 10 por vez: as candidatas de outras baterias saem da frente para esta ser pega
+    await adm.unsafe(`update public.captacao_esteira set proxima_em = now() + interval '1 hour' where lead_id <> $1 and proxima_em <= now()`, [l]);
     const item = (await pegar()).find((x) => x.lead === l);
     expect(item?.etapa).toBe("conferir");
     expect(item?.docs.length).toBe(4);

@@ -10,7 +10,7 @@ export type Leitura = {
   intencao: Intencao; duvida: boolean; robo: boolean; sair: boolean; humano: boolean; revisao: boolean; link: boolean;
   comoConheceu: ComoConheceu; entendeu: boolean;
 };
-export type Estado = "nova" | "msg1" | "msg2" | "teste" | "lembrete" | "teste_feito" | "pensando" | "desistiu" | "expirada" | "aprovada" | "recusada" | "revisao_pedida" | "cpf";
+export type Estado = "nova" | "msg1" | "msg2" | "teste" | "lembrete" | "teste_feito" | "pensando" | "desistiu" | "expirada" | "aprovada" | "recusada" | "revisao_pedida" | "cpf" | "nascimento";
 
 /** minúsculas, sem acento, espaços simples */
 export const normalizar = (t: string) =>
@@ -85,6 +85,33 @@ export function lerCpf(textoBruto: string | null | undefined): string | null {
   return so.length >= 8 ? so.slice(0, 20) : null;
 }
 
+const MESES: Record<string, number> = {
+  janeiro: 1, jan: 1, fevereiro: 2, fev: 2, marco: 3, mar: 3, abril: 4, abr: 4, maio: 5, mai: 5, junho: 6, jun: 6,
+  julho: 7, jul: 7, agosto: 8, ago: 8, setembro: 9, set: 9, outubro: 10, out: 10, novembro: 11, nov: 11, dezembro: 12, dez: 12,
+};
+
+/**
+ * 0441 — Data de nascimento que a candidata mandou quando a Lara pediu: 05/03/1990, 5-3-90, 05031990, "5 de março de 1990".
+ * Devolve a data em AAAA-MM-DD; "invalida" quando ela mandou números que não fecham uma data; null quando não é uma data.
+ * Quem diz se a data vale (idade) é o banco.
+ */
+export function lerNascimento(textoBruto: string | null | undefined, hoje = new Date()): string | "invalida" | null {
+  const t = (textoBruto ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const digitos = t.replace(/\D/g, "");
+  let d = 0, m = 0, a = "";
+  const comMes = t.match(/(?<!\d)(\d{1,2})\s*(?:de\s+)?([a-z]{3,9})\.?\s*(?:de\s+)?(\d{4}|\d{2})(?!\d)/);
+  const separada = t.match(/(?<!\d)(\d{1,2})\s*[/.\-\s]\s*(\d{1,2})\s*[/.\-\s]\s*(\d{4}|\d{2})(?!\d)/);
+  if (comMes && MESES[comMes[2]!]) { d = Number(comMes[1]); m = MESES[comMes[2]!]!; a = comMes[3]!; }
+  else if (separada) { d = Number(separada[1]); m = Number(separada[2]); a = separada[3]!; }
+  else if (digitos.length === 8 || digitos.length === 6) { d = Number(digitos.slice(0, 2)); m = Number(digitos.slice(2, 4)); a = digitos.slice(4); }
+  else return digitos.length >= 4 ? "invalida" : null;
+  // ano com 2 números: quem teria menos de 16 anos nasceu no século passado (90 → 1990, 05 → 2005)
+  const ano = a.length === 4 ? Number(a) : (2000 + Number(a) <= hoje.getUTCFullYear() - 16 ? 2000 + Number(a) : 1900 + Number(a));
+  const data = new Date(Date.UTC(ano, m - 1, d));
+  if (m < 1 || m > 12 || d < 1 || data.getUTCFullYear() !== ano || data.getUTCMonth() !== m - 1 || data.getUTCDate() !== d) return "invalida";
+  return `${String(ano).padStart(4, "0")}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+}
+
 export type Envio = { tipo: "texto"; texto: string } | { tipo: "botoes"; texto: string; botoes: string[] } | { tipo: "link_teste"; modelo: "msg3" | "link_de_novo" };
 export type Passo = {
   enviar: Envio[];
@@ -97,9 +124,11 @@ export type Passo = {
   revisao?: boolean;
   /** 0439: números que ela mandou como CPF; o servidor confere e responde. */
   cpf?: string;
+  /** 0441: data de nascimento que ela mandou (AAAA-MM-DD ou "invalida"); o servidor confere e responde. */
+  nascimento?: string;
 };
 
-export type Contexto = { estado: Estado; humano: boolean; optOut: boolean; nome: string; testeConcluido: boolean; soMidia: boolean; cpf?: string | null };
+export type Contexto = { estado: Estado; humano: boolean; optOut: boolean; nome: string; testeConcluido: boolean; soMidia: boolean; cpf?: string | null; nascimento?: string | null };
 
 const paraPessoa = (motivo: string): Passo => ({ enviar: [{ tipo: "texto", texto: TEXTO.humano() }], humano: motivo });
 
@@ -154,6 +183,10 @@ export function decidir(c: Contexto, l: Leitura): Passo {
       if (c.cpf) return { enviar: [], cpf: c.cpf };
       if (l.intencao === "nao") return naoQuer;
       return paraPessoa(l.duvida ? "Dúvida na confirmação do CPF" : "Mensagem na confirmação do CPF");
+    case "nascimento":
+      if (c.nascimento) return { enviar: [], nascimento: c.nascimento };
+      if (l.intencao === "nao") return naoQuer;
+      return paraPessoa(l.duvida ? "Dúvida na confirmação da data de nascimento" : "Mensagem na confirmação da data de nascimento");
     case "recusada":
       if (l.revisao || l.intencao === "sim") return { enviar: [{ tipo: "texto", texto: TEXTO.revisaoRecebida(c.nome) }], revisao: true };
       return paraPessoa("Mensagem depois da recusa");

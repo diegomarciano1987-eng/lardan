@@ -56,6 +56,13 @@ export const TEXTO = {
   cpfInvalido: () => "Esse número não fechou como um CPF válido. Pode conferir e me mandar de novo só os 11 números, por favor?",
   cpfPessoa: (nome: string) =>
     `Obrigada, ${n(nome)}! Vou pedir para uma pessoa da nossa equipe conferir o seu cadastro e ela te responde aqui mesmo.`,
+  // 0441: cadastro sem data de nascimento (candidaturas de antes do campo obrigatório); a Lara pede uma única vez
+  nascimentoPedir: (nome: string) =>
+    `Oi, ${n(nome)}! Estou dando andamento na sua candidatura aqui na Lardan e ficou faltando só a sua data de nascimento no cadastro. ` +
+    "Pode me mandar por aqui, por favor? No formato dia/mês/ano, por exemplo 05/03/1990.",
+  nascimentoRecebida: (nome: string) =>
+    `Obrigada, ${n(nome)}! Anotei a sua data de nascimento e já estou concluindo a sua análise. Assim que tiver o resultado, te aviso por aqui.`,
+  nascimentoInvalida: () => "Não consegui entender essa data. Pode me mandar de novo no formato dia/mês/ano, por exemplo 05/03/1990?",
   desconhecido: () =>
     `Oi! Aqui é a Lara, assistente da Lardan Semijoias. Para se candidatar a revendedora, é só preencher em ${SITE}/seja-lardan. ` +
     "Se você já se candidatou com outro número, me diz o seu nome completo que eu chamo a equipe.",
@@ -114,6 +121,16 @@ export const MODELOS: Modelo[] = [
     corpo:
       "Oi, {{1}}! Aqui é a Lara, da Lardan Semijoias. Fui dar andamento na sua candidatura e o CPF informado no cadastro não foi localizado na consulta, " +
       "talvez por um número trocado na digitação. Pode me responder por aqui com os 11 números do seu CPF? Assim eu confiro e sigo com a sua análise.",
+    exemplo: ["Maria"],
+    botoes: [],
+  },
+  {
+    // 0441: pedido da data de nascimento fora da janela de 24 h (dentro dela a Lara escreve direto)
+    nome: "lara_nascimento_confirmar",
+    categoria: "UTILITY",
+    corpo:
+      "Oi, {{1}}! Aqui é a Lara, da Lardan Semijoias. Estou dando andamento na sua candidatura e ficou faltando só a sua data de nascimento no cadastro. " +
+      "Pode me responder por aqui com a data no formato dia/mês/ano, por exemplo 05/03/1990? Assim eu concluo a sua análise.",
     exemplo: ["Maria"],
     botoes: [],
   },

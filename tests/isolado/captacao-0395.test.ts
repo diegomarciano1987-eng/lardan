@@ -106,23 +106,84 @@ describe("0395: decisão depois do teste e do crédito", () => {
     expect(await estado(l)).toEqual({ etapa: "aprovada", status: "aprovado", outcome: "ganha" });
   });
 
-  test("amarelo, score baixo, sinal crítico, respostas rápidas, restrição escondida ou dado faltando → Análise do Daniel, nunca recusa", async () => {
-    const casos: [string, () => Promise<string>][] = [
-      ["Semáforo", async () => { const l = await lead(); await testeConcluido(l, "amarelo"); await credito(l, 800); return l; }],
-      ["Crédito", async () => { const l = await lead({ idade: 25 }); await testeConcluido(l, "verde"); await credito(l, 600); return l; }],
+  test("0441 — site: só o crédito segura; teste amarelo ou vermelho, sinal crítico, respostas rápidas e restrição escondida não impedem", async () => {
+    const passam: [string, () => Promise<string>][] = [
+      ["Semáforo do teste amarelo", async () => { const l = await lead(); await testeConcluido(l, "amarelo"); await credito(l, 800); return l; }],
+      ["Semáforo do teste vermelho", async () => { const l = await lead(); await testeConcluido(l, "vermelho"); await credito(l, 800); return l; }],
       ["Sinal crítico", async () => { const l = await lead(); await testeConcluido(l, "verde", ["critico_o3"]); await credito(l, 800); return l; }],
       ["rápidas", async () => { const l = await lead(); await testeConcluido(l, "verde", ["disc_rapido"]); await credito(l, 800); return l; }],
       ["não tem restrição", async () => { const l = await lead(); await testeConcluido(l, "verde", ["cpf_declarado_nao"]); await credito(l, 800, 2); return l; }],
-      ["incompletos", async () => { const l = await lead({ email: null }); await testeConcluido(l, "verde"); await credito(l, 800); return l; }],
     ];
-    for (const [trecho, montar] of casos) {
+    for (const [trecho, montar] of passam) {
       const l = await montar();
       const d = await decidir(l);
-      expect(d.dados!.decisao).toBe("revisao");
-      expect(d.dados!.motivos.join(" | ")).toContain(trecho);
-      const e = await estado(l);
-      expect(e).toEqual({ etapa: "avaliacao", status: "em_analise", outcome: "aberta" });
+      expect(d.dados!.decisao).toBe("aprovada_automatica");
+      expect(d.dados!.motivos).toEqual([]);
+      // o que o teste mostrou fica registrado como observação, sem segurar a candidata
+      expect((d.dados as unknown as { observacoes_teste: string[] }).observacoes_teste.join(" | ")).toContain(trecho);
+      expect(await estado(l)).toEqual({ etapa: "documentacao", status: "em_analise", outcome: "aberta" });
+      expect((await um<{ n: number }>(`select count(*)::int n from public.candidatura_documentos_link where lead_id=$1`, [l])).n).toBe(1);
     }
+    // e-mail em branco também não segura mais
+    const semEmail = await lead({ email: null }); await testeConcluido(semEmail, "verde"); await credito(semEmail, 800);
+    expect((await decidir(semEmail)).dados!.decisao).toBe("aprovada_automatica");
+    // score abaixo do mínimo da idade: esse é o único caminho para a Análise do Daniel (nunca recusa sozinha)
+    const baixo = await lead({ idade: 25 }); await testeConcluido(baixo, "verde"); await credito(baixo, 600);
+    const d = await decidir(baixo);
+    expect(d.dados!.decisao).toBe("revisao");
+    expect(d.dados!.motivos).toEqual(["Crédito: Score 600 abaixo de 690 (mínimo para 25 anos)."]);
+    expect(await estado(baixo)).toEqual({ etapa: "avaliacao", status: "em_analise", outcome: "aberta" });
+  });
+
+  test("0441 — site, teste amarelo e documentos já recebidos: aprova direto pelo score", async () => {
+    const l = await lead({ idade: 30 });
+    await testeConcluido(l, "amarelo", ["disc_rapido"]);
+    expect((await enviarDocumentosCandidata(l)).aprovada).toBe(false);
+    await credito(l, 720);
+    expect((await decidir(l)).dados!.decisao).toBe("aprovada_automatica");
+    expect(await estado(l)).toEqual({ etapa: "aprovada", status: "aprovado", outcome: "ganha" });
+  });
+
+  test("0441 — candidata do representante: o teste continua levando para a análise (quem decide é o representante)", async () => {
+    const l = await lead({ repOrigem: "manual" });
+    await testeConcluido(l, "amarelo");
+    await credito(l, 800);
+    const d = await decidir(l);
+    expect(d.dados!.decisao).toBe("revisao");
+    expect(d.dados!.motivos.join(" | ")).toContain("Semáforo do teste amarelo");
+  });
+
+  test("0441 — data de nascimento que chega depois da consulta: a regra por idade vale sobre o score já consultado, sem nova consulta", async () => {
+    const l = await lead({ idade: null });
+    await testeConcluido(l, "amarelo");
+    await credito(l, 642);
+    const antes = await decidir(l);
+    expect(antes.dados!.decisao).toBe("revisao");
+    expect(antes.dados!.motivos.join(" | ")).toContain("falta a data de nascimento");
+    await adm.unsafe(`update public.leads set data_nascimento = $2::date where id=$1`, [l, nasc(35)]);
+    const depois = await decidir(l);
+    expect(depois.dados!.decisao).toBe("aprovada_automatica");
+    const c = await um<{ n: number; idade: number; minimo: number; resultado: string; motivo: string }>(
+      `select (select count(*)::int from public.candidatura_credito_consultas where lead_id=$1) n, idade, score_minimo minimo, resultado, motivo
+         from public.candidatura_credito_consultas where lead_id=$1`, [l]);
+    expect(c).toMatchObject({ n: 1, idade: 35, minimo: 520, resultado: "aprovada_regra", motivo: "Score 642 ≥ 520 (mínimo para 35 anos)." });
+    expect((await um<{ n: number }>(`select count(*)::int n from public.audit_logs where action='candidatura.credito_regra_reaplicada' and entity_id=$1`, [l])).n).toBe(1);
+    // repetir a decisão não reaplica de novo
+    await decidir(l);
+    expect((await um<{ n: number }>(`select count(*)::int n from public.audit_logs where action='candidatura.credito_regra_reaplicada' and entity_id=$1`, [l])).n).toBe(1);
+  });
+
+  test("0441 — a equipe preenche a data na ficha: a regra é aplicada na hora e a candidata volta para a fila da decisão; sem permissão não grava", async () => {
+    const l = await lead({ idade: null });
+    await testeConcluido(l, "amarelo");
+    await credito(l, 642);
+    await decidir(l);
+    await rpcServico("captacao_fila_concluir", { _lead: l, _erro: null });
+    expect((await rpcServico("candidatura_nascimento_definir", { _lead: l, _data: nasc(35), _usuario: consultora.uid })).erro).toContain("Sem permissão");
+    expect((await rpcServico("candidatura_nascimento_definir", { _lead: l, _data: nasc(35), _usuario: master.uid })).erro).toBeNull();
+    expect(await um(`select resultado, idade from public.candidatura_credito_consultas where lead_id=$1`, [l])).toEqual({ resultado: "aprovada_regra", idade: 35 });
+    expect(await um(`select feito_em is null aberta, tentativas from public.captacao_fila where lead_id=$1`, [l])).toEqual({ aberta: true, tentativas: 0 });
+    expect((await decidir(l)).dados!.decisao).toBe("aprovada_automatica");
   });
 
   test("sem data de nascimento o crédito pede revisão (regra por idade não se aplica)", async () => {
@@ -186,9 +247,9 @@ describe("0395: permissões e site sem representante", () => {
   });
 
   test("Daniel aprovando na Análise leva a candidata para a etapa Aprovada", async () => {
-    const l = await lead();
-    await testeConcluido(l, "amarelo");
-    await credito(l, 800);
+    const l = await lead({ idade: 25 });
+    await testeConcluido(l, "verde");
+    await credito(l, 600); // 0441: no site só o score manda para a Análise
     await decidir(l);
     // 0427: caiu na Análise → ninguém recebe pedido de documentos sozinho
     expect((await um<{ n: number }>(`select count(*)::int n from public.candidatura_documentos_link where lead_id=$1`, [l])).n).toBe(0);

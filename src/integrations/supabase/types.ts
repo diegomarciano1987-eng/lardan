@@ -13082,6 +13082,42 @@ export type Database = {
           },
         ]
       }
+      lara_nascimento_pedidos: {
+        Row: {
+          lead_id: string
+          pedido_em: string
+          respondido_em: string | null
+          resultado: string
+          tentativas: number
+          via: string
+        }
+        ComputedFields: never
+        Insert: {
+          lead_id: string
+          pedido_em?: string
+          respondido_em?: string | null
+          resultado?: string
+          tentativas?: number
+          via: string
+        }
+        Update: {
+          lead_id?: string
+          pedido_em?: string
+          respondido_em?: string | null
+          resultado?: string
+          tentativas?: number
+          via?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lara_nascimento_pedidos_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: true
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       lead_events: {
         Row: {
           actor_id: string | null
@@ -23474,6 +23510,7 @@ export type Database = {
         Args: { _forcar: boolean; _lead: string; _usuario: string }
         Returns: Json
       }
+      candidatura_credito_reaplicar: { Args: { _lead: string }; Returns: Json }
       candidatura_credito_registrar: {
         Args: {
           _http: number
@@ -25993,6 +26030,25 @@ export type Database = {
       lara_iniciar_protocolo: { Args: { _protocolo: string }; Returns: Json }
       lara_iniciar_registrado: { Args: { _lead: string }; Returns: Json }
       lara_ligar: { Args: { _ativa: boolean }; Returns: boolean }
+      lara_nascimento_pedir: {
+        Args: {
+          _conteudo: Json
+          _lead: string
+          _registro: string
+          _via: string
+        }
+        Returns: boolean
+      }
+      lara_nascimento_pendentes: { Args: { _n?: number }; Returns: Json }
+      lara_nascimento_prazos: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      lara_nascimento_resposta: {
+        Args: { _data: string; _lead: string }
+        Returns: Json
+      }
+      lara_nascimento_situacao: { Args: { _lead: string }; Returns: Json }
       lara_prazos: { Args: Record<PropertyKey, never>; Returns: Json }
       lara_pre_aprovada: { Args: { _lead: string }; Returns: undefined }
       lara_primeiro_nome: {

@@ -31,6 +31,7 @@ type Conversa = {
 
 export const ESTADO_LARA: Record<string, string> = {
   cpf: "Confirmando o CPF",
+  nascimento: "Confirmando a data de nascimento",
   nova: "Começando", msg1: "Mensagem 1 enviada", msg2: "Explicou o consignado", teste: "Link do teste enviado", lembrete: "Lembrete enviado",
   teste_feito: "Teste feito", pensando: "Vai pensar", desistiu: "Sem interesse agora", expirada: "Expirou sem teste",
   aprovada: "Aprovada (link dos documentos)", recusada: "Recusada (pode pedir revisão)", revisao_pedida: "Pediu revisão",

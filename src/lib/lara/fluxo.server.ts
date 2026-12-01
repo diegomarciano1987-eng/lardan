@@ -3,7 +3,7 @@
  * A fila é a única porta de saída (idempotente, com novas tentativas). Desligada (lara_ativa = false):
  * as mensagens que chegam ficam gravadas, mas ninguém responde sozinho.
  */
-import { decidir, juntar, ler, lerCpf, type Contexto, type Envio, type Estado } from "./roteiro";
+import { decidir, juntar, ler, lerCpf, lerNascimento, type Contexto, type Envio, type Estado } from "./roteiro";
 import { TEXTO, linkTeste } from "./textos";
 
 type Rpc = (f: string, a?: Record<string, unknown>) => PromiseLike<{ data: unknown; error: { message: string } | null }>;
@@ -38,6 +38,7 @@ const ETAPA: Record<string, string> = {
   teste: "a Lara mandou o link do teste de perfil", lembrete: "a Lara lembrou do teste de perfil",
   recusada: "a Lara avisou que a candidatura não seguiu e ofereceu pedir revisão",
   cpf: "a Lara pediu para ela mandar de novo os números do CPF",
+  nascimento: "a Lara pediu a data de nascimento dela",
 };
 
 /** Processa o aviso inteiro da Meta. Nunca lança: o que falhar fica no log e a Meta não reenvia em loop. */
@@ -95,16 +96,19 @@ async function responder(r: Entrada, wa: string, texto: string, soMidia: boolean
 
   // 0439: quando a Lara pediu o CPF, os números da resposta nunca vão para a IA
   const cpf = r.estado === "cpf" && !soMidia ? lerCpf(texto) : null;
+  // 0441: a data de nascimento pedida pela Lara também é lida por regra, sem IA
+  const nascimento = r.estado === "nascimento" && !soMidia ? lerNascimento(texto) : null;
   let leitura = ler(soMidia ? "" : texto);
-  if (!soMidia && !cpf && !leitura.entendeu && !r.humano && !r.opt_out) {
+  if (!soMidia && !cpf && !nascimento && !leitura.entendeu && !r.humano && !r.opt_out) {
     const { lerComIa } = await import("./ia.server");
     leitura = juntar(leitura, await lerComIa(texto, ETAPA[r.estado ?? ""] ?? "conversa de candidatura"));
   }
-  const ctx: Contexto = { estado: r.estado ?? "msg1", humano: !!r.humano, optOut: !!r.opt_out, nome: r.nome ?? "", testeConcluido: !!r.teste_concluido, soMidia, cpf };
+  const ctx: Contexto = { estado: r.estado ?? "msg1", humano: !!r.humano, optOut: !!r.opt_out, nome: r.nome ?? "", testeConcluido: !!r.teste_concluido, soMidia, cpf, nascimento };
   const passo = decidir(ctx, leitura);
 
   for (const envio of passo.enviar) await enfileirar(r.lead_id, wa, envio, ctx.nome);
   if (passo.cpf) await responderCpf(r.lead_id, wa, passo.cpf, ctx.nome);
+  if (passo.nascimento) await responderNascimento(r.lead_id, wa, passo.nascimento, ctx.nome);
   if (passo.revisao) await chamar("lara_revisao_pedir", { _lead: r.lead_id, _texto: texto });
   if (passo.estado || passo.humano || passo.comoConheceu || passo.optOut || passo.limparProxima || passo.proximaEmHoras) {
     await chamar("lara_transicao", {
@@ -124,6 +128,16 @@ async function responderCpf(lead: string, wa: string, cpf: string, nome: string)
   const r = await chamar<{ resultado: string }>("lara_cpf_resposta", { _lead: lead, _cpf: cpf });
   const texto = r.resultado === "corrigido" ? TEXTO.cpfCorrigido(nome)
     : r.resultado === "invalido" ? TEXTO.cpfInvalido()
+    : r.resultado === "fora" ? null
+    : TEXTO.cpfPessoa(nome);
+  if (texto) await chamar("lara_enfileirar", { _lead: lead, _wa: wa, _tipo: "texto", _conteudo: { texto }, _registro: texto });
+}
+
+/** 0441 — O banco confere a data (existe, 18 anos ou mais), grava no cadastro e devolve a decisão para a fila. */
+async function responderNascimento(lead: string, wa: string, data: string, nome: string) {
+  const r = await chamar<{ resultado: string }>("lara_nascimento_resposta", { _lead: lead, _data: data === "invalida" ? null : data });
+  const texto = r.resultado === "informada" ? TEXTO.nascimentoRecebida(nome)
+    : r.resultado === "invalida" ? TEXTO.nascimentoInvalida()
     : r.resultado === "fora" ? null
     : TEXTO.cpfPessoa(nome);
   if (texto) await chamar("lara_enfileirar", { _lead: lead, _wa: wa, _tipo: "texto", _conteudo: { texto }, _registro: texto });
@@ -211,6 +225,15 @@ export async function rodarRotina() {
     try { cpf = await (await import("./cpf.server")).rodarCpf(); }
     catch (e) { console.error("[lara] cpf:", (e as Error).message); }
   }
+  // 0441: data de nascimento que falta no cadastro (candidaturas anteriores ao campo obrigatório)
+  let nasc = { pedidos: 0, vencidos: 0 };
+  if (ativa) {
+    try { nasc = await (await import("./nascimento.server")).rodarNascimento(); }
+    catch (e) { console.error("[lara] nascimento:", (e as Error).message); }
+  }
   const fila = await processarFila(50);
-  return { ...prazos, iniciadas, audios, cpf_pedidos: cpf.pedidos, cpf_vencidos: cpf.vencidos, ...fila };
+  return {
+    ...prazos, iniciadas, audios, cpf_pedidos: cpf.pedidos, cpf_vencidos: cpf.vencidos,
+    nascimento_pedidos: nasc.pedidos, nascimento_vencidos: nasc.vencidos, ...fila,
+  };
 }

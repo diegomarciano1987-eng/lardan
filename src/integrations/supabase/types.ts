@@ -1477,6 +1477,75 @@ export type Database = {
           },
         ]
       }
+      asaas_dinheiro_encerradas: {
+        Row: {
+          account_id: string
+          charge_id: string
+          due_date: string | null
+          encerrada_em: string
+          encerrada_por: string | null
+          external_id: string
+          id: string
+          lote: string | null
+          motivo: string
+          origem: string
+          party_id: string | null
+          payment_date: string | null
+          reaberta_em: string | null
+          reaberta_motivo: string | null
+          reaberta_por: string | null
+          sugestoes_recusadas: string[]
+          value_cents: number
+        }
+        ComputedFields: never
+        Insert: {
+          account_id: string
+          charge_id: string
+          due_date?: string | null
+          encerrada_em?: string
+          encerrada_por?: string | null
+          external_id: string
+          id?: string
+          lote?: string | null
+          motivo: string
+          origem: string
+          party_id?: string | null
+          payment_date?: string | null
+          reaberta_em?: string | null
+          reaberta_motivo?: string | null
+          reaberta_por?: string | null
+          sugestoes_recusadas?: string[]
+          value_cents: number
+        }
+        Update: {
+          account_id?: string
+          charge_id?: string
+          due_date?: string | null
+          encerrada_em?: string
+          encerrada_por?: string | null
+          external_id?: string
+          id?: string
+          lote?: string | null
+          motivo?: string
+          origem?: string
+          party_id?: string | null
+          payment_date?: string | null
+          reaberta_em?: string | null
+          reaberta_motivo?: string | null
+          reaberta_por?: string | null
+          sugestoes_recusadas?: string[]
+          value_cents?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "asaas_dinheiro_encerradas_charge_id_fkey"
+            columns: ["charge_id"]
+            isOneToOne: false
+            referencedRelation: "asaas_charges"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       asaas_divergencia_alertas: {
         Row: {
           antes: NonNullable<Json>
@@ -23115,6 +23184,30 @@ export type Database = {
       }
       asaas_conta_situacao: { Args: { _account: string }; Returns: Json }
       asaas_customer_sensivel: { Args: { _customer: string }; Returns: Json }
+      asaas_dinheiro_encerrar_lote: {
+        Args: {
+          _lote: string
+          _motivo: string
+          _pays: string[]
+          _qtd: number
+          _total_cents: number
+        }
+        Returns: Json
+      }
+      asaas_dinheiro_encerrar_nucleo: {
+        Args: {
+          _ator: string
+          _charge: string
+          _lote: string
+          _motivo: string
+          _origem: string
+        }
+        Returns: Json
+      }
+      asaas_dinheiro_reabrir: {
+        Args: { _charge: string; _motivo: string }
+        Returns: Json
+      }
       asaas_duplicados_ligar: {
         Args: { _aplicar?: boolean; _party?: string }
         Returns: Json

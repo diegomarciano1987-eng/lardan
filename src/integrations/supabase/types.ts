@@ -7873,6 +7873,7 @@ export type Database = {
           emitente_doc: string | null
           emitente_nome: string
           id: string
+          installment_id: string | null
           numero: string
           observacao: string | null
           recebido_de_party_id: string | null
@@ -7895,6 +7896,7 @@ export type Database = {
           emitente_doc?: string | null
           emitente_nome: string
           id?: string
+          installment_id?: string | null
           numero: string
           observacao?: string | null
           recebido_de_party_id?: string | null
@@ -7916,6 +7918,7 @@ export type Database = {
           emitente_doc?: string | null
           emitente_nome?: string
           id?: string
+          installment_id?: string | null
           numero?: string
           observacao?: string | null
           recebido_de_party_id?: string | null
@@ -7932,6 +7935,20 @@ export type Database = {
             columns: ["deposito_account_id"]
             isOneToOne: false
             referencedRelation: "financial_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fin_cheques_installment_id_fkey"
+            columns: ["installment_id"]
+            isOneToOne: false
+            referencedRelation: "fin_installment_saldos"
+            referencedColumns: ["installment_id"]
+          },
+          {
+            foreignKeyName: "fin_cheques_installment_id_fkey"
+            columns: ["installment_id"]
+            isOneToOne: false
+            referencedRelation: "financial_installments"
             referencedColumns: ["id"]
           },
           {
@@ -22766,6 +22783,52 @@ export type Database = {
       }
       acerto_ajustes_reprocessar: {
         Args: { _aplicar?: boolean }
+        Returns: Json
+      }
+      acerto_asaas_preparar: {
+        Args: { _actor: string; _payload: Json; _user: string }
+        Returns: Json
+      }
+      acerto_cheque_registrar: {
+        Args: { _installment: string; _payload: Json }
+        Returns: string
+      }
+      acerto_conferido: { Args: { _cycle: string }; Returns: Json }
+      acerto_conta_caixa: { Args: { _empresa: string }; Returns: string }
+      acerto_devolucao: {
+        Args: { _cycle: string; _leituras: Json }
+        Returns: Json
+      }
+      acerto_dinheiro_receber: {
+        Args: {
+          _chave: string
+          _installment: string
+          _obs?: string
+          _valor_cents: number
+        }
+        Returns: Json
+      }
+      acerto_fechar: {
+        Args: { _conferir?: boolean; _cycle: string }
+        Returns: Json
+      }
+      acerto_nome_curto: { Args: { _n: string }; Returns: string }
+      acerto_parcela: { Args: { _inst: string }; Returns: string }
+      acerto_parcela_cobravel: { Args: { _inst: string }; Returns: Json }
+      acerto_pode: {
+        Args: { _cycle: string; _escrever?: boolean }
+        Returns: boolean
+      }
+      acertos_lista: {
+        Args: {
+          _ate?: string
+          _busca?: string
+          _consultora?: string
+          _de?: string
+          _remessa?: string
+          _rep?: string
+          _situacao?: string
+        }
         Returns: Json
       }
       acertos_relatorio: { Args: { _ate: string; _de: string }; Returns: Json }

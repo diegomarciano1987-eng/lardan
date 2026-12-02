@@ -178,3 +178,9 @@
 - [x] Cobrança: Débitos e fiados juntos
 - [x] Correios: maleta vira individual e acerto = entrega + 30 dias
 - [x] Financeiro: Acertos dos representantes (histórico 2026 carregado)
+
+## 02/12 — Pacote 0444: módulo Acertos
+- [x] Integrar módulo e migração preservando carteira, comissão, caixa e regras atuais.
+- [x] Validar acertos agrupados, pagamentos e permissões: 57 testes isolados e 5 testes de cartão, sem falhas.
+- [x] Conferir botões em Remessas e no app do representante; imagens reais e texto em /mnt/documents/provas-acertos-0444.
+- [x] Preparar publicação autorizada pelo Diego após testes e conferência de segurança; acompanhar resultado da publicação.

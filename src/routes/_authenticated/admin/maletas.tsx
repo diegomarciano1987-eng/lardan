@@ -23,6 +23,7 @@ import { AcertosPainel } from "@/components/admin/maletas/AcertosPainel";
 import { NovaMaletaDireta } from "@/components/admin/maletas/NovaMaletaDireta";
 import { CaptacaoAprovadas } from "@/components/admin/maletas/CaptacaoAprovadas";
 import { CorreiosACaminho } from "@/components/admin/maletas/ConfirmarEntregaCorreios";
+import { BotaoAcertos } from "@/components/acertos/ModuloAcertos";
 import { RelatorioAcertos } from "@/components/admin/maletas/RelatorioAcertos";
 import { MaletasIndividuais } from "@/components/admin/maletas/MaletasIndividuais";
 import { STATUS_REMESSA, buscarMaletasIndividuais, buscarRemessas, criarRemessa, representanteSugerido, dataBR, definirEnvioRemessa, isoDia, type RemessaCard, type TipoEnvio } from "@/lib/remessas";
@@ -286,6 +287,7 @@ function RemessasPage() {
         description="Cada remessa tem seu número e sua praça. As maletas das consultoras são abertas dentro da remessa."
         actions={
           <div className="flex flex-wrap gap-2">
+            <BotaoAcertos />
             {escopo.isSuccess && !colab && <ConfigurarImpressora />}
             <RelatorioAcertos repInicial={carteira ? "" : rep} pracaInicial={praca} />
             {master && (

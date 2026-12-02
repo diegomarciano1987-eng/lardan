@@ -1,0 +1,75 @@
+/** 0444 — Módulo ACERTOS: leitura e ações do banco (equipe da Lardan e representante). */
+import { supabase } from "@/integrations/supabase/client";
+
+async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {
+  const { data, error } = await supabase.rpc(fn as never, args as never);
+  if (error) throw new Error(error.message);
+  return data as T;
+}
+
+export type SituacaoAcerto = "a_fazer" | "lancando" | "conferido" | "a_receber" | "a_conferir" | "pendencia" | "encerrado";
+export const SITUACAO_ACERTO: Record<SituacaoAcerto, string> = {
+  a_fazer: "A fazer", lancando: "Em lançamento", conferido: "Conferido (falta fechar)", a_receber: "Fechado · a receber",
+  a_conferir: "Pago · falta conferir a maleta", pendencia: "Pendência", encerrado: "Encerrado",
+};
+
+export interface AcertoLinha {
+  cycle_id: string; party_id: string; consultora: string; representante: string | null; remessa: number | null; remessa_id: string | null;
+  maletas: string[]; n_maletas: number; pecas: number; valor_cents: number; recebida_em: string | null; acerto_em: string | null;
+  dias: number | null; vencido: boolean; situacao: SituacaoAcerto; origem: string | null; pendencia: string | null;
+  valor_pagar_cents: number | null; installment_id: string | null; saldo_cents: number | null;
+}
+
+export interface PedidoApp {
+  pedido: string; criado_em: string; pago_em: string | null; cliente: string; forma: string | null; pecas: number; valor_cents: number;
+  /** pago_lardan = a cliente pagou à Lardan pelo Asaas (abate); aguardando = link aberto; com_consultora = ela recebeu */
+  tipo: "pago_lardan" | "aguardando" | "com_consultora" | "sem_pagamento"; fora_do_ciclo: boolean;
+}
+export interface ItemAcerto {
+  cycle_id: string; maleta: string; variant_id: string; sku: string | null; barcode: string | null; produto: string; variante: string | null;
+  enviada: number; app: number; vendida: number; devolvida: number; preco_cents: number;
+}
+export interface Conferido {
+  cycle_id: string; grupo: boolean; consultora: string; party_id: string;
+  situacao: string; status: "aberta" | "fechada"; escaneado: boolean; origem: string | null;
+  ciclo: { remessa: number | null; remessa_id: string | null; recebida_em: string | null; acerto_em: string | null; dias_para_acerto: number | null; vencido: boolean };
+  maletas: { cycle_id: string; maleta: string; pecas: number; valor_cents: number; status: string }[];
+  calculo: { vendido_cents: number; base_faixa_cents: number; comissao_pct: number; comissao_cents: number; recebido_lardan_cents: number;
+    aguardando_lardan_cents: number; adiantado_consultora_cents: number; valor_pagar_cents: number };
+  faixas: { min_cents: number; percentual: number }[];
+  pecas: { enviadas: number; devolvidas: number; vendidas: number };
+  vendas_app: { pedidos: PedidoApp[]; total_cents: number; pecas: number; pago_lardan_cents: number; aguardando_cents: number;
+    com_consultora_cents: number; sem_pagamento_cents: number; pago_depois_do_fechamento_cents: number };
+  adiantamentos: { em: string; valor_cents: number; usado_cents: number; usado_neste_cents: number; disponivel_cents: number }[];
+  pagamento: null | {
+    installment_id: string; saldo_cents: number; situacao: string; vencimento: string;
+    recebimentos: { data: string; valor_cents: number; referencia: string | null; conta: string | null }[];
+    cobrancas: { forma: string; parcelas: number | null; valor_cents: number; situacao: string; link: string | null; vence: string | null }[];
+    cheques: { numero: string; valor_cents: number; bom_para: string; situacao: string }[];
+  };
+  final: null | { vendido_final_cents: number; valor_final_cents: number; diferenca_cents: number; motivo: string | null; conferida_em: string | null };
+  itens: ItemAcerto[];
+  pode: { escrever: boolean; conferir_aqui: boolean };
+}
+
+export const acertosLista = (f: { remessa?: string | null | undefined; consultora?: string | null | undefined; rep?: string | null | undefined; busca?: string | undefined; situacao?: string | undefined; de?: string | null | undefined; ate?: string | null | undefined }) =>
+  rpc<AcertoLinha[]>("acertos_lista", {
+    _remessa: f.remessa ?? null, _consultora: f.consultora ?? null, _busca: f.busca || null, _situacao: f.situacao || null,
+    _de: f.de || null, _ate: f.ate || null, _rep: f.rep ?? null,
+  });
+export const acertoConferido = (cycle: string) => rpc<Conferido>("acerto_conferido", { _cycle: cycle });
+export const acertoDevolucao = (cycle: string, leituras: { variant_id: string; qtd: number }[]) =>
+  rpc<Conferido>("acerto_devolucao", { _cycle: cycle, _leituras: leituras });
+export const acertoFechar = (cycle: string, conferir: boolean) =>
+  rpc<{ installment_id: string | null; valor_pagar_cents: number; repetida?: boolean; conferido: Conferido;
+        conferencia: { cycle_id: string; status: string; diferenca_cents: number }[] }>("acerto_fechar", { _cycle: cycle, _conferir: conferir });
+export const acertoDinheiro = (installment: string, valorCents: number, chave: string, obs: string) =>
+  rpc<{ quem: "equipe" | "representante"; numero?: number; repetido?: boolean; saldo_restante_cents: number; aviso_asaas?: boolean }>(
+    "acerto_dinheiro_receber", { _installment: installment, _valor_cents: valorCents, _chave: chave, _obs: obs || null });
+export const acertoCheque = (installment: string, payload: Record<string, unknown>) =>
+  rpc<string>("acerto_cheque_registrar", { _installment: installment, _payload: payload });
+
+/** Junta as leituras do bipe por peça. */
+export function somarLeituras(lidas: Record<string, number>) {
+  return Object.entries(lidas).filter(([, q]) => q > 0).map(([variant_id, qtd]) => ({ variant_id, qtd }));
+}

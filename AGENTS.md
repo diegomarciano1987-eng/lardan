@@ -60,3 +60,5 @@
 - Judicial statement reconciliation uses fin_mesa_alvara_conciliar atomically over the shared official alvará engine and existing-settlement linking; surplus requires explicit interest, excluded from final-discount progress. Undo skips a settlement already reversed and only releases its statement link. Why: no duplicate cash, premature discount or trapped statement line.
 - Consultant "ativa" counts treat parties.status ativo and aprovado alike (0391); consultora_ativar_por_movimento also turns em_analise/rascunho into aprovado (0390). Why: approved consultants with a maleta must count as active.
 - Captação rules (0395 channels and automatic decision, 0398 approval gate and documents, 0441 only credit holds a site candidate) live in src/lib/captacao/AGENTS.md; read it before touching captacao_* or rep_candidata_*. Why: one place for the funnel rules.
+
+- Settlement module lives in src/components/acertos and uses protected acerto_* RPCs over the existing pre-baixa and Asaas engines; never introduce parallel settlement math. Why: shared totals, portfolio authorization and audited cash.

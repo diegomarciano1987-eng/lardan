@@ -9,6 +9,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import { toast } from "sonner";
 import { CheckCircle2, ChevronDown, Circle, MessageCircle, PackageX } from "lucide-react";
 import { brl, repAcertoMarcar, repAcertos, repRemessaInformacoes, repRemessas, type RepRemessa } from "@/lib/representante";
+import { ListaAcertos } from "@/components/acertos/ModuloAcertos";
 import { wa } from "@/components/representante/AcoesRepresentante";
 
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -72,6 +73,10 @@ export function AcertosRepresentante({ rep }: { rep: string }) {
   return (
     <div className="space-y-4">
       <h2 className="text-lg font-semibold">Acertos e cobranças</h2>
+      <section className="space-y-2">
+        <h3 className="font-semibold">ACERTOS</h3>
+        <ListaAcertos rep={rep} />
+      </section>
       <SeletorPeriodo {...per} />
       <p className="text-xs text-muted-foreground">Período {br(per.a)} a {br(per.b)}</p>
       {q.error && <p className="text-sm text-destructive">{(q.error as Error).message}</p>}

@@ -3109,6 +3109,13 @@
       "when": 1796167592415,
       "tag": "0443_captacao_pos_assinatura_alertas_regua_lara_periodo_maleta_0443",
       "breakpoints": true
+    },
+    {
+      "idx": 444,
+      "version": "7",
+      "when": 1796179391218,
+      "tag": "0444_acertos_modulo_0444",
+      "breakpoints": true
     }
   ]
 }

@@ -1,0 +1,305 @@
+/**
+ * 0444 (Diego, 01/12/2026) — Módulo ACERTOS: equipe e representante fazem o acerto da consultora.
+ * Banco ISOLADO, dados sintéticos, transporte Asaas SIMULADO (nada sai para a rede).
+ *  - duas maletas da mesma remessa = um acerto; a leitura das peças que voltaram é repartida entre as maletas;
+ *  - o que não foi lido conta como vendido; peça paga pelo app nunca volta;
+ *  - Conferido mostra as vendas pelo app no Asaas (pagas à Lardan, aguardando e com a consultora) e bate com o motor;
+ *  - fechar = UM título; a equipe confere na hora (estoque volta) e o BI enxerga a venda;
+ *  - pagamento: dinheiro (equipe → Caixa Acertos; representante → recibo dele), cheque ligado à parcela, cartão 6x com taxa e 3x sem.
+ */
+import { beforeAll, describe, expect, test } from "bun:test";
+import { adm, criarConta, criarDeposito, criarVariante, ler, porEstoque, rpc, rpcServico, saldo, type Conta } from "./base";
+import type { BancoAsaas } from "../../src/lib/asaas/banco";
+import { SimuladorAsaas } from "../../src/lib/asaas/simulador";
+import { gerarLinkDeCobranca } from "../../src/lib/asaas/cobranca";
+import { acrescimoCartaoCents } from "../../src/lib/cartao-parcelas";
+
+function exigir<T>(v: T | null | undefined): T { if (v == null) throw new Error("Dado obrigatório ausente no teste"); return v; }
+const um = async <T>(sql: string, p: unknown[] = []) => exigir(((await adm.unsafe(sql, p)) as T[])[0]);
+const marca = `${Date.now().toString(36)}${Math.floor(Math.random() * 1e4)}`;
+const dia = (n: number) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+let seq = 0;
+
+let master: Conta, rep: Conta, repOutro: Conta, gra: Conta, bal: Conta;
+let deposito = "", praca = "", remessa = "", m1 = "", m2 = "", mb = "", vA = "", vB = "", vC = "";
+let empresa = "", contaAsaas = "", clienteExt = "";
+
+type Conferido = {
+  grupo: boolean; situacao: string; status: string; escaneado: boolean; origem: string | null;
+  calculo: Record<string, number>; pecas: { enviadas: number; devolvidas: number; vendidas: number };
+  vendas_app: { pedidos: { pedido: string; tipo: string; valor_cents: number; cliente: string }[]; pago_lardan_cents: number; aguardando_cents: number; com_consultora_cents: number; total_cents: number };
+  adiantamentos: { valor_cents: number; usado_neste_cents: number }[];
+  pagamento: { installment_id: string; saldo_cents: number; recebimentos: { valor_cents: number; conta: string }[]; cheques: unknown[] } | null;
+  itens: { cycle_id: string; variant_id: string; enviada: number; app: number; vendida: number; devolvida: number }[];
+  maletas: { cycle_id: string }[]; ciclo: { acerto_em: string; remessa: number }; pode: { escrever: boolean; conferir_aqui: boolean };
+};
+
+async function entregarEAceitar(c: Conta, id: string, itens: [string, number][]) {
+  for (const [v, q] of itens) { const r = await rpc(master, "kit_item_upsert", { _cycle: id, _variant: v, _qty: q }); if (r.erro) throw new Error(r.erro); }
+  for (const f of ["kit_conferir", "kit_expedir"]) {
+    const r = await rpc(master, f, f === "kit_conferir" ? { _cycle: id, _note: null } : { _cycle: id, _payload: { rota: "direta" } });
+    if (r.erro) throw new Error(`${f}: ${r.erro}`);
+  }
+  const t = (await um<{ id: string }>(`select id from public.kit_transfers where cycle_id=$1 order by seq limit 1`, [id])).id;
+  const t1 = await rpc(c, "kit_transfer_confirm", { _transfer: t, _payload: {} });
+  if (t1.erro) throw new Error(t1.erro);
+  const a = await rpc(c, "kit_aceitar", { _cycle: id, _idempotency_key: `ac-${id}`, _itens: itens.map(([v, q]) => ({ variant_id: v, qty_accepted: q, qty_divergent: 0 })) });
+  if (a.erro) throw new Error(a.erro);
+}
+
+/** pedido do app (vitrine) com peças de uma maleta */
+async function novaParcela(party: string) {
+  const t = await um<{ id: string }>(`insert into public.financial_titles (direction, party_id, descricao, valor_cents, status) values ('receivable',$1,'pedido app',1,'ativo') returning id`, [party]);
+  return (await um<{ id: string }>(`insert into public.financial_installments (title_id, numero, vencimento, valor_cents) values ($1,1,current_date,1) returning id`, [t.id])).id;
+}
+async function pedido(c: Conta, cycle: string, variant: string, preco: number, tipo: "pago_lardan" | "aguardando" | "dinheiro") {
+  seq += 1;
+  const instPedido = tipo === "dinheiro" ? null : await novaParcela(exigir(c.partyId));
+  const o = await um<{ id: string; code: string }>(
+    `insert into public.sales_orders (code, consultora_party_id, customer_name, status, payment_status, pay_method, pay_installment_id, pay_paid_at, subtotal_cents, items_count)
+     values ($1,$2,'Maria Aparecida Souza',$3::sales_order_status,$4::sales_payment_status,$5,$6,$7,$8,1) returning id, code`,
+    [`AC-${marca}-${seq}`, c.partyId,
+     tipo === "aguardando" ? "aguardando_pagamento" : "concluido",
+     tipo === "aguardando" ? "pendente" : "pago",
+     tipo === "dinheiro" ? "dinheiro" : "pix",
+     instPedido,
+     tipo === "aguardando" ? null : new Date().toISOString(), preco]);
+  await adm.unsafe(`insert into public.sales_order_items (order_id, variant_id, cycle_id, quantity, unit_price_cents, product_name) values ($1,$2,$3,1,$4,'Peça teste')`, [o.id, variant, cycle, preco]);
+  return o.code;
+}
+
+beforeAll(async () => {
+  master = await criarConta({ nome: `ac-master-${marca}`, papeis: ["master"], comParty: true });
+  rep = await criarConta({ nome: `ac-rep-${marca}`, papeis: ["representante"], comParty: true });
+  repOutro = await criarConta({ nome: `ac-rep2-${marca}`, papeis: ["representante"], comParty: true });
+  gra = await criarConta({ nome: `ac-gra-${marca}`, papeis: ["consultora"], comParty: true });
+  bal = await criarConta({ nome: `ac-balcao-${marca}`, papeis: ["consultora"], comParty: true });
+  deposito = await criarDeposito(`ac-${marca}`);
+  praca = (await ler<{ id: string }>(master, `select (public.praca_criar($1)).id`, [`Praça AC ${marca}`])).linhas.at(0)?.id ?? "";
+  for (const c of [gra, bal]) {
+    await adm.unsafe(`insert into public.party_roles (party_id, role) values ($1,'consultora') on conflict do nothing`, [c.partyId]);
+    await adm.unsafe(`insert into public.consultant_profiles (party_id, praca_id, representative_party_id) values ($1,$2,$3)
+                      on conflict (party_id) do update set praca_id=excluded.praca_id, representative_party_id=excluded.representative_party_id`,
+      [c.partyId, praca, c === gra ? rep.partyId : null]);
+  }
+  vA = await criarVariante(`ac-a-${marca}`, 10000);
+  vB = await criarVariante(`ac-b-${marca}`, 5000);
+  vC = await criarVariante(`ac-c-${marca}`, 3000);
+  for (const v of [vA, vB, vC]) await porEstoque(v, deposito, 50);
+  const fin = (await um<{ id: string }>(`insert into public.financial_accounts (nome, kind) values ($1,'provedor') returning id`, [`AC ${marca}`])).id;
+  empresa = (await um<{ id: string }>(`insert into public.business_entities (legal_name, trade_name) values ($1,$1) returning id`, [`AC Emp ${marca}`])).id;
+  await adm.unsafe(`delete from public.consultora_cobranca_config`);
+  await adm.unsafe(`insert into public.consultora_cobranca_config (id, ator_user_id, business_entity_id, financial_account_id) values (true,$1,$2,$3)`, [master.uid, empresa, fin]);
+  await adm.unsafe(`delete from public.consultora_comissao_faixas`);
+  await adm.unsafe(`insert into public.consultora_comissao_faixas (min_vendido_cents, percentual, titulo) values (0,20,'20%'),(20000,25,'25%'),(50000,30,'30%')`);
+  // Asaas simulado da empresa da cobrança + cliente = a consultora
+  contaAsaas = (await um<{ id: string }>(
+    `insert into public.asaas_accounts (label, environment, state, owner_entity_id, opening_balance_strategy, external_account_id, financial_account_id)
+     values ($1,'sandbox','simulada',$2,'ignorar_anteriores',$3,$4) returning id`, [`AC ${marca}`, empresa, `acc_${marca}`, fin])).id;
+  clienteExt = `cus_ac_${marca}`;
+  await adm.unsafe(`insert into public.asaas_customers (account_id, external_id, name, party_id, match_status) values ($1,$2,'ISO',$3,'vinculado')`, [contaAsaas, clienteExt, gra.partyId]);
+
+  remessa = (await rpc<{ id: string }>(master, "remessa_criar", { _praca: praca, _deposito: deposito, _data_acerto: dia(7) })).dados.id;
+  m1 = (await rpc<{ cycle_id: string }>(master, "remessa_abrir_maleta", { _remessa: remessa, _consultora: gra.partyId })).dados.cycle_id;
+  m2 = (await rpc<{ cycle_id: string }>(master, "remessa_abrir_segunda_maleta", { _remessa: remessa, _consultora: gra.partyId, _motivo: "Duas maletas para a mesma consultora" })).dados.cycle_id;
+  mb = (await rpc<{ cycle_id: string }>(master, "remessa_abrir_maleta", { _remessa: remessa, _consultora: bal.partyId })).dados.cycle_id;
+  await entregarEAceitar(gra, m1, [[vA, 3], [vB, 2]]);
+  await entregarEAceitar(gra, m2, [[vB, 2], [vC, 4]]);
+  await entregarEAceitar(bal, mb, [[vA, 2], [vC, 2]]);
+  // vendas pelo app dentro do ciclo
+  await pedido(gra, m1, vA, 10000, "pago_lardan");   // cliente pagou à Lardan pelo Asaas → abate
+  await pedido(gra, m2, vC, 3000, "aguardando");     // link aberto, ainda não pagou
+  await pedido(gra, m2, vB, 5000, "dinheiro");       // ficou com a consultora
+});
+
+describe("0444 — acerto em grupo pelo representante", () => {
+  test("lista do módulo: um acerto só para as duas maletas; o outro representante não vê", async () => {
+    const l = await rpc<{ cycle_id: string; n_maletas: number; situacao: string; consultora: string }[]>(rep, "acertos_lista", { _remessa: remessa });
+    expect(l.erro).toBeNull();
+    const meu = l.dados.filter((x) => x.consultora.includes(`ac-gra-${marca}`));
+    expect(meu.length).toBe(1);
+    expect(meu[0]).toMatchObject({ n_maletas: 2, situacao: "a_fazer" });
+    expect(l.dados.some((x) => x.consultora.includes(`ac-balcao-${marca}`))).toBe(false);   // sem representante → só a equipe
+    const outro = await rpc<unknown[]>(repOutro, "acertos_lista", { _remessa: remessa });
+    expect(outro.dados.length).toBe(0);
+    expect((await rpc(gra, "acertos_lista", { _remessa: remessa })).erro).not.toBeNull();
+    const eq = await rpc<{ consultora: string }[]>(master, "acertos_lista", { _remessa: remessa });
+    expect(eq.dados.length).toBe(2);
+    // equipe olhando o portal de um representante: só a carteira dele
+    const espelho = await rpc<{ consultora: string }[]>(master, "acertos_lista", { _remessa: remessa, _rep: rep.partyId });
+    expect(espelho.dados.length).toBe(1);
+  });
+
+  test("leitura errada é recusada: peça paga no app, a mais, de fora; consultora e outro representante não leem", async () => {
+    // vA: 3 enviadas, 1 paga no app → no máximo 2 podem voltar
+    const r1 = await rpc(rep, "acerto_devolucao", { _cycle: m1, _leituras: [{ variant_id: vA, qtd: 3 }] });
+    expect(r1.erro).toContain("paga(s) pelo app");
+    const r2 = await rpc(rep, "acerto_devolucao", { _cycle: m1, _leituras: [{ variant_id: vC, qtd: 5 }] });
+    expect(r2.erro).toContain("mas foram 4");
+    const fora = await criarVariante(`ac-fora-${marca}`, 1000);
+    expect((await rpc(rep, "acerto_devolucao", { _cycle: m1, _leituras: [{ variant_id: fora, qtd: 1 }] })).erro).toContain("não é deste acerto");
+    expect((await rpc(repOutro, "acerto_devolucao", { _cycle: m1, _leituras: [] })).ok).toBe(false);
+    expect((await rpc(gra, "acerto_devolucao", { _cycle: m1, _leituras: [] })).ok).toBe(false);
+    expect((await rpc(rep, "acerto_fechar", { _cycle: m1 })).erro).toContain("Leia as peças");
+  });
+
+  test("lê as peças das duas maletas juntas: repartidas certo; o resto é vendido; Conferido bate com o motor", async () => {
+    // voltaram: A 1, B 2, C 2 (sem dizer de qual maleta)
+    const r = await rpc<Conferido>(rep, "acerto_devolucao", { _cycle: m2, _leituras: [{ variant_id: vA, qtd: 1 }, { variant_id: vB, qtd: 1 }, { variant_id: vB, qtd: 1 }, { variant_id: vC, qtd: 2 }] });
+    expect(r.erro).toBeNull();
+    const c = r.dados;
+    expect(c.grupo).toBe(true);
+    expect(c.escaneado).toBe(true);
+    expect(c.origem).toBe("campo");
+    const it = (cy: string, v: string) => exigir(c.itens.find((x) => x.cycle_id === cy && x.variant_id === v));
+    // B: m1 pode devolver 2; m2 tem 1 paga em dinheiro pelo app → as 2 lidas vão para m1
+    expect([it(m1, vA).vendida, it(m1, vB).vendida, it(m2, vB).vendida, it(m2, vC).vendida]).toEqual([2, 0, 2, 2]);
+    expect(it(m2, vB).app).toBe(1);
+    expect(c.pecas).toEqual({ enviadas: 11, devolvidas: 5, vendidas: 6 });
+    // vendido 2×100 + 2×50 + 2×30 = 360 → faixa 25% (soma das maletas) → comissão 90 → recebido pelo Asaas 100 → paga 170
+    expect(c.calculo).toMatchObject({ vendido_cents: 36000, comissao_pct: 25, comissao_cents: 9000, recebido_lardan_cents: 10000, valor_pagar_cents: 17000 });
+    expect(c.vendas_app).toMatchObject({ pago_lardan_cents: 10000, aguardando_cents: 3000, com_consultora_cents: 5000, total_cents: 18000 });
+    expect(c.vendas_app.pedidos.map((p) => p.tipo).sort()).toEqual(["aguardando", "com_consultora", "pago_lardan"]);
+    expect(exigir(c.vendas_app.pedidos[0]).cliente).toBe("Maria A.");
+    // o mesmo número que o app da consultora mostra
+    const g = await rpc<{ calculo: Record<string, number> }>(gra, "pre_baixa_grupo_ler", { _cycle: m1 });
+    expect(Number(g.dados.calculo["valor_pagar_cents"])).toBe(17000);
+    expect(Number(g.dados.calculo["recebido_lardan_cents"])).toBe(Number(c.vendas_app.pago_lardan_cents));
+    // ler de novo = recontar (substitui)
+    const r2 = await rpc<Conferido>(rep, "acerto_devolucao", { _cycle: m1, _leituras: [{ variant_id: vA, qtd: 1 }, { variant_id: vB, qtd: 2 }, { variant_id: vC, qtd: 2 }] });
+    expect(Number(r2.dados.calculo["valor_pagar_cents"])).toBe(17000);
+    const l = await rpc<{ consultora: string; situacao: string }[]>(rep, "acertos_lista", { _remessa: remessa });
+    expect(exigir(l.dados.find((x) => x.consultora.includes(`ac-gra-${marca}`))).situacao).toBe("conferido");
+  });
+
+  test("representante fecha: UM título com o total; não confere na hora; clique duplo devolve o mesmo", async () => {
+    expect((await rpc(rep, "acerto_fechar", { _cycle: m1, _conferir: true })).erro).toContain("Só a equipe");
+    const f = await rpc<{ installment_id: string; valor_pagar_cents: number; conferido: Conferido }>(rep, "acerto_fechar", { _cycle: m1 });
+    expect(f.erro).toBeNull();
+    expect(Number(f.dados.valor_pagar_cents)).toBe(17000);
+    expect(f.dados.conferido.situacao).toBe("aguardando_pagamento");
+    expect(exigir(f.dados.conferido.pagamento).saldo_cents).toBe(17000);
+    const t = await um<{ n: number }>(`select count(*)::int n from public.financial_titles where party_id=$1 and sistema_origem='pre_baixa' and status<>'cancelado'`, [gra.partyId]);
+    expect(t.n).toBe(1);
+    const d = await rpc<{ installment_id: string; repetida: boolean }>(rep, "acerto_fechar", { _cycle: m2 });
+    expect(d.dados).toMatchObject({ installment_id: f.dados.installment_id, repetida: true });
+    const a = await um<{ n: number }>(`select count(*)::int n from public.audit_logs where action='acerto.fechado' and actor_id=$1`, [rep.uid]);
+    expect(a.n).toBe(2);
+  });
+
+  test("pagamento: cartão 6x leva a taxa, 3x não; dinheiro do representante vai para o recibo dele; cheque fica ligado à parcela", async () => {
+    const inst = (await um<{ i: string }>(`select installment_id::text i from public.kit_pre_baixas where cycle_id=$1`, [m1])).i;
+    // só quem pode cobra
+    expect((await rpc(repOutro, "acerto_parcela_cobravel", { _inst: inst })).ok).toBe(false);
+    expect((await rpc<{ cycle_id: string }>(rep, "acerto_parcela_cobravel", { _inst: inst })).dados.cycle_id).toBeTruthy();
+    const servico: BancoAsaas = { async rpc<T>(fn: string, a: Record<string, unknown>) { const r = await rpcServico<T>(fn, a); if (!r.ok) throw new Error(r.erro ?? "falhou"); return r.dados; } };
+    const comoRep: BancoAsaas = { async rpc<T>(fn: string, a: Record<string, unknown>) {
+      if (fn !== "asaas_cobranca_preparar") return servico.rpc<T>(fn, a);
+      return servico.rpc<T>("acerto_asaas_preparar", { _actor: master.uid, _user: rep.uid, _payload: a["_payload"] });
+    } };
+    const comoIntruso: BancoAsaas = { async rpc<T>(fn: string, a: Record<string, unknown>) {
+      return servico.rpc<T>("acerto_asaas_preparar", { _actor: master.uid, _user: repOutro.uid, _payload: a["_payload"] });
+    } };
+    const sim = new SimuladorAsaas({ conta: contaAsaas, semente: `ac-${marca}` });
+    sim.semearCliente({ id: clienteExt, name: "ISO", cpfCnpj: null, email: null });
+    await expect(gerarLinkDeCobranca(comoIntruso, servico, sim, { installmentId: inst, billingType: "CREDIT_CARD", parcelasCartao: 6 }, { actor: master.uid })).rejects.toThrow();
+    const r6 = await gerarLinkDeCobranca(comoRep, servico, sim, { installmentId: inst, billingType: "CREDIT_CARD", parcelasCartao: 6 }, { actor: master.uid });
+    expect(r6.state).toBe("criada");
+    const cs = (await adm.unsafe(`select value_cents::int v, acrescimo_cartao_cents::int a from public.asaas_charges where installment_id=$1`, [inst])) as { v: number; a: number }[];
+    expect(cs.length).toBe(6);
+    expect(cs.reduce((s, x) => s + x.a, 0)).toBe(acrescimoCartaoCents(17000, 6));
+    expect(acrescimoCartaoCents(17000, 3)).toBe(0);
+    // dinheiro em parte pelo representante → recibo e conta Retido
+    const din = await rpc<{ quem: string; numero: number; saldo_restante_cents: number }>(rep, "acerto_dinheiro_receber",
+      { _installment: inst, _valor_cents: 7000, _chave: crypto.randomUUID(), _obs: "parte em dinheiro" });
+    expect(din.erro).toBeNull();
+    expect(din.dados.quem).toBe("representante");
+    expect(Number(din.dados.saldo_restante_cents)).toBe(10000);
+    // cheque do resto, ligado à parcela; compensado sem informar a parcela → baixa cai nela
+    const chq = await rpc<string>(rep, "acerto_cheque_registrar", { _installment: inst, _payload: { numero: `C${marca}`, banco: "001", emitente_nome: "Fulana", valor_cents: 10000, bom_para: dia(10) } });
+    expect(chq.erro).toBeNull();
+    expect((await um<{ i: string }>(`select installment_id::text i from public.fin_cheques where id=$1`, [chq.dados])).i).toBe(inst);
+    expect((await rpc(rep, "acerto_cheque_registrar", { _installment: inst, _payload: { numero: "x1", emitente_nome: "F", valor_cents: 500, bom_para: dia(10) } })).erro).toContain("cheques em custódia");
+    const c = await rpc<Conferido>(rep, "acerto_conferido", { _cycle: m1 });
+    expect(exigir(c.dados.pagamento).saldo_cents).toBe(10000);
+    expect(exigir(c.dados.pagamento).cheques.length).toBe(1);
+    expect(exigir(c.dados.pagamento).recebimentos.reduce((s, x) => s + Number(x.valor_cents), 0)).toBe(7000);
+    // financeiro deposita e compensa sem escolher a parcela: a baixa cai no acerto e ele fica quitado
+    const banco = (await um<{ id: string }>(`insert into public.financial_accounts (nome, kind) values ($1,'conta_corrente') returning id`, [`AC Banco ${marca}`])).id;
+    expect((await rpc(master, "fin_cheque_mudar", { _id: chq.dados, _para: "depositado", _payload: { account_id: banco } })).erro).toBeNull();
+    expect((await rpc(master, "fin_cheque_mudar", { _id: chq.dados, _para: "compensado", _payload: {} })).erro).toBeNull();
+    expect(Number((await rpcServico<number>("fin_installment_saldo", { _installment: inst })).dados)).toBe(0);
+    expect((await rpc<{ situacao: string }>(gra, "pre_baixa_ler", { _cycle: m1 })).dados.situacao).toBe("aguardando_conferencia");
+  });
+});
+
+describe("0444 — acerto no balcão pela equipe (peças na mão)", () => {
+  test("equipe lê, fecha e confere na hora: estoque volta, maleta encerra, dinheiro no Caixa Acertos, BI vê a venda", async () => {
+    // voltaram A 1 e C 2 → vendeu 1 A = 100 → 20% → paga 80
+    const r = await rpc<Conferido>(master, "acerto_devolucao", { _cycle: mb, _leituras: [{ variant_id: vA, qtd: 1 }, { variant_id: vC, qtd: 2 }] });
+    expect(r.erro).toBeNull();
+    expect(r.dados.grupo).toBe(false);
+    expect(r.dados.origem).toBe("balcao");
+    expect(r.dados.calculo).toMatchObject({ vendido_cents: 10000, comissao_pct: 20, valor_pagar_cents: 8000 });
+    const estoqueAntes = Number(await saldo(vC, deposito));
+    const f = await rpc<{ installment_id: string; conferencia: { status: string; diferenca_cents: number }[]; conferido: Conferido }>(master, "acerto_fechar", { _cycle: mb, _conferir: true });
+    expect(f.erro).toBeNull();
+    expect(f.dados.conferencia).toEqual([{ cycle_id: mb, status: "encerrada", diferenca_cents: 0 } as never]);
+    expect((await um<{ s: string }>(`select status s from public.kit_cycles where id=$1`, [mb])).s).toBe("encerrada");
+    const estoqueDepois = Number(await saldo(vC, deposito));
+    expect(estoqueDepois - estoqueAntes).toBe(2);
+    // dinheiro recebido pela equipe → conta Caixa Acertos, parcela liquidada; clique duplo não recebe de novo
+    const chave = crypto.randomUUID();
+    const d = await rpc<{ quem: string; saldo_restante_cents: number }>(master, "acerto_dinheiro_receber", { _installment: f.dados.installment_id, _valor_cents: 8000, _chave: chave, _obs: null });
+    expect(d.erro).toBeNull();
+    expect(d.dados).toMatchObject({ quem: "equipe" });
+    expect(Number(d.dados.saldo_restante_cents)).toBe(0);
+    expect((await rpc<{ repetido: boolean }>(master, "acerto_dinheiro_receber", { _installment: f.dados.installment_id, _valor_cents: 8000, _chave: chave, _obs: null })).dados.repetido).toBe(true);
+    const c = await rpc<Conferido>(master, "acerto_conferido", { _cycle: mb });
+    expect(exigir(c.dados.pagamento).recebimentos.at(0)?.conta).toContain("Caixa Acertos");
+    expect(c.dados.situacao).toBe("encerrada");
+    // BI / cockpit leem o acerto
+    const rel = await rpcServico<{ vendido_cents: number; pecas: number }>("consultora_vendido_ciclo", { _cycle: mb });
+    expect(rel.erro).toBeNull();
+    expect(Number(rel.dados.vendido_cents)).toBe(10000);
+    expect(Number(rel.dados.pecas)).toBe(1);
+    const relat = await rpc<unknown>(master, "acertos_relatorio", { _de: dia(-1), _ate: dia(30) });
+    expect(relat.erro).toBeNull();
+    const lst = await rpc<{ consultora: string; situacao: string }[]>(master, "acertos_lista", { _remessa: remessa });
+    expect(exigir(lst.dados.find((x) => x.consultora.includes(`ac-balcao-${marca}`))).situacao).toBe("encerrado");
+  });
+
+  test("leitura do representante não pode ser 'conferida na hora' pela equipe", async () => {
+    const r = await rpc(master, "acerto_fechar", { _cycle: m1, _conferir: true });
+    expect(r.erro).toContain("não foi lida pela equipe");
+    // e nada mudou: continua fechada aguardando o retorno
+    expect((await um<{ s: string }>(`select status s from public.kit_pre_baixas where cycle_id=$1`, [m1])).s).toBe("fechada");
+  });
+});
+
+
+describe("0444 — proteção adicional da carteira e busca", () => {
+  test("colaboradora com kit.manage não vê nem opera a carteira de outro representante", async () => {
+    const colab = await criarConta({ nome: `ac-colab-${marca}`, papeis: [], comParty: true });
+    await adm.unsafe("insert into party_roles(party_id,role) values ($1,'colaborador')", [colab.partyId]);
+    await adm.unsafe("insert into consultant_profiles(party_id,representative_party_id) values ($1,$2) on conflict(party_id) do update set representative_party_id=excluded.representative_party_id", [colab.partyId, repOutro.partyId]);
+    expect((await rpcServico("colab_acesso_registrar", { _user_id: colab.uid, _party_id: colab.partyId, _codigo: String(91000000 + Math.floor(Math.random() * 1000000)), _actor: master.uid })).erro).toBeNull();
+    expect((await rpcServico("colab_modulos_definir", { _user_id: colab.uid, _caps: ["registry.view", "kit.view", "kit.manage"], _financeiro: false, _actor: master.uid })).erro).toBeNull();
+    const lista = await rpc<{ cycle_id: string }[]>(colab, "acertos_lista", { _remessa: remessa });
+    expect(lista.erro).toBeNull();
+    expect(lista.dados.some((i) => i.cycle_id === m1 || i.cycle_id === m2)).toBe(false);
+    expect((await rpc(colab, "acerto_conferido", { _cycle: m1 })).ok).toBe(false);
+    expect((await rpc(colab, "acerto_devolucao", { _cycle: m1, _leituras: [] })).ok).toBe(false);
+    const inst = (await um<{ i: string }>("select installment_id::text i from kit_pre_baixas where cycle_id=$1", [m1])).i;
+    expect((await rpcServico("acerto_asaas_preparar", { _actor: master.uid, _user: colab.uid, _payload: { installment_id: inst, billing_type: "PIX" } })).ok).toBe(false);
+  });
+  test("busca por partes e código preserva o acerto agrupado", async () => {
+    const porParte = await rpc<unknown[]>(rep, "acertos_lista", { _remessa: remessa, _busca: `GRA AC`, _situacao: "" });
+    expect(porParte.erro).toBeNull();
+    expect(porParte.dados.length).toBe(1);
+    const codigo = (await um<{ c: string }>("select code c from parties where id=$1", [gra.partyId])).c;
+    const porCodigo = await rpc<unknown[]>(rep, "acertos_lista", { _remessa: remessa, _busca: codigo, _situacao: "" });
+    expect(porCodigo.erro).toBeNull();
+    expect(porCodigo.dados.length).toBe(1);
+  });
+});

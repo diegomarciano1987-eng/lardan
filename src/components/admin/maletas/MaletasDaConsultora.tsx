@@ -8,6 +8,7 @@ import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, CheckCircle2 } from "lucide-react";
 import { EmptyState, ErrorState, Panel, Skeleton, StatusBadge, formatBRLFromCents } from "@/components/admin/ui";
 import { maletasDaConsultora } from "@/lib/maletas-visibilidade";
+import { BotaoAcertos } from "@/components/acertos/ModuloAcertos";
 import { PularAcertoSmallData } from "@/components/admin/maletas/PularAcertoSmallData";
 
 const dataBr = (v?: string | null) => (v ? v.slice(0, 10).split("-").reverse().join("/") : "—");
@@ -48,6 +49,7 @@ export function MaletasDaConsultora({ partyId }: { partyId: string }) {
         </div>
       )}
 
+      <div className="flex justify-end"><BotaoAcertos consultora={partyId} rotulo="ACERTOS desta consultora" /></div>
       <Panel title="Maletas no Lardan" flush>
         {d.lardan.length === 0 ? (
           <p className="px-6 py-4 text-sm text-ledger-muted">Nenhuma maleta aberta no Lardan para este cadastro.</p>

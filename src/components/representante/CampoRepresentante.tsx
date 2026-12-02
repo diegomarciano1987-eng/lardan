@@ -5,17 +5,17 @@
  *  · Agenda de visitas com registro de cada visita (entra no histórico da consultora);
  *  · Dinheiro recebido (recibos) no período.
  */
-import { NomePeca } from "@/components/NomePeca";
+import { AcertoTela } from "@/components/acertos/AcertoTela";
+import { Button } from "@/components/ui/button";
 import * as React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { AlertTriangle, CalendarClock, CalendarPlus, CheckCircle2, Printer, ScanBarcode } from "lucide-react";
+import { AlertTriangle, CalendarClock, CalendarPlus, Printer, ScanBarcode } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DateField } from "@/components/premium/DateField";
-import { abrirPreBaixa, lerPreBaixa } from "@/lib/pre-baixa";
 import {
-  brl, dataBR, repAcertoCampoDevolucao, repAcertoFechar, repAgenda, repConsultoras, repMaletasCarteira, repRecibos, repVisitaAgendar, repVisitaRegistrar,
-  type MaletaCarteira, type RepCobranca, type Visita,
+  brl, dataBR, repAgenda, repConsultoras, repMaletasCarteira, repRecibos, repVisitaAgendar, repVisitaRegistrar,
+  type MaletaCarteira, type Visita,
 } from "@/lib/representante";
 import { imprimirRecibo } from "@/lib/recibo-representante";
 import { CobrarParcela } from "@/components/representante/AcoesRepresentante";
@@ -57,105 +57,14 @@ export function MaletasCarteira({ rep }: { rep: string }) {
                   c={{ installment_id: m.installment_id, numero: `acerto ${m.maleta}`, vencimento: m.acerto ?? new Date().toISOString().slice(0, 10), saldo_cents: m.saldo_cents ?? 0, party_id: m.party_id, display_name: m.consultora, code: "" }} />
               )}
               {m.fonte === "lardan" && (m.pre_baixa === "sem_pre_baixa" || m.pre_baixa === "aberta") && (
-                <button type="button" onClick={() => setAcerto(m)} className="flex items-center gap-1 rounded-full bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground"><ScanBarcode className="size-3.5" /> Acerto em campo</button>
+                <Button type="button" onClick={() => setAcerto(m)} className="flex items-center gap-1 rounded-full bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground"><ScanBarcode className="size-3.5" /> Fazer acerto</Button>
               )}
             </div>
           </li>
         ))}
       </ul>
-      <AcertoCampo rep={rep} maleta={acerto} onClose={() => setAcerto(null)} />
+      <AcertoTela cycle={acerto?.cycle_id ?? null} onClose={() => setAcerto(null)} />
     </section>
-  );
-}
-
-function AcertoCampo({ rep, maleta, onClose }: { rep: string; maleta: MaletaCarteira | null; onClose: () => void }) {
-  const qc = useQueryClient();
-  const cycle = maleta?.cycle_id ?? "";  // só maleta Lardan abre o acerto em campo
-  const pb = useQuery({ queryKey: ["rep", "campo", cycle], queryFn: async () => { await abrirPreBaixa(cycle); return lerPreBaixa(cycle); }, enabled: !!maleta });
-  const [lidas, setLidas] = React.useState<Record<string, number>>({});
-  const [codigo, setCodigo] = React.useState("");
-  const [calc, setCalc] = React.useState<Awaited<ReturnType<typeof repAcertoCampoDevolucao>> | null>(null);
-  const [fechado, setFechado] = React.useState<{ installment_id: string | null; valor_pagar_cents: number } | null>(null);
-  const campo = React.useRef<HTMLInputElement>(null);
-  React.useEffect(() => { setLidas({}); setCalc(null); setFechado(null); setCodigo(""); }, [cycle]);
-  const leituras = Object.entries(lidas).filter(([, n]) => n > 0).map(([variant_id, qtd]) => ({ variant_id, qtd }));
-  const calcular = useMutation({ mutationFn: () => repAcertoCampoDevolucao(cycle, leituras), onSuccess: setCalc, onError: (e: Error) => toast.error(e.message) });
-  const fechar = useMutation({
-    mutationFn: () => repAcertoFechar(cycle),
-    onSuccess: (r) => { setFechado(r); toast.success("Acerto fechado. Agora é só receber."); void qc.invalidateQueries({ queryKey: ["rep"] }); },
-    onError: (e: Error) => toast.error(e.message),
-  });
-  const d = pb.data;
-  const ler = (e: React.FormEvent) => {
-    e.preventDefault();
-    const t = codigo.trim().toUpperCase();
-    setCodigo(""); campo.current?.focus();
-    if (!t || !d) return;
-    const it = d.itens.find((i) => [i.barcode, i.sku].some((x) => x && x.toUpperCase() === t));
-    if (!it) { toast.error(`Código ${t} não é desta maleta.`); return; }
-    const atual = lidas[it.variant_id] ?? 0;
-    if (atual >= it.enviada) { toast.error(`Já leu as ${it.enviada} unidade(s) de ${it.produto}.`); return; }
-    setLidas({ ...lidas, [it.variant_id]: atual + 1 }); setCalc(null);
-  };
-  const devolvidas = leituras.reduce((a, l) => a + l.qtd, 0);
-  const enviadas = d?.itens.reduce((a, i) => a + i.enviada, 0) ?? 0;
-  return (
-    <Dialog open={!!maleta} onOpenChange={(o) => { if (!o) onClose(); }}>
-      <DialogContent className="max-h-[94vh] max-w-lg overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>Acerto em campo · {maleta?.consultora.split(" ")[0]}</DialogTitle>
-          <DialogDescription>Leia o código de cada peça que VOLTOU. O que não voltar conta como vendido, pelo preço gravado na remessa. As vendas pagas pelo app já entram sozinhas.</DialogDescription>
-        </DialogHeader>
-        {!d ? <p className="text-sm text-muted-foreground">{pb.isLoading ? "Carregando a maleta…" : pb.error ? (pb.error as Error).message : "Maleta sem peças para acertar."}</p> : fechado ? (
-          <div className="space-y-3 text-center">
-            <CheckCircle2 className="mx-auto size-10 text-primary" />
-            <p className="text-lg font-semibold">A pagar: {brl(fechado.valor_pagar_cents)}</p>
-            {fechado.installment_id && fechado.valor_pagar_cents > 0 ? (
-              <CobrarParcela rep={rep} rotulo="Receber agora (link, Pix, dinheiro ou cheque)"
-                c={{ installment_id: fechado.installment_id, numero: `acerto ${maleta?.maleta ?? ""}`, vencimento: new Date().toISOString().slice(0, 10), saldo_cents: fechado.valor_pagar_cents, party_id: maleta!.party_id, display_name: maleta!.consultora, code: "" } satisfies RepCobranca} />
-            ) : <p className="text-sm text-muted-foreground">Nada a pagar: as clientes já pagaram à Lardan o que ela devia.</p>}
-            <p className="text-xs text-muted-foreground">A maleta volta para a Lardan e a equipe confere com o que você leu.</p>
-          </div>
-        ) : (
-          <div className="space-y-3 text-sm">
-            <form onSubmit={ler} className="flex gap-2">
-              <label className="flex flex-1 items-center gap-2 rounded-xl border border-border px-3">
-                <ScanBarcode aria-hidden className="size-4 text-muted-foreground" />
-                <input ref={campo} autoFocus value={codigo} onChange={(e) => setCodigo(e.target.value)} placeholder="Código da peça que voltou" className="h-11 flex-1 bg-transparent outline-none" />
-              </label>
-              <button type="submit" className="rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground">Ler</button>
-            </form>
-            <p className="text-xs text-muted-foreground">Voltaram {devolvidas} de {enviadas} peça(s).</p>
-            <ul className="max-h-64 divide-y divide-border overflow-auto rounded-xl border border-border">
-              {d.itens.map((i) => {
-                const l = lidas[i.variant_id] ?? 0;
-                return (
-                  <li key={i.variant_id} className="flex items-center justify-between gap-2 px-3 py-2">
-                    <span className="min-w-0"><NomePeca className="block truncate" variantId={i.variant_id} nome={i.produto} /><span className="text-xs text-muted-foreground">{i.sku ?? i.barcode ?? ""} · {brl(i.preco_cents)}{i.app ? ` · ${i.app} paga(s) no app` : ""}</span></span>
-                    <span className="flex shrink-0 items-center gap-2 tabular-nums">
-                      <button type="button" disabled={!l} onClick={() => { setLidas({ ...lidas, [i.variant_id]: l - 1 }); setCalc(null); }} className="grid size-8 place-items-center rounded-full border border-border disabled:opacity-30" aria-label="Tirar uma leitura">−</button>
-                      <span className="w-14 text-center text-xs">voltou {l}/{i.enviada}</span>
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-            <button type="button" disabled={calcular.isPending} onClick={() => calcular.mutate()} className="w-full rounded-xl border border-primary px-4 py-2.5 font-semibold text-primary">Calcular venda e comissão</button>
-            {calc && (
-              <div className="space-y-1 rounded-xl bg-muted px-4 py-3">
-                <p className="flex justify-between"><span>Vendido</span><strong className="tabular-nums">{brl(calc.vendido_cents)}</strong></p>
-                <p className="flex justify-between"><span>Comissão ({Number(calc.comissao_pct)}%)</span><span className="tabular-nums">− {brl(calc.comissao_cents)}</span></p>
-                {Number(calc.recebido_lardan_cents ?? 0) > 0 && <p className="flex justify-between"><span>Clientes já pagaram à Lardan</span><span className="tabular-nums">− {brl(Number(calc.recebido_lardan_cents))}</span></p>}
-                <p className="flex justify-between border-t border-border pt-1 text-base"><span>A pagar</span><strong className="tabular-nums">{brl(Math.max(calc.valor_pagar_cents, 0))}</strong></p>
-                <button type="button" disabled={fechar.isPending} onClick={() => fechar.mutate()} className="mt-2 w-full rounded-xl bg-primary px-4 py-3 font-semibold text-primary-foreground disabled:opacity-50">
-                  {fechar.isPending ? "Fechando…" : "Fechar o acerto e receber"}
-                </button>
-              </div>
-            )}
-          </div>
-        )}
-      </DialogContent>
-    </Dialog>
   );
 }
 

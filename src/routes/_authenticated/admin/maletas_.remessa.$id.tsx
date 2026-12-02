@@ -7,6 +7,7 @@ import { Ban, CheckCircle2, ChevronRight, FileText, Lock, Plus, ScrollText, Sear
 import { imprimirPedidoConsignacao, imprimirPromissoriaMaleta } from "@/components/admin/maletas/DocumentosMaleta";
 import { imprimirEtiquetaMaleta } from "@/components/admin/maletas/EtiquetaMaleta";
 import { abrirMaletaRepresentante, devolverCustodiaRepresentante, expedirRemessaRepresentante, mensagem } from "@/lib/maletas-perdidas";
+import { BotaoAcertos } from "@/components/acertos/ModuloAcertos";
 import { EnvioRemessa } from "@/components/admin/maletas/EnvioRemessa";
 import { NotaFiscalMaleta, useNotasMaletas } from "@/components/admin/maletas/NotaFiscalMaleta";
 import { ConfigurarImpressora } from "@/components/admin/maletas/ConfigurarImpressora";
@@ -399,7 +400,7 @@ function RemessaPage() {
     <div className="space-y-8">
       <div className="flex flex-wrap items-start gap-4">
         <BackButton />
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 basis-[28rem]">
           <p className="ledger-eyebrow">Remessa · {r.praca}</p>
           <h1 className="font-display text-4xl font-bold text-ledger-text">Remessa {r.numero}</h1>
           <p className="mt-1 text-sm text-ledger-muted">
@@ -409,6 +410,7 @@ function RemessaPage() {
           <div className="mt-2"><EnvioRemessa remessaId={r.id} podeAlterar={podeMontar && r.status !== "fechada" && r.status !== "cancelada"} /></div>
         </div>
         <StatusBadge tone={s.tom}>{s.rotulo}</StatusBadge>
+        <BotaoAcertos remessa={r.id} rotulo="ACERTOS desta remessa" />
         {master && (
           <Link to="/admin/cadastros/correcoes" className="admin-btn" title="Master: cancelar remessa vazia, excluir venda de teste, vincular histórico.">
             <ShieldCheck aria-hidden className="size-4" /> Correções do administrador

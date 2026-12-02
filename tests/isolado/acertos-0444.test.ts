@@ -303,3 +303,64 @@ describe("0444 — proteção adicional da carteira e busca", () => {
     expect(porCodigo.dados.length).toBe(1);
   });
 });
+
+describe("pagamento combinado do acerto", () => {
+  async function novoAcerto() {
+    const cons = await criarConta({ nome: `ac-misto-${marca}-${++seq}`, papeis: ["consultora"], comParty: true });
+    await adm.unsafe("insert into party_roles(party_id,role) values ($1,'consultora') on conflict do nothing", [cons.partyId]);
+    await adm.unsafe("insert into consultant_profiles(party_id,praca_id,representative_party_id) values ($1,$2,$3) on conflict(party_id) do update set praca_id=excluded.praca_id,representative_party_id=excluded.representative_party_id", [cons.partyId,praca,rep.partyId]);
+    await adm.unsafe("insert into asaas_customers(account_id,external_id,name,party_id,match_status) values ($1,$2,'ISO',$3,'vinculado')", [contaAsaas,`cus_misto_${marca}_${seq}`,cons.partyId]);
+    const ciclo = (await rpc<{ cycle_id: string }>(master,"remessa_abrir_maleta",{ _remessa:remessa,_consultora:cons.partyId })).dados.cycle_id;
+    await entregarEAceitar(cons,ciclo,[[vA,3]]);
+    expect((await rpc(rep,"acerto_devolucao",{ _cycle:ciclo,_leituras:[] })).erro).toBeNull();
+    const fechado = await rpc<{ installment_id: string; valor_pagar_cents: number }>(rep,"acerto_fechar",{ _cycle:ciclo });
+    expect(fechado.erro).toBeNull();
+    expect(Number(fechado.dados.valor_pagar_cents)).toBe(22500);
+    return fechado.dados.installment_id;
+  }
+  test("Pix + dinheiro: 70 recebidos e 155 no Pix; um título, repetição sem dinheiro duplicado", async () => {
+    const inst=await novoAcerto(), chave=crypto.randomUUID();
+    const parte=await rpc<{ pix_cents:number }>(rep,"acerto_parte_registrar",{ _installment:inst,_forma:"dinheiro",_valor_cents:7000,_chave:chave,_payload:{} });
+    expect(parte.erro).toBeNull();expect(Number(parte.dados.pix_cents)).toBe(15500);
+    const prep=await rpcServico<{ id:string }>("acerto_asaas_preparar",{ _actor:master.uid,_user:rep.uid,_payload:{ installment_id:inst,billing_type:"PIX" } });
+    expect(prep.erro).toBeNull();
+    expect(Number((await um<{ v:number }>("select value_cents v from asaas_charge_intents where id=$1",[prep.dados.id])).v)).toBe(15500);
+    expect((await rpc(rep,"acerto_parte_registrar",{ _installment:inst,_forma:"dinheiro",_valor_cents:7000,_chave:chave,_payload:{} })).erro).toBeNull();
+    expect(Number((await rpcServico<number>("fin_installment_saldo",{ _installment:inst })).dados)).toBe(15500);
+    expect((await rpc(rep,"acerto_parte_registrar",{ _installment:inst,_forma:"dinheiro",_valor_cents:1000,_chave:crypto.randomUUID(),_payload:{} })).erro).toContain("cobrança Asaas");
+  });
+  test("Pix + cheque: cheque de 70 não baixa a dívida; Pix cobra 155; equipe e representante usam o mesmo acerto", async () => {
+    const inst=await novoAcerto(), payload={ numero:`M${marca}`,banco:"001",emitente_nome:"Pessoa de teste",bom_para:dia(10) };
+    const parte=await rpc<{ pix_cents:number }>(master,"acerto_parte_registrar",{ _installment:inst,_forma:"cheque",_valor_cents:7000,_chave:crypto.randomUUID(),_payload:payload });
+    expect(parte.erro).toBeNull();expect(Number(parte.dados.pix_cents)).toBe(15500);
+    expect(Number((await rpcServico<number>("fin_installment_saldo",{ _installment:inst })).dados)).toBe(22500);
+    const s=await rpc<{ saldo_cents:number; cheques_cents:number; pix_cents:number }>(rep,"acerto_pagamento_saldos",{ _installment:inst });
+    expect(s.dados).toMatchObject({saldo_cents:22500,cheques_cents:7000,pix_cents:15500});
+    const prep=await rpcServico<{ id:string }>("acerto_asaas_preparar",{ _actor:master.uid,_user:rep.uid,_payload:{ installment_id:inst,billing_type:"PIX" } });
+    expect(prep.erro).toBeNull();expect(Number((await um<{ v:number }>("select value_cents v from asaas_charge_intents where id=$1",[prep.dados.id])).v)).toBe(15500);
+    expect((await rpc<{repetido:boolean}>(master,"acerto_parte_registrar",{ _installment:inst,_forma:"cheque",_valor_cents:7000,_chave:crypto.randomUUID(),_payload:payload })).dados.repetido).toBe(true);
+    expect((await um<{ n:number }>("select count(*)::int n from fin_cheques where installment_id=$1",[inst])).n).toBe(1);
+    const cliente=await um<{ external_id:string }>("select c.external_id from asaas_customers c join financial_installments i on i.id=$1 join financial_titles t on t.id=i.title_id where c.party_id=t.party_id and c.account_id=$2",[inst,contaAsaas]);
+    const banco:BancoAsaas={async rpc<T>(fn:string,a:Record<string,unknown>){const r=await rpcServico<T>(fn,a);if(r.erro)throw new Error(r.erro);return r.dados;}};
+    const usuario:BancoAsaas={async rpc<T>(fn:string,a:Record<string,unknown>){return banco.rpc<T>(fn==="asaas_cobranca_preparar"?"acerto_asaas_preparar":fn,fn==="asaas_cobranca_preparar"?{_actor:master.uid,_user:rep.uid,_payload:a["_payload"]}:a);}};
+    const sim=new SimuladorAsaas({conta:contaAsaas,semente:`misto-${marca}`});sim.semearCliente({id:cliente.external_id,name:"ISO",cpfCnpj:null,email:null});
+    const link=await gerarLinkDeCobranca(usuario,banco,sim,{installmentId:inst,billingType:"PIX"},{actor:master.uid});
+    expect(link.state).toBe("criada");
+    const charge=await um<{id:string;external_id:string;value_cents:number}>("select id,external_id,value_cents from asaas_charges where installment_id=$1",[inst]);
+    expect(Number(charge.value_cents)).toBe(15500);
+    const ev=await um<{id:string}>("insert into asaas_events(account_id,external_id,event,charge_external_id,event_at,payload) values ($1,$2,'PAYMENT_RECEIVED',$3,now(),$4::text::jsonb) returning id",[contaAsaas,`evt_misto_${marca}`,charge.external_id,JSON.stringify({valuePaidCents:15500,feeCents:0,netValueCents:15500,paymentDate:dia(0)})]);
+    const processarEvento=()=>adm.begin(async(tx)=>{await tx.unsafe("set local role service_role");await tx.unsafe("select set_config('lardan.test_role','service_role',true),set_config('lardan.test_uid','',true)");return tx.unsafe("select public.asaas_evento_processar($1::uuid) r",[ev.id]);});
+    expect((await processarEvento()).length).toBe(1);
+    expect(Number((await rpcServico<number>("fin_installment_saldo",{_installment:inst})).dados)).toBe(7000);
+    expect((await processarEvento()).length).toBe(1);
+    expect(Number((await rpcServico<number>("fin_installment_saldo",{_installment:inst})).dados)).toBe(7000);
+  });
+  test("divisão recusa outra carteira, valor acima do saldo e Pix abaixo de R$5", async () => {
+    const inst=await novoAcerto();
+    const args={ _installment:inst,_forma:"dinheiro",_valor_cents:7000,_chave:crypto.randomUUID(),_payload:{} };
+    expect((await rpc(repOutro,"acerto_parte_registrar",args)).ok).toBe(false);
+    expect((await rpc(rep,"acerto_parte_registrar",{...args,_valor_cents:22501})).ok).toBe(false);
+    expect((await rpc(rep,"acerto_parte_registrar",{...args,_valor_cents:22100})).erro).toContain("R$ 5,00");
+    expect(Number((await rpcServico<number>("fin_installment_saldo",{ _installment:inst })).dados)).toBe(22500);
+  });
+});

@@ -69,6 +69,10 @@ export const acertoDinheiro = (installment: string, valorCents: number, chave: s
 export const acertoCheque = (installment: string, payload: Record<string, unknown>) =>
   rpc<string>("acerto_cheque_registrar", { _installment: installment, _payload: payload });
 
+export const acertoParteRegistrar = (installment: string, forma: "dinheiro" | "cheque", valorCents: number, chave: string, payload: Record<string, unknown>) =>
+  rpc<{ pix_cents?: number; cheque_id?: string; repetido?: boolean; quem?: "equipe" | "representante"; numero?: number }>(
+    "acerto_parte_registrar", { _installment: installment, _forma: forma, _valor_cents: valorCents, _chave: chave, _payload: payload });
+
 /** Junta as leituras do bipe por peça. */
 export function somarLeituras(lidas: Record<string, number>) {
   return Object.entries(lidas).filter(([, q]) => q > 0).map(([variant_id, qtd]) => ({ variant_id, qtd }));

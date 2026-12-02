@@ -3116,6 +3116,20 @@
       "when": 1796179391218,
       "tag": "0444_acertos_modulo_0444",
       "breakpoints": true
+    },
+    {
+      "idx": 445,
+      "version": "7",
+      "when": 1796180101040,
+      "tag": "0445_acerto_pagamento_combinado",
+      "breakpoints": true
+    },
+    {
+      "idx": 446,
+      "version": "7",
+      "when": 1796180227963,
+      "tag": "0446_acerto_pix_cheque_conferencia",
+      "breakpoints": true
     }
   ]
 }

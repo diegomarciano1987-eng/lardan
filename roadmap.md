@@ -184,3 +184,7 @@
 - [x] Validar acertos agrupados, pagamentos e permissões: 57 testes isolados e 5 testes de cartão, sem falhas.
 - [x] Conferir botões em Remessas e no app do representante; imagens reais e texto em /mnt/documents/provas-acertos-0444.
 - [x] Preparar publicação autorizada pelo Diego após testes e conferência de segurança; acompanhar resultado da publicação.
+
+## 02/12 — Pagamento combinado do acerto
+- [x] Pix + dinheiro ou cheque na tela compartilhada da equipe e representante, preservando saldo e custódia.
+- [x] Testes isolados, validação visual com dados isolados e leitura após recarga; sem cobranças reais de teste. Melhorias de tela ainda não publicadas.

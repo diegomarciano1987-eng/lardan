@@ -17,6 +17,8 @@ import { SmartSelect } from "@/components/premium/SmartSelect";
 import { DateField } from "@/components/premium/DateField";
 import { useServerFn } from "@tanstack/react-start";
 import { brl, dataBR } from "@/components/acertos/ConferidoResumo";
+import { PagamentoCombinado } from "./PagamentoCombinado";
+import { partePixAcerto } from "@/lib/acerto-misto";
 
 type Aba = "pix" | "cartao" | "dinheiro" | "cheque";
 const ABAS: { k: Aba; rot: string; Icon: typeof QrCode }[] = [
@@ -32,6 +34,9 @@ export function PagamentoAcerto({ c, onPago }: { c: Conferido; onPago: () => voi
   const pg = c.pagamento;
   const saldo = Number(pg?.saldo_cents ?? 0);
   const [aba, setAba] = React.useState<Aba>("pix");
+  const [combinado, setCombinado] = React.useState(false);
+  const custodia = (pg?.cheques ?? []).filter((q) => ["em_maos", "depositado"].includes(q.situacao)).reduce((s, q) => s + Number(q.valor_cents), 0);
+  const disponivel = partePixAcerto(saldo, custodia);
   const [parcelas, setParcelas] = React.useState(1);
   const [link, setLink] = React.useState<ResultadoCobrancaAcerto | null>(null);
   const [valor, setValor] = React.useState((saldo / 100).toFixed(2).replace(".", ","));
@@ -63,7 +68,7 @@ export function PagamentoAcerto({ c, onPago }: { c: Conferido; onPago: () => voi
     onError: (e: Error) => toast.error(e.message),
   });
   const copiar = (t: string) => { void navigator.clipboard?.writeText(t).then(() => toast.success("Copiado.")); };
-  const sim = simularParcelas(saldo, parcelas);
+  const sim = simularParcelas(disponivel, parcelas);
 
   if (!pg) return null;
 
@@ -87,6 +92,13 @@ export function PagamentoAcerto({ c, onPago }: { c: Conferido; onPago: () => voi
 
       {saldo <= 0 ? <p className="rounded-lg bg-success/10 px-4 py-3 text-center font-semibold text-success">Acerto quitado.</p> : (
         <>
+          <div className="grid grid-cols-2 gap-2" aria-label="Divisão do pagamento">
+            <Button variant={combinado ? "outline" : "default"} onClick={() => { setCombinado(false); setLink(null); }}>Um meio</Button>
+            <Button variant={combinado ? "default" : "outline"} onClick={() => { setCombinado(true); setLink(null); }}>Dois meios</Button>
+          </div>
+          {custodia > 0 && <p className="text-xs text-muted-foreground">{brl(custodia)} em cheques aguardando compensação · disponível para Asaas {brl(disponivel)}.</p>}
+          {combinado && <PagamentoCombinado installment={pg.installment_id} saldo={saldo} custodia={custodia} onRegistrado={depois} onPix={() => cobrar.mutate("PIX")} gerando={cobrar.isPending} temCobranca={pg.cobrancas.some((x) => !["DELETED", "REFUNDED", "CANCELED", "RECEIVED", "CONFIRMED", "RECEIVED_IN_CASH"].includes(x.situacao))} />}
+          {!combinado && <>
           <div role="tablist" className="grid grid-cols-4 gap-1 rounded-lg bg-muted p-1">
             {ABAS.map(({ k, rot, Icon }) => (
               <Button key={k} role="tab" aria-selected={aba === k} type="button" onClick={() => { setAba(k); setLink(null); }}
@@ -99,8 +111,8 @@ export function PagamentoAcerto({ c, onPago }: { c: Conferido; onPago: () => voi
           {aba === "pix" && (
             <div className="space-y-2">
               <p className="text-muted-foreground">Gera o Pix do saldo pelo Asaas da Lardan. A baixa entra sozinha quando ela pagar.</p>
-              <Button type="button" disabled={cobrar.isPending} onClick={() => cobrar.mutate("PIX")} className="h-auto w-full whitespace-normal rounded-lg bg-asaas px-4 py-3 font-semibold text-asaas-foreground disabled:opacity-50">
-                {cobrar.isPending ? "Gerando…" : `Gerar Pix de ${brl(saldo)}`}
+              <Button type="button" disabled={cobrar.isPending || disponivel < 500} onClick={() => cobrar.mutate("PIX")} className="h-auto w-full whitespace-normal rounded-lg bg-asaas px-4 py-3 font-semibold text-asaas-foreground disabled:opacity-50">
+                {cobrar.isPending ? "Gerando…" : `Gerar Pix de ${brl(disponivel)}`}
               </Button>
             </div>
           )}
@@ -109,13 +121,13 @@ export function PagamentoAcerto({ c, onPago }: { c: Conferido; onPago: () => voi
             <div className="space-y-2">
               <label className="block">
                 <span className="text-xs text-muted-foreground">Parcelas</span>
-                <SmartSelect value={String(parcelas)} onChange={(v) => { setParcelas(Number(v)); setLink(null); }} options={Array.from({ length: PARCELAS_MAX }, (_, i) => i + 1).map((n) => { const s = simularParcelas(saldo, n); return { value: String(n), label: `${n}x de ${brl(s.parcelaCents)}${n <= PARCELAS_SEM_JUROS ? " · sem juros" : ` · total ${brl(s.totalCents)}`}` }; })} />
+                <SmartSelect value={String(parcelas)} onChange={(v) => { setParcelas(Number(v)); setLink(null); }} options={Array.from({ length: PARCELAS_MAX }, (_, i) => i + 1).map((n) => { const s = simularParcelas(disponivel, n); return { value: String(n), label: `${n}x de ${brl(s.parcelaCents)}${n <= PARCELAS_SEM_JUROS ? " · sem juros" : ` · total ${brl(s.totalCents)}`}` }; })} />
               </label>
               <p className={`rounded-lg px-3 py-2 text-xs ${sim.semJuros ? "bg-success/10 text-success" : "bg-warning/15 text-warning dark:text-warning"}`}>
-                {sim.semJuros ? `Até ${PARCELAS_SEM_JUROS}x sem juros: ela paga ${brl(saldo)}.`
-                  : `De 4x a 12x a taxa do cartão é dela: total ${brl(sim.totalCents)} (${brl(sim.totalCents - saldo)} de taxa). A Lardan recebe o saldo inteiro.`}
+                {sim.semJuros ? `Até ${PARCELAS_SEM_JUROS}x sem juros: ela paga ${brl(disponivel)}.`
+                  : `De 4x a 12x a taxa do cartão é dela: total ${brl(sim.totalCents)} (${brl(sim.totalCents - disponivel)} de taxa). A Lardan recebe o saldo inteiro.`}
               </p>
-              <Button type="button" disabled={cobrar.isPending} onClick={() => cobrar.mutate("CREDIT_CARD")} className="h-auto w-full whitespace-normal rounded-lg bg-asaas px-4 py-3 font-semibold text-asaas-foreground disabled:opacity-50">
+              <Button type="button" disabled={cobrar.isPending || disponivel < 500} onClick={() => cobrar.mutate("CREDIT_CARD")} className="h-auto w-full whitespace-normal rounded-lg bg-asaas px-4 py-3 font-semibold text-asaas-foreground disabled:opacity-50">
                 {cobrar.isPending ? "Gerando…" : `Gerar link do cartão em ${parcelas}x`}
               </Button>
             </div>
@@ -162,6 +174,10 @@ export function PagamentoAcerto({ c, onPago }: { c: Conferido; onPago: () => voi
               <p className="col-span-2 text-xs text-muted-foreground">O cheque fica em custódia ligado a este acerto; o saldo só baixa quando compensar.</p>
             </div>
           )}
+          </>}
+          {combinado && link?.url && <div className="flex gap-2 rounded-lg border border-border p-3"><Button variant="outline" onClick={() => copiar(link.url ?? "")}><Copy />Copiar link Pix</Button><a href={link.url} target="_blank" rel="noreferrer" className="flex items-center gap-2 text-asaas"><ExternalLink className="size-4" />Abrir Pix</a></div>}
+          {combinado && link?.qr && <img src={link.qr} alt="QR Code do Pix combinado" className="mx-auto size-48" />}
+          {combinado && link?.copia && <Button variant="outline" className="w-full" onClick={() => copiar(link.copia ?? "")}><Copy />Copiar Pix</Button>}
         </>
       )}
     </div>

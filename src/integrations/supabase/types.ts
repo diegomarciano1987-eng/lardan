@@ -22813,8 +22813,19 @@ export type Database = {
         Returns: Json
       }
       acerto_nome_curto: { Args: { _n: string }; Returns: string }
+      acerto_pagamento_saldos: { Args: { _installment: string }; Returns: Json }
       acerto_parcela: { Args: { _inst: string }; Returns: string }
       acerto_parcela_cobravel: { Args: { _inst: string }; Returns: Json }
+      acerto_parte_registrar: {
+        Args: {
+          _chave: string
+          _forma: string
+          _installment: string
+          _payload?: Json
+          _valor_cents: number
+        }
+        Returns: Json
+      }
       acerto_pode: {
         Args: { _cycle: string; _escrever?: boolean }
         Returns: boolean
@@ -23466,6 +23477,7 @@ export type Database = {
         }
         Returns: Json
       }
+      asaas_saldo_cobravel: { Args: { _inst: string }; Returns: number }
       asaas_saldo_concluir: {
         Args: { _erro?: string; _job: string; _worker: string }
         Returns: Json

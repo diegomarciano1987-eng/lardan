@@ -31,12 +31,18 @@ export const acertoCobrar = createServerFn({ method: "POST" })
     const user = context.userId;
     const { supabaseAdmin: adm } = await import("@/integrations/supabase/client.server");
 
+    const { data: valores, error: erroValores } = await context.supabase.rpc("acerto_pagamento_saldos" as never, { _installment: data.installmentId } as never);
+    if (erroValores) throw new Error(erroValores.message);
+    const disponivel = Number((valores as unknown as { pix_cents: number }).pix_cents);
+    if (disponivel < 500) throw new Error("Não há pelo menos R$ 5,00 disponíveis para o Asaas. Confira os cheques em custódia.");
+
     const { data: viva, error: erroViva } = await adm.from("asaas_charges")
-      .select("id, external_id, billing_type, installment_count, invoice_url")
+      .select("id, external_id, billing_type, installment_count, invoice_url, value_cents, acrescimo_cartao_cents")
       .eq("installment_id", data.installmentId).not("external_status", "in", "(DELETED,REFUNDED,RECEIVED,CONFIRMED,RECEIVED_IN_CASH)")
       .order("imported_at", { ascending: false }).limit(1).maybeSingle();
 
     if (erroViva) throw new Error(erroViva.message);
+    if (viva?.billing_type === "PIX" && Number(viva.value_cents) !== disponivel) throw new Error("O Pix aberto tem outro valor. Peça ao financeiro para conferir e cancelar antes de gerar o Pix da parte restante.");
 
     let externalId: string | null = viva?.external_id ?? null;
     let url: string | null = viva?.invoice_url ?? null;

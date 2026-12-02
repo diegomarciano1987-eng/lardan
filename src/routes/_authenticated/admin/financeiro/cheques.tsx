@@ -2,7 +2,7 @@ import * as React from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Plus, Search } from "lucide-react";
+import { AlertTriangle, Plus, Search, Undo2 } from "lucide-react";
 import { AreaFinanceiraGuard } from "@/components/admin/financeiro/FinanceiroShell";
 import { EmptyState, ErrorState, Panel, Skeleton, StatusBadge, formatBRLFromCents } from "@/components/admin/ui";
 import { SmartSelect } from "@/components/premium/SmartSelect";
@@ -12,7 +12,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { buscarContrapartes, fetchFinAccounts, reaisParaCentavos } from "@/lib/financeiro";
 import {
   STATUS_CHEQUE,
+  desfazerCheque,
   fetchCheques,
+  ligarChequeABaixa,
   mudarCheque,
   registrarCheque,
   type Cheque,
@@ -80,9 +82,23 @@ function Cheques() {
         }
       >
         <p className="mb-4 text-sm text-ledger-muted">
-          Cheque não é saldo de banco: fica em mãos até ser repassado ou depositado. O dinheiro só entra no banco quando
-          compensar e for conciliado no extrato.
+          Cheque não é saldo de banco: fica em mãos até ser repassado ou depositado. Marcar Depositado ou Compensado
+          não lança dinheiro: ele entra no banco só pela conciliação do extrato, na baixa do título. Quando essa baixa
+          acontece, o cheque depositado ligado ao título vira Compensado sozinho.
         </p>
+        {(() => {
+          const a = lista.data?.alertas;
+          const itens = [
+            a?.entrada_duplicada ? `${a.entrada_duplicada} compensação(ões) antiga(s) lançaram entrada sem título no banco` : null,
+            a?.deposito_parado ? `${a.deposito_parado} depositado(s) há mais de 3 dias úteis sem liberação` : null,
+            a?.bom_para_vencido ? `${a.bom_para_vencido} em mãos com "bom para" vencido` : null,
+          ].filter(Boolean);
+          return itens.length ? (
+            <p className="mb-4 flex items-start gap-2 rounded-[12px] border border-amber-300 bg-amber-50 px-3 py-2 text-sm font-medium text-amber-900">
+              <AlertTriangle aria-hidden className="mt-0.5 size-4 shrink-0" /> {itens.join(" · ")}
+            </p>
+          ) : null;
+        })()}
         <div className="grid gap-3 sm:grid-cols-5">
           {(["em_maos", "repassado", "depositado", "compensado", "devolvido"] as StatusCheque[]).map((s) => (
             <div key={s} className="rounded-[12px] border border-line-soft bg-cream-2 p-3">
@@ -187,12 +203,16 @@ function LinhaCheque({ c, podeGerir }: { c: Cheque; podeGerir: boolean }) {
   const [motivo, setMotivo] = React.useState("");
   const [dataComp, setDataComp] = React.useState<Date | undefined>(() => new Date());
   const [parcelaComp, setParcelaComp] = React.useState("");
+  const [desfazer, setDesfazer] = React.useState(false);
+  const [ligar, setLigar] = React.useState(false);
+  const [tituloNum, setTituloNum] = React.useState("");
   const pessoas = usePessoas();
   const contas = useQuery({ queryKey: ["fin-accounts"], queryFn: fetchFinAccounts, enabled: acao === "depositado" || acao === "compensado" });
-  // parcelas a receber em aberto com o mesmo valor do cheque, para baixar junto
+  // 0448: ao depositar, o título em aberto que o cheque paga (a conciliação baixa e compensa sozinha);
+  // ao compensar à mão, só título já quitado pela conciliação (compensar não lança dinheiro)
   const parcelas = useQuery({
-    queryKey: ["cheque-parcelas", c.id, c.valor_cents],
-    enabled: acao === "compensado",
+    queryKey: ["cheque-parcelas", c.id, c.valor_cents, acao],
+    enabled: (acao === "compensado" || acao === "depositado") && !c.installment_id,
     queryFn: async () => {
       const { data, error } = await supabase
         .from("financial_installments")
@@ -200,7 +220,7 @@ function LinhaCheque({ c, podeGerir }: { c: Cheque; podeGerir: boolean }) {
         .eq("valor_cents", c.valor_cents)
         .eq("financial_titles.direction", "receivable")
         .in("financial_titles.status", ["ativo", "aprovado"])
-        .in("settlement_status", ["nao_liquidado", "parcial"])
+        .in("settlement_status", acao === "compensado" ? ["liquidado"] : ["nao_liquidado", "parcial"])
         .order("vencimento")
         .limit(30);
       if (error) throw error;
@@ -218,17 +238,39 @@ function LinhaCheque({ c, podeGerir }: { c: Cheque; podeGerir: boolean }) {
         nome,
         account_id: conta,
         motivo,
-        ...(para === "compensado" ? { data: iso(dataComp as Date), ...(parcelaComp ? { installment_id: parcelaComp } : {}) } : {}),
+        ...(para === "compensado" ? { data: iso(dataComp as Date) } : {}),
+        ...((para === "compensado" || para === "depositado") && parcelaComp ? { installment_id: parcelaComp } : {}),
       });
     },
     onSuccess: (_r, para) => {
-      toast.success(para === "compensado" ? "Cheque compensado e dinheiro lançado na conta." : "Cheque atualizado.");
+      toast.success(para === "compensado" ? "Cheque marcado como compensado (sem lançar dinheiro: ele entrou pela conciliação)." : "Cheque atualizado.");
       void qc.invalidateQueries({ queryKey: ["fin-accounts"] });
       setAcao(null);
       void qc.invalidateQueries({ queryKey: ["fin-cheques"] });
     },
     onError: (e: Error) => toast.error(e.message),
   });
+  const voltar = useMutation({
+    mutationFn: () => desfazerCheque(c.id, motivo),
+    onSuccess: (r) => {
+      toast.success(r.estorno_movimento || r.estorno_baixa
+        ? `Desfeito: voltou para ${STATUS_CHEQUE[r.status]} e a entrada da compensação foi estornada.`
+        : `Desfeito: voltou para ${STATUS_CHEQUE[r.status]}.`);
+      setDesfazer(false); setMotivo("");
+      void qc.invalidateQueries({ queryKey: ["fin-cheques"] }); void qc.invalidateQueries({ queryKey: ["fin-accounts"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  const ligarBaixa = useMutation({
+    mutationFn: () => ligarChequeABaixa(c.id, tituloNum, motivo),
+    onSuccess: (r) => {
+      toast.success(`Entrada duplicada estornada. O cheque fica ligado ao título ${r.titulo}.`);
+      setLigar(false); setMotivo("");
+      void qc.invalidateQueries({ queryKey: ["fin-cheques"] }); void qc.invalidateQueries({ queryKey: ["fin-accounts"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  const duplicada = !!c.alerta && c.status === "compensado";
   const proximas: Partial<Record<StatusCheque, StatusCheque[]>> = {
     em_maos: ["repassado", "depositado", "devolvido", "cancelado"],
     depositado: ["compensado", "devolvido"],
@@ -257,20 +299,62 @@ function LinhaCheque({ c, podeGerir }: { c: Cheque; podeGerir: boolean }) {
             {c.recebido_de ? ` de ${c.recebido_de}` : ""}
             {c.repassado_para ? ` · passado para ${c.repassado_para}` : ""}
             {c.conta_deposito ? ` · depositado em ${c.conta_deposito}` : ""}
+            {c.titulo ? ` · título ${c.titulo}${c.titulo_quitado ? " (quitado)" : " (em aberto)"}` : ""}
           </p>
+          {c.alerta && (
+            <p className={`mt-1 flex items-start gap-1.5 text-xs font-semibold ${duplicada ? "text-red-700" : "text-amber-700"}`}>
+              <AlertTriangle aria-hidden className="mt-0.5 size-3.5 shrink-0" /> {c.alerta}
+            </p>
+          )}
         </div>
         <span className="flex items-center gap-3">
           <StatusBadge tone={TOM[c.status]}>{STATUS_CHEQUE[c.status]}</StatusBadge>
           <span className="font-semibold tabular-nums">{formatBRLFromCents(c.valor_cents)}</span>
         </span>
       </div>
-      {podeGerir && (proximas[c.status]?.length ?? 0) > 0 && (
+      {podeGerir && ((proximas[c.status]?.length ?? 0) > 0 || c.pode_desfazer) && (
         <div className="mt-2 flex flex-wrap gap-2">
-          {proximas[c.status]!.map((p) => (
-            <button key={p} type="button" className={btn2} onClick={() => setAcao(acao === p ? null : p)}>
+          {(proximas[c.status] ?? []).map((p) => (
+            <button key={p} type="button" className={btn2} onClick={() => { setAcao(acao === p ? null : p); setDesfazer(false); setLigar(false); }}>
               {rotulo[p]}
             </button>
           ))}
+          {c.pode_desfazer && (
+            <button type="button" className={btn2} onClick={() => { setDesfazer((v) => !v); setAcao(null); setLigar(false); }}>
+              <Undo2 aria-hidden className="mr-1 size-3.5" /> {c.status === "compensado" ? "Desfazer compensação" : "Desfazer depósito"}
+            </button>
+          )}
+          {duplicada && (
+            <button type="button" className={btn2} onClick={() => { setLigar((v) => !v); setAcao(null); setDesfazer(false); }}>
+              Estornar entrada duplicada
+            </button>
+          )}
+        </div>
+      )}
+      {desfazer && (
+        <div className="mt-3 grid gap-3 rounded-[12px] border border-line-soft bg-cream-2 p-3 sm:grid-cols-3">
+          <p className="text-xs font-medium text-ledger-muted sm:col-span-3">
+            {c.status === "compensado"
+              ? "Volta para Depositado. Se a compensação antiga lançou dinheiro sozinha, ele é estornado (lançamento contrário na mesma data). A baixa do título feita pela conciliação não muda."
+              : "Volta para Em mãos. Nada de dinheiro é mexido."}
+          </p>
+          <input className={`${inputCls} sm:col-span-2`} placeholder="Motivo (obrigatório)" value={motivo} onChange={(e) => setMotivo(e.target.value)} />
+          <button type="button" className="admin-btn-primary" disabled={voltar.isPending || !motivo.trim()} onClick={() => voltar.mutate()}>
+            {voltar.isPending ? "Desfazendo…" : "Confirmar"}
+          </button>
+        </div>
+      )}
+      {ligar && (
+        <div className="mt-3 grid gap-3 rounded-[12px] border border-line-soft bg-cream-2 p-3 sm:grid-cols-3">
+          <p className="text-xs font-medium text-ledger-muted sm:col-span-3">
+            Use quando a liberação do depósito já foi conciliada na baixa do título: estorna só a entrada que a compensação
+            lançou a mais (mesma data e conta). O título continua quitado, a conciliação e a DRE não mudam.
+          </p>
+          <input className={inputCls} placeholder="Nº do título (ex.: 2026-022365)" value={tituloNum} onChange={(e) => setTituloNum(e.target.value)} />
+          <input className={inputCls} placeholder="Motivo (obrigatório)" value={motivo} onChange={(e) => setMotivo(e.target.value)} />
+          <button type="button" className="admin-btn-primary" disabled={ligarBaixa.isPending || !motivo.trim() || !tituloNum.trim()} onClick={() => ligarBaixa.mutate()}>
+            {ligarBaixa.isPending ? "Estornando…" : "Estornar a duplicada"}
+          </button>
         </div>
       )}
       {acao && (
@@ -282,12 +366,31 @@ function LinhaCheque({ c, podeGerir }: { c: Cheque; podeGerir: boolean }) {
             </>
           )}
           {acao === "depositado" && (
-            <SmartSelect
-              options={(contas.data ?? []).filter((a) => a.is_active).map((a) => ({ value: a.id, label: a.nome }))}
-              value={conta}
-              onChange={setConta}
-              placeholder="Conta do depósito"
-            />
+            <>
+              <SmartSelect
+                options={(contas.data ?? []).filter((a) => a.is_active).map((a) => ({ value: a.id, label: a.nome }))}
+                value={conta}
+                onChange={setConta}
+                placeholder="Conta do depósito"
+              />
+              {!c.installment_id && (
+                <SmartSelect
+                  options={(parcelas.data ?? []).map((p) => ({
+                    value: p.id,
+                    label: `${p.financial_titles.descricao} · ${p.numero}/${p.total_parcelas}`,
+                    hint: `vence ${dataBR(p.vencimento)}${p.financial_titles.numero ? ` · nº ${p.financial_titles.numero}` : ""}`,
+                  }))}
+                  value={parcelaComp}
+                  onChange={setParcelaComp}
+                  loading={parcelas.isLoading}
+                  placeholder="Título que este cheque paga"
+                  searchPlaceholder="Buscar pela descrição"
+                />
+              )}
+              <p className="text-xs font-medium text-ledger-muted sm:col-span-3">
+                Depositar não lança dinheiro. Quando a liberação aparecer no extrato, concilie na baixa do título: o cheque vira Compensado sozinho.
+              </p>
+            </>
           )}
           {acao === "compensado" && (
             <>
@@ -298,25 +401,28 @@ function LinhaCheque({ c, podeGerir }: { c: Cheque; podeGerir: boolean }) {
                 onChange={setConta}
                 placeholder={c.conta_deposito ? `Conta: ${c.conta_deposito}` : "Conta onde compensou *"}
               />
-              <SmartSelect
-                options={(parcelas.data ?? []).map((p) => ({
-                  value: p.id,
-                  label: `${p.financial_titles.descricao} · ${p.numero}/${p.total_parcelas}`,
-                  hint: `vence ${dataBR(p.vencimento)}${p.financial_titles.numero ? ` · nº ${p.financial_titles.numero}` : ""}`,
-                }))}
-                value={parcelaComp}
-                onChange={setParcelaComp}
-                loading={parcelas.isLoading}
-                placeholder="Baixar junto a conta a receber (opcional)"
-                searchPlaceholder="Buscar pela descrição"
-              />
+              {!c.installment_id && (
+                <SmartSelect
+                  options={(parcelas.data ?? []).map((p) => ({
+                    value: p.id,
+                    label: `${p.financial_titles.descricao} · ${p.numero}/${p.total_parcelas}`,
+                    hint: `vence ${dataBR(p.vencimento)}${p.financial_titles.numero ? ` · nº ${p.financial_titles.numero}` : ""}`,
+                  }))}
+                  value={parcelaComp}
+                  onChange={setParcelaComp}
+                  loading={parcelas.isLoading}
+                  placeholder="Título já quitado que ele pagou"
+                  searchPlaceholder="Buscar pela descrição"
+                />
+              )}
               <p className="text-xs font-medium text-ledger-muted sm:col-span-3">
-                Escolhendo a conta a receber, ela já fica paga e o dinheiro entra no banco uma vez só. Sem escolher, o dinheiro
-                entra no banco como entrada avulsa — nesse caso não dê baixa de novo no título.
+                Compensar NÃO lança dinheiro no banco. O dinheiro entra pela conciliação do extrato na baixa do título; se o
+                título ainda está em aberto, concilie a liberação na Mesa e o cheque compensa sozinho. Cheque antigo sem
+                título: escreva o motivo.
               </p>
             </>
           )}
-          <input className={inputCls} placeholder={acao === "devolvido" || acao === "cancelado" ? "Motivo (obrigatório)" : "Observação"} value={motivo} onChange={(e) => setMotivo(e.target.value)} />
+          <input className={inputCls} placeholder={acao === "devolvido" || acao === "cancelado" ? "Motivo (obrigatório)" : acao === "compensado" && !c.installment_id && !parcelaComp ? "Motivo (cheque sem título)" : "Observação"} value={motivo} onChange={(e) => setMotivo(e.target.value)} />
           <button type="button" className="admin-btn-primary" disabled={mudar.isPending} onClick={() => mudar.mutate(acao)}>
             Confirmar
           </button>

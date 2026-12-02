@@ -215,7 +215,7 @@ describe("0444 — acerto em grupo pelo representante", () => {
     expect(din.erro).toBeNull();
     expect(din.dados.quem).toBe("representante");
     expect(Number(din.dados.saldo_restante_cents)).toBe(10000);
-    // cheque do resto, ligado à parcela; compensado sem informar a parcela → baixa cai nela
+    // cheque do resto, ligado à parcela
     const chq = await rpc<string>(rep, "acerto_cheque_registrar", { _installment: inst, _payload: { numero: `C${marca}`, banco: "001", emitente_nome: "Fulana", valor_cents: 10000, bom_para: dia(10) } });
     expect(chq.erro).toBeNull();
     expect((await um<{ i: string }>(`select installment_id::text i from public.fin_cheques where id=$1`, [chq.dados])).i).toBe(inst);
@@ -224,10 +224,15 @@ describe("0444 — acerto em grupo pelo representante", () => {
     expect(exigir(c.dados.pagamento).saldo_cents).toBe(10000);
     expect(exigir(c.dados.pagamento).cheques.length).toBe(1);
     expect(exigir(c.dados.pagamento).recebimentos.reduce((s, x) => s + Number(x.valor_cents), 0)).toBe(7000);
-    // financeiro deposita e compensa sem escolher a parcela: a baixa cai no acerto e ele fica quitado
+    // 0448: financeiro deposita; compensar à mão com o acerto em aberto é recusado (não lança dinheiro).
+    // A liberação do depósito é conciliada na baixa do acerto e o cheque vira Compensado sozinho.
     const banco = (await um<{ id: string }>(`insert into public.financial_accounts (nome, kind) values ($1,'conta_corrente') returning id`, [`AC Banco ${marca}`])).id;
     expect((await rpc(master, "fin_cheque_mudar", { _id: chq.dados, _para: "depositado", _payload: { account_id: banco } })).erro).toBeNull();
-    expect((await rpc(master, "fin_cheque_mudar", { _id: chq.dados, _para: "compensado", _payload: {} })).erro).toBeNull();
+    expect((await rpc(master, "fin_cheque_mudar", { _id: chq.dados, _para: "compensado", _payload: {} })).erro).toContain("Concilie");
+    const conc = await rpc(master, "fin_settlement_create", { _payload: { direction: "receivable", financial_account_id: banco, data: dia(0), valor_cents: 10000,
+      referencia: "LIBERAÇÃO DE DEPÓSITO BLOQUEADO", idempotency_key: `ac-chq-${marca}`, alocacoes: [{ installment_id: inst, valor_cents: 10000 }] } });
+    expect(conc.erro).toBeNull();
+    expect((await um<{ s: string }>(`select status s from public.fin_cheques where id=$1`, [chq.dados])).s).toBe("compensado");
     expect(Number((await rpcServico<number>("fin_installment_saldo", { _installment: inst })).dados)).toBe(0);
     expect((await rpc<{ situacao: string }>(gra, "pre_baixa_ler", { _cycle: m1 })).dados.situacao).toBe("aguardando_conferencia");
   });

@@ -25162,6 +25162,24 @@ export type Database = {
         Args: { _ativo: boolean; _id: string }
         Returns: undefined
       }
+      fin_cheque_desfazer: {
+        Args: { _id: string; _motivo: string }
+        Returns: Json
+      }
+      fin_cheque_entrada_avulsa: { Args: { _cheque: string }; Returns: string }
+      fin_cheque_ligar_baixa: {
+        Args: { _cheque: string; _motivo: string; _titulo: string }
+        Returns: Json
+      }
+      fin_cheque_ligar_baixa_nucleo: {
+        Args: {
+          _ator: string
+          _cheque: string
+          _installment: string
+          _motivo: string
+        }
+        Returns: Json
+      }
       fin_cheque_mudar: {
         Args: { _id: string; _para: string; _payload: Json }
         Returns: undefined
@@ -25179,6 +25197,10 @@ export type Database = {
         Returns: undefined
       }
       fin_dfc: { Args: { _ate: string; _de: string }; Returns: Json }
+      fin_dias_uteis_entre: {
+        Args: { _ate: string; _de: string }
+        Returns: number
+      }
       fin_divida_liquidar: {
         Args: { _installment: string; _motivo: string; _title: string }
         Returns: Json

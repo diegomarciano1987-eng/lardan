@@ -18,7 +18,7 @@
 - Reconciliation fees are separate movements, never installment adjustments: receipt=line allocation-fee; payment=allocation+fee. Why: fees do not increase debt.
 - Asaas PAYMENT_RECEIVED settles linked installments via asaas_baixa_automatica: gross, separate fee, key asaas:baixa:<account>:<charge>. Cash/refunds/disputes stay manual. Why: official idempotency.
 - Isolated bench applies supabase/migrations and nonduplicated drizzle/migrations; exclusions: tests/isolado/pular.txt. Why: tools write to drizzle.
-- Cheques use fin_cheque_* custody and enter bank balance only at compensado via official settlement when linked; fin_caixa_fatias is insert-only. Why: no fake accounts or double counting.
+- Cheques use fin_cheque_* custody; no cheque status ever posts money (0449). Cash enters only through statement reconciliation settling the linked installment, which flips a depositado cheque to compensado (trigger on financial_allocations). Manual compensado needs a settled installment or a reason; fin_cheque_desfazer reverses legacy loose entries by counter-entry, never delete. fin_caixa_fatias is insert-only. Why: S/N-6 entered Sicoob twice.
 - Card purchases hit DRE by purchase date/category; cartao_fatura payable is excluded from competencia; invoice payments split by line category. Why: no double counting.
 - Historical fiado: service-only cob_fiado_importar, batch+line idempotency, receivable sistema_origem fiado_historico, FIADO-HIST asset outside DRE, immutable cob_fiado_linhas. Why: traceable debt, no inflated revenue.
 - Consultant charges: consultora_pagamento_titulo on owned orders, valid CPF, Asaas actor consultora_cobranca_config.ator_user_id; sales_orders.pay_* offsets kit settlement. Why: no finance permissions.

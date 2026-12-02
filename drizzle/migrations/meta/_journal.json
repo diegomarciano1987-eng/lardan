@@ -3144,6 +3144,13 @@
       "when": 1796244203207,
       "tag": "0448_asaas_dinheiro_sem_titulo_0448",
       "breakpoints": true
+    },
+    {
+      "idx": 449,
+      "version": "7",
+      "when": 1796244598719,
+      "tag": "0449_cheques_so_conciliacao_lanca",
+      "breakpoints": true
     }
   ]
 }

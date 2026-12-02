@@ -8,20 +8,9 @@
  */
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { DECLARACAO_MAIORIDADE, conferirMaioridade } from "./maioridade";
 
 const texto = (max: number) => z.string().trim().max(max).optional();
-
-/** Idade completa em anos numa data ISO (AAAA-MM-DD), pelo calendário de São Paulo. */
-function idadeEm(iso: string): number | null {
-  const [a, m, d] = iso.split("-").map(Number);
-  if (!a || !m || !d) return null;
-  const nasc = new Date(Date.UTC(a, m - 1, d));
-  if (nasc.getUTCFullYear() !== a || nasc.getUTCMonth() !== m - 1 || nasc.getUTCDate() !== d) return null;
-  const hoje = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date()).split("-").map(Number);
-  let idade = hoje[0]! - a;
-  if (hoje[1]! < m || (hoje[1] === m && hoje[2]! < d)) idade -= 1;
-  return idade < 0 ? null : idade;
-}
 
 const Entrada = z.object({
   payload: z.object({
@@ -58,6 +47,8 @@ const Entrada = z.object({
     aceite_contato: z.boolean().optional(),
     // 0394: data de nascimento (regra de crédito por idade). Opcional no servidor para não derrubar páginas antigas em cache.
     data_nascimento: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    // 0447: declaração de maior de 18 anos; sem ela o envio é recusado com aviso próprio.
+    declaro_maior_18: z.boolean().optional(),
   }),
   tracking: z
     .object({
@@ -118,11 +109,11 @@ export const enviarCandidatura = createServerFn({ method: "POST" })
     // 0326: a rotina do banco só aceita o servidor; o IP gravado é o da requisição real.
     const { supabaseAdmin: cliente } = await import("@/integrations/supabase/client.server");
 
-    const { experiencia_venda, horas_semana, aceite_contato, data_nascimento, ...payloadCadastro } = data.payload;
+    const { experiencia_venda, horas_semana, aceite_contato, data_nascimento, declaro_maior_18, ...payloadCadastro } = data.payload;
     {
-      const idade = idadeEm(data_nascimento);
-      if (idade === null || idade > 110) return { status: "erro" as const, codigo: "nascimento_invalido" };
-      if (idade < 18) return { status: "erro" as const, codigo: "menor_idade" };
+      // 0447: menor de 18 anos ou sem a declaração marcada não gera candidatura.
+      const maioridade = conferirMaioridade(data_nascimento, declaro_maior_18 === true);
+      if (maioridade !== "ok") return { status: "erro" as const, codigo: maioridade };
     }
     const { data: resultado, error } = await (cliente as unknown as { rpc: (f: string, a: object) => PromiseLike<{ data: unknown; error: { message: string } | null }> }).rpc("submit_candidatura", {
       _payload: payloadCadastro,
@@ -150,6 +141,10 @@ export const enviarCandidatura = createServerFn({ method: "POST" })
           await (cliente as unknown as { rpc: (f: string, a: object) => PromiseLike<unknown> }).rpc("candidatura_nascimento_definir", {
             _lead: lead.id, _data: data_nascimento, _usuario: null,
           });
+          // 0447: a declaração fica registrada na candidatura, com a data e o texto exibido.
+          const reg = await (cliente as unknown as { rpc: (f: string, a: object) => PromiseLike<{ error: { message: string } | null }> })
+            .rpc("candidatura_maioridade_registrar", { _lead: lead.id, _texto: DECLARACAO_MAIORIDADE });
+          if (reg.error) console.error("[candidatura] declaração de maioridade não gravada:", reg.error.message);
         }
       } catch (falha) {
         console.error("[candidatura] data de nascimento não gravada:", falha);

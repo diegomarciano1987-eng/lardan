@@ -13263,6 +13263,8 @@ export type Database = {
           lost_by: string | null
           lost_notes: string | null
           lost_reason_id: string | null
+          maior_18_declaracao: string | null
+          maior_18_declarado_em: string | null
           marketing_consent: boolean
           motivation: string | null
           msclkid: string | null
@@ -13353,6 +13355,8 @@ export type Database = {
           lost_by?: string | null
           lost_notes?: string | null
           lost_reason_id?: string | null
+          maior_18_declaracao?: string | null
+          maior_18_declarado_em?: string | null
           marketing_consent?: boolean
           motivation?: string | null
           msclkid?: string | null
@@ -13428,6 +13432,8 @@ export type Database = {
           lost_by?: string | null
           lost_notes?: string | null
           lost_reason_id?: string | null
+          maior_18_declaracao?: string | null
+          maior_18_declarado_em?: string | null
           marketing_consent?: boolean
           motivation?: string | null
           msclkid?: string | null
@@ -23698,6 +23704,10 @@ export type Database = {
       candidatura_idade: {
         Args: { _em?: string; _nasc: string }
         Returns: number
+      }
+      candidatura_maioridade_registrar: {
+        Args: { _lead: string; _texto: string }
+        Returns: undefined
       }
       candidatura_nascimento_definir: {
         Args: { _data: string; _lead: string; _usuario: string }

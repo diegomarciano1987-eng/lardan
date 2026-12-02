@@ -3130,6 +3130,13 @@
       "when": 1796180227963,
       "tag": "0446_acerto_pix_cheque_conferencia",
       "breakpoints": true
+    },
+    {
+      "idx": 447,
+      "version": "7",
+      "when": 1796226297508,
+      "tag": "0447_captacao_maioridade_declarada_0447",
+      "breakpoints": true
     }
   ]
 }

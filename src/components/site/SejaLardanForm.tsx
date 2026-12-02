@@ -1,8 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { Loader2, Search } from "lucide-react";
+import { Check, Loader2, Search } from "lucide-react";
 import { PRIVACY_VERSION } from "@/lib/privacy";
 import { isValidCpf, maskDocInput, onlyDigits } from "@/lib/docs-br";
 import { capturarTracking, registrarIndicacao } from "@/lib/crm/tracking";
@@ -13,6 +13,15 @@ import { guardarCandidaturaRecebida } from "@/lib/candidatura-teste/recebida";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ACEITE_TEXTO, SITE } from "@/lib/candidatura-teste/perguntas";
+import {
+  DECLARACAO_MAIORIDADE,
+  MSG_DATA_INVALIDA,
+  MSG_DECLARACAO_OBRIGATORIA,
+  MSG_DECLARACAO_SEM_DATA,
+  MSG_MENOR,
+  avaliarNascimento,
+  mascaraData,
+} from "@/lib/crm/maioridade";
 import { consultarCepPublico, listarMunicipiosPublico } from "@/lib/br/lookup.functions";
 import {
   formatarCep,
@@ -70,6 +79,17 @@ function Label({ htmlFor, children }: { htmlFor: string; children: React.ReactNo
 export function SejaLardanForm({ indicacao, modo = "site" }: { indicacao?: string | undefined; modo?: "site" | "indicacao" } = {}) {
   const [busy, setBusy] = useState(false);
   const [nascBr, setNascBr] = useState("");
+  // 0447: a data só vale com 18 anos completos e a candidata declara a maioridade.
+  const [declaroMaior, setDeclaroMaior] = useState(false);
+  const [avisoMaior, setAvisoMaior] = useState<string | null>(null);
+  const blocoMaiorRef = useRef<HTMLDivElement>(null);
+  const nascimentoAval = avaliarNascimento(nascBr);
+  const erroNascimento =
+    nascimentoAval.estado === "menor" ? MSG_MENOR : nascimentoAval.estado === "invalida" ? MSG_DATA_INVALIDA : null;
+  function irParaMaioridade(msg: string) {
+    setAvisoMaior(msg);
+    blocoMaiorRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
   const [erro, setErro] = useState<string | null>(null);
   const navigate = useNavigate();
   const [semNumero, setSemNumero] = useState(false);
@@ -187,15 +207,17 @@ export function SejaLardanForm({ indicacao, modo = "site" }: { indicacao?: strin
       setErro(faltaCampo);
       return;
     }
-    const nascimento = texto("data_nascimento");
-    if (!nascimento) {
+    if (nascimentoAval.estado !== "ok" || !nascimentoAval.iso) {
       setBusy(false);
-      setErro("Informe a data de nascimento completa (dia, mês e ano).");
+      const msg = erroNascimento ?? "Informe a data de nascimento completa (dia, mês e ano).";
+      setErro(msg);
+      irParaMaioridade(msg);
       return;
     }
-    if (idadeCompleta(nascimento) < 18) {
+    if (!declaroMaior) {
       setBusy(false);
-      setErro("Para ser consultora Lardan é preciso ter 18 anos ou mais.");
+      setErro(MSG_DECLARACAO_OBRIGATORIA);
+      irParaMaioridade(MSG_DECLARACAO_OBRIGATORIA);
       return;
     }
     if (!isValidCpf(cpf)) {
@@ -231,7 +253,8 @@ export function SejaLardanForm({ indicacao, modo = "site" }: { indicacao?: strin
             horas_semana: disponibilidade,
             aceite_contato: aceiteContato,
             dream: texto("dream"),
-            data_nascimento: texto("data_nascimento"),
+            data_nascimento: nascimentoAval.iso,
+            declaro_maior_18: true,
             dream_value_cents: centavosDoValor(sonhoValor),
             source: modo === "indicacao" ? "indicacao/link" : "site/seja-lardan",
             privacy_version: PRIVACY_VERSION,
@@ -246,7 +269,9 @@ export function SejaLardanForm({ indicacao, modo = "site" }: { indicacao?: strin
           resposta.codigo === "limite_envios"
             ? "Recebemos vários envios seguidos deste acesso. Aguarde alguns minutos e tente novamente."
             : resposta.codigo === "menor_idade"
-              ? "Para ser consultora Lardan é preciso ter 18 anos ou mais."
+              ? MSG_MENOR
+              : resposta.codigo === "declaracao_maioridade_obrigatoria"
+                ? MSG_DECLARACAO_OBRIGATORIA
               : resposta.codigo === "nascimento_invalido"
                 ? "Confira a data de nascimento."
             : resposta.codigo === "email_invalido"
@@ -330,10 +355,62 @@ export function SejaLardanForm({ indicacao, modo = "site" }: { indicacao?: strin
             autoComplete="bday"
             placeholder="DD/MM/AAAA"
             value={nascBr}
-            onChange={(e) => setNascBr(mascaraData(e.target.value))}
-            className={field}
+            aria-invalid={erroNascimento ? true : undefined}
+            aria-describedby="data_nascimento_ajuda"
+            onChange={(e) => {
+              const v = mascaraData(e.target.value);
+              setNascBr(v);
+              setAvisoMaior(null);
+              if (avaliarNascimento(v).estado !== "ok") setDeclaroMaior(false);
+            }}
+            className={`${field} ${erroNascimento ? "border-destructive focus-visible:outline-destructive" : ""}`}
           />
-          <input type="hidden" name="data_nascimento" value={brParaIso(nascBr) ?? ""} />
+          <input type="hidden" name="data_nascimento" value={nascimentoAval.iso ?? ""} />
+          {erroNascimento ? (
+            <p id="data_nascimento_ajuda" role="alert" className="mt-2 text-sm font-medium text-destructive">
+              {erroNascimento}
+            </p>
+          ) : (
+            <p id="data_nascimento_ajuda" className="mt-2 text-xs text-muted-foreground">
+              Só aceitamos candidaturas de quem tem 18 anos ou mais.
+            </p>
+          )}
+          <div ref={blocoMaiorRef} className="mt-3">
+            <button
+              type="button"
+              role="checkbox"
+              aria-checked={declaroMaior}
+              onClick={() => {
+                if (nascimentoAval.estado !== "ok") {
+                  setDeclaroMaior(false);
+                  setAvisoMaior(erroNascimento ?? MSG_DECLARACAO_SEM_DATA);
+                  return;
+                }
+                setAvisoMaior(null);
+                setDeclaroMaior((v) => !v);
+              }}
+              className={`flex min-h-12 w-full items-center gap-3 rounded-xl border px-4 py-3 text-left text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
+                declaroMaior
+                  ? "border-primary bg-primary/10 font-semibold text-foreground"
+                  : "border-border bg-card text-foreground hover:border-primary/50"
+              }`}
+            >
+              <span
+                aria-hidden
+                className={`grid size-6 shrink-0 place-items-center rounded-full border ${
+                  declaroMaior ? "border-primary bg-primary text-primary-foreground" : "border-input bg-card"
+                }`}
+              >
+                {declaroMaior ? <Check className="size-4" /> : null}
+              </span>
+              {DECLARACAO_MAIORIDADE}
+            </button>
+            {avisoMaior && !declaroMaior ? (
+              <p role="alert" className="mt-2 text-sm font-medium text-destructive">
+                {avisoMaior}
+              </p>
+            ) : null}
+          </div>
         </div>
         <div>
           <Label htmlFor="whatsapp">WhatsApp com DDD</Label>
@@ -572,36 +649,4 @@ function EscolhaSite({ titulo, opcoes, valor, onChange }: { titulo: string; opco
       </div>
     </div>
   );
-}
-
-/** 0394: data de hoje (AAAA-MM-DD) para limitar o campo de nascimento. */
-function hojeIso() {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
-}
-/** 0394: idade completa a partir de AAAA-MM-DD. */
-function idadeCompleta(iso: string) {
-  const [a, m, d] = iso.split("-").map(Number);
-  const [ha, hm, hd] = hojeIso().split("-").map(Number);
-  let idade = ha! - a!;
-  if (hm! < m! || (hm === m && hd! < d!)) idade -= 1;
-  return idade;
-}
-
-/** 0394: máscara DD/MM/AAAA. */
-function mascaraData(v: string) {
-  const d = v.replace(/\D/g, "").slice(0, 8);
-  if (d.length <= 2) return d;
-  if (d.length <= 4) return `${d.slice(0, 2)}/${d.slice(2)}`;
-  return `${d.slice(0, 2)}/${d.slice(2, 4)}/${d.slice(4)}`;
-}
-/** 0394: DD/MM/AAAA → AAAA-MM-DD, só se for uma data real entre 1900 e hoje. */
-function brParaIso(br: string) {
-  const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(br);
-  if (!m) return null;
-  const [, d, mm, a] = m;
-  const dt = new Date(Date.UTC(Number(a), Number(mm) - 1, Number(d)));
-  if (dt.getUTCDate() !== Number(d) || dt.getUTCMonth() !== Number(mm) - 1) return null;
-  const iso = `${a}-${mm}-${d}`;
-  if (iso <= "1900-01-01" || iso > hojeIso()) return null;
-  return iso;
 }

@@ -188,3 +188,10 @@
 ## 02/12 — Pagamento combinado do acerto
 - [x] Pix + dinheiro ou cheque na tela compartilhada da equipe e representante, preservando saldo e custódia.
 - [x] Testes isolados, validação visual com dados isolados e leitura após recarga; sem cobranças reais de teste. Melhorias de tela ainda não publicadas.
+
+## 03/12 — Pacote 0450: Central de Relatórios
+- [x] Integrar Central completa preservando motores, permissões, dados e alterações recentes.
+- [x] Conferir cheque Dagla sem lançamento de caixa ou alteração de baixa.
+- [x] Logo e identificação na impressão de todos os relatórios; página no rodapé.
+- [x] Testes isolados e conferência autenticada das sete abas com provas.
+- [ ] Publicar — aguarda autorização específica do Diego para 0450.

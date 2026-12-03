@@ -135,6 +135,7 @@ import { Route as AuthenticatedAdminFinanceiroPagarRouteImport } from './routes/
 import { Route as AuthenticatedAdminFinanceiroPagarReceberRouteImport } from './routes/_authenticated/admin/financeiro/pagar-receber'
 import { Route as AuthenticatedAdminFinanceiroPlanoContasRouteImport } from './routes/_authenticated/admin/financeiro/plano-contas'
 import { Route as AuthenticatedAdminFinanceiroReceberRouteImport } from './routes/_authenticated/admin/financeiro/receber'
+import { Route as AuthenticatedAdminFinanceiroRelatoriosRouteImport } from './routes/_authenticated/admin/financeiro/relatorios'
 import { Route as AuthenticatedAdminMaletasIdRouteImport } from './routes/_authenticated/admin/maletas_.$id'
 import { Route as AuthenticatedAdminMaletasEntradaRouteImport } from './routes/_authenticated/admin/maletas_.entrada'
 import { Route as AuthenticatedAdminMaletasMovimentosRouteImport } from './routes/_authenticated/admin/maletas_.movimentos'
@@ -871,6 +872,12 @@ const AuthenticatedAdminFinanceiroReceberRoute =
     path: '/receber',
     getParentRoute: () => AuthenticatedAdminFinanceiroRouteRoute,
   } as any)
+const AuthenticatedAdminFinanceiroRelatoriosRoute =
+  AuthenticatedAdminFinanceiroRelatoriosRouteImport.update({
+    id: '/relatorios',
+    path: '/relatorios',
+    getParentRoute: () => AuthenticatedAdminFinanceiroRouteRoute,
+  } as any)
 const AuthenticatedAdminMaletasIdRoute =
   AuthenticatedAdminMaletasIdRouteImport.update({
     id: '/maletas_/$id',
@@ -1178,6 +1185,7 @@ export interface FileRoutesByFullPath {
   '/admin/financeiro/pagar-receber': typeof AuthenticatedAdminFinanceiroPagarReceberRoute
   '/admin/financeiro/plano-contas': typeof AuthenticatedAdminFinanceiroPlanoContasRoute
   '/admin/financeiro/receber': typeof AuthenticatedAdminFinanceiroReceberRoute
+  '/admin/financeiro/relatorios': typeof AuthenticatedAdminFinanceiroRelatoriosRoute
   '/admin/maletas/$id': typeof AuthenticatedAdminMaletasIdRoute
   '/admin/maletas/entrada': typeof AuthenticatedAdminMaletasEntradaRoute
   '/admin/maletas/movimentos': typeof AuthenticatedAdminMaletasMovimentosRoute
@@ -1335,6 +1343,7 @@ export interface FileRoutesByTo {
   '/admin/financeiro/pagar-receber': typeof AuthenticatedAdminFinanceiroPagarReceberRoute
   '/admin/financeiro/plano-contas': typeof AuthenticatedAdminFinanceiroPlanoContasRoute
   '/admin/financeiro/receber': typeof AuthenticatedAdminFinanceiroReceberRoute
+  '/admin/financeiro/relatorios': typeof AuthenticatedAdminFinanceiroRelatoriosRoute
   '/admin/maletas/$id': typeof AuthenticatedAdminMaletasIdRoute
   '/admin/maletas/entrada': typeof AuthenticatedAdminMaletasEntradaRoute
   '/admin/maletas/movimentos': typeof AuthenticatedAdminMaletasMovimentosRoute
@@ -1496,6 +1505,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/financeiro/pagar-receber': typeof AuthenticatedAdminFinanceiroPagarReceberRoute
   '/_authenticated/admin/financeiro/plano-contas': typeof AuthenticatedAdminFinanceiroPlanoContasRoute
   '/_authenticated/admin/financeiro/receber': typeof AuthenticatedAdminFinanceiroReceberRoute
+  '/_authenticated/admin/financeiro/relatorios': typeof AuthenticatedAdminFinanceiroRelatoriosRoute
   '/_authenticated/admin/maletas_/$id': typeof AuthenticatedAdminMaletasIdRoute
   '/_authenticated/admin/maletas_/entrada': typeof AuthenticatedAdminMaletasEntradaRoute
   '/_authenticated/admin/maletas_/movimentos': typeof AuthenticatedAdminMaletasMovimentosRoute
@@ -1657,6 +1667,7 @@ export interface FileRouteTypes {
     | '/admin/financeiro/pagar-receber'
     | '/admin/financeiro/plano-contas'
     | '/admin/financeiro/receber'
+    | '/admin/financeiro/relatorios'
     | '/admin/maletas/$id'
     | '/admin/maletas/entrada'
     | '/admin/maletas/movimentos'
@@ -1814,6 +1825,7 @@ export interface FileRouteTypes {
     | '/admin/financeiro/pagar-receber'
     | '/admin/financeiro/plano-contas'
     | '/admin/financeiro/receber'
+    | '/admin/financeiro/relatorios'
     | '/admin/maletas/$id'
     | '/admin/maletas/entrada'
     | '/admin/maletas/movimentos'
@@ -1974,6 +1986,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/financeiro/pagar-receber'
     | '/_authenticated/admin/financeiro/plano-contas'
     | '/_authenticated/admin/financeiro/receber'
+    | '/_authenticated/admin/financeiro/relatorios'
     | '/_authenticated/admin/maletas_/$id'
     | '/_authenticated/admin/maletas_/entrada'
     | '/_authenticated/admin/maletas_/movimentos'
@@ -2982,6 +2995,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminFinanceiroReceberRouteImport
       parentRoute: typeof AuthenticatedAdminFinanceiroRouteRoute
     }
+    '/_authenticated/admin/financeiro/relatorios': {
+      id: '/_authenticated/admin/financeiro/relatorios'
+      path: '/relatorios'
+      fullPath: '/admin/financeiro/relatorios'
+      preLoaderRoute: typeof AuthenticatedAdminFinanceiroRelatoriosRouteImport
+      parentRoute: typeof AuthenticatedAdminFinanceiroRouteRoute
+    }
     '/_authenticated/admin/maletas_/$id': {
       id: '/_authenticated/admin/maletas_/$id'
       path: '/maletas/$id'
@@ -3229,6 +3249,7 @@ interface AuthenticatedAdminFinanceiroRouteRouteChildren {
   AuthenticatedAdminFinanceiroPagarReceberRoute: typeof AuthenticatedAdminFinanceiroPagarReceberRoute
   AuthenticatedAdminFinanceiroPlanoContasRoute: typeof AuthenticatedAdminFinanceiroPlanoContasRoute
   AuthenticatedAdminFinanceiroReceberRoute: typeof AuthenticatedAdminFinanceiroReceberRoute
+  AuthenticatedAdminFinanceiroRelatoriosRoute: typeof AuthenticatedAdminFinanceiroRelatoriosRoute
   AuthenticatedAdminFinanceiroIndexRoute: typeof AuthenticatedAdminFinanceiroIndexRoute
   AuthenticatedAdminFinanceiroContasIdRoute: typeof AuthenticatedAdminFinanceiroContasIdRoute
 }
@@ -3271,6 +3292,8 @@ const AuthenticatedAdminFinanceiroRouteRouteChildren: AuthenticatedAdminFinancei
       AuthenticatedAdminFinanceiroPlanoContasRoute,
     AuthenticatedAdminFinanceiroReceberRoute:
       AuthenticatedAdminFinanceiroReceberRoute,
+    AuthenticatedAdminFinanceiroRelatoriosRoute:
+      AuthenticatedAdminFinanceiroRelatoriosRoute,
     AuthenticatedAdminFinanceiroIndexRoute:
       AuthenticatedAdminFinanceiroIndexRoute,
     AuthenticatedAdminFinanceiroContasIdRoute:

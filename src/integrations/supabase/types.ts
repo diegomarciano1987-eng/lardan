@@ -25185,6 +25185,10 @@ export type Database = {
         Returns: undefined
       }
       fin_cheque_registrar: { Args: { _payload: Json }; Returns: string }
+      fin_cheques_conciliados_sem_marcar: {
+        Args: { _aplicar?: boolean }
+        Returns: Json
+      }
       fin_cheques_lista: {
         Args: { _q?: string; _status?: string }
         Returns: Json
@@ -27798,6 +27802,97 @@ export type Database = {
       registry_incompletos: {
         Args: { _falta?: string; _limite?: number; _offset?: number }
         Returns: Json
+      }
+      rel_cobranca: { Args: { _ate: string; _de: string }; Returns: Json }
+      rel_contas: {
+        Args: {
+          _ate: string
+          _busca?: string
+          _de: string
+          _direcao: string
+          _situacao?: string
+        }
+        Returns: Json
+      }
+      rel_dre_mensal: { Args: { _ate: string; _de: string }; Returns: Json }
+      rel_exigir: { Args: Record<PropertyKey, never>; Returns: undefined }
+      rel_opcoes: { Args: Record<PropertyKey, never>; Returns: Json }
+      rel_origem_rotulo: {
+        Args: { _origem: string; _sistema: string }
+        Returns: string
+      }
+      rel_painel: {
+        Args: {
+          _ate: string
+          _cate?: string
+          _cde?: string
+          _de: string
+          _praca?: string
+          _rep?: string
+        }
+        Returns: Json
+      }
+      rel_produtos: {
+        Args: {
+          _ate: string
+          _categoria?: string
+          _de: string
+          _limite?: number
+          _ordem?: string
+          _praca?: string
+          _rep?: string
+        }
+        Returns: Json
+      }
+      rel_ranking_vendedoras: {
+        Args: {
+          _ate: string
+          _cate?: string
+          _cde?: string
+          _criterio?: string
+          _de: string
+          _limite?: number
+          _min_maletas?: number
+          _praca?: string
+          _rep?: string
+        }
+        Returns: Json
+      }
+      rel_vendas_base: {
+        Args: { _ate: string; _de: string; _praca?: string; _rep?: string }
+        Returns: {
+          chave: string
+          codcli: number
+          codigo: string
+          comissao_cents: number
+          data: string
+          enviado_cents: number
+          fonte: string
+          kit: number
+          nome: string
+          party_id: string
+          pecas_enviadas: number
+          pecas_vendidas: number
+          praca_id: string
+          pre_baixa_id: string
+          remessa: number
+          rep_party_id: string
+          vendido_cents: number
+        }[]
+      }
+      rel_vendas_itens: {
+        Args: { _ate: string; _de: string; _praca?: string; _rep?: string }
+        Returns: {
+          categoria: string
+          chave: string
+          fonte: string
+          nome: string
+          party_id: string
+          product_id: string
+          qtd: number
+          referencia: string
+          valor_cents: number
+        }[]
       }
       release_stock_reservation: {
         Args: {

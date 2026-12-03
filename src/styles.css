@@ -2087,3 +2087,95 @@ body.consultora-glass-active:not(.consultora-glass-light-active) {
     --border: var(--foreground);
   }
 }
+
+/* 0450 — Central de Relatórios: paleta categórica validada (ordem fixa; ver skill dataviz) */
+.rel-root {
+  --rel-1: #257de0; --rel-2: #f47230; --rel-3: #00b894; --rel-4: #f2a600; --rel-5: #6a4ce2; --rel-6: #ec4647;
+  --rel-1-soft: #b6d5f8; --rel-grid: rgb(87 81 74 / 0.14); --rel-up: #267a58; --rel-down: #b23f3f;
+}
+.dark .rel-root, body.operational-glass-active:not(.operational-glass-light-active) .rel-root {
+  --rel-1: #338ced; --rel-2: #e76624; --rel-3: #00a888; --rel-4: #d28e05; --rel-5: #9887ef; --rel-6: #eb6263;
+  --rel-1-soft: #1b64be; --rel-grid: rgb(255 255 255 / 0.10); --rel-up: #3fb57f; --rel-down: #eb6263;
+}
+.rel-root .rel-hachura { fill: url(#rel-hachura); }
+.rel-cabecalho-impressao { display: none; }
+@page relatorio-lardan {
+  size: A4 landscape;
+  margin: 15mm 12mm 18mm;
+  @bottom-right {
+    content: "Página " counter(page);
+    font-family: Arial, sans-serif;
+    font-size: 9pt;
+  }
+}
+@media print {
+  /* Only the Central's printed pages receive this header/footer and isolation. */
+  body:has(.rel-central) {
+    --rel-print-paper: #fff;
+    --rel-print-ink: #202020;
+    --rel-print-muted: #555;
+    --rel-print-line: #ccc;
+    background: var(--rel-print-paper) !important;
+  }
+  body:has(.rel-central) *:not(:has(.rel-central)):not(.rel-central):not(.rel-central *) {
+    display: none !important;
+  }
+  body:has(.rel-central) *:has(.rel-central) {
+    display: block !important;
+    position: static !important;
+    width: auto !important;
+    max-width: none !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    background: var(--rel-print-paper) !important;
+    box-shadow: none !important;
+    transform: none !important;
+  }
+  .rel-central {
+    page: relatorio-lardan;
+    color: var(--rel-print-ink);
+    --color-ledger-text: var(--rel-print-ink);
+    --color-ledger-muted: var(--rel-print-muted);
+    --color-surface: var(--rel-print-paper);
+    --color-line-soft: var(--rel-print-line);
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .rel-central .rel-sem-impressao { display: none !important; }
+  .rel-central .rel-cabecalho-impressao {
+    display: flex;
+    align-items: center;
+    gap: 8mm;
+    margin: 0 0 7mm;
+    padding: 0 0 5mm;
+    border-bottom: 1pt solid var(--rel-print-line);
+    break-inside: avoid;
+  }
+  .rel-cabecalho-impressao img { width: 40mm; height: 16mm; object-fit: contain; }
+  .rel-cabecalho-impressao h1 { margin: 0 0 2mm; font-size: 16pt; line-height: 1.25; }
+  .rel-cabecalho-impressao p { margin: 1mm 0 0; font-size: 9pt; color: var(--rel-print-muted); }
+  .rel-central .rel-root { break-inside: auto; box-shadow: none; }
+  .rel-central .rel-root > header { break-after: avoid; }
+  .rel-central .overflow-x-auto { overflow: visible !important; }
+  .rel-central table { width: 100%; }
+  .rel-central thead { display: table-header-group; }
+  .rel-central tr { break-inside: avoid; }
+}
+
+@media print {
+ .rel-central .overflow-auto, .rel-central .overflow-y-auto { overflow: visible !important; max-height: none !important; }
+ .rel-central table { font-size: 8pt; table-layout: auto; }
+ .rel-central th, .rel-central td { white-space: normal !important; overflow-wrap: normal; word-break: normal; }
+ .rel-central td.tabular-nums { white-space: nowrap !important; }
+ .rel-central * { box-shadow: none !important; }
+ .rel-central .rel-root:has(.recharts-wrapper) { break-inside: avoid; }
+ .rel-central .rel-root > div:has(> .recharts-responsive-container) { height: 70mm !important; }
+ .rel-central .recharts-responsive-container { min-width: 0 !important; }
+ .rel-central .recharts-responsive-container > div { max-width: 100% !important; }
+ .rel-central td:has(> .h-1\.5) { display: none; }
+ .rel-central th:empty { display: none; }
+ .rel-central .truncate { white-space: normal; overflow: visible; max-width: none; }
+}

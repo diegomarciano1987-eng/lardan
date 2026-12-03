@@ -11,6 +11,9 @@ import { Switch } from "@/components/ui/switch";
 import { can, useCapabilities } from "@/lib/capabilities";
 import { centavosParaTexto, parseCentavos, slugify, mensagemDeErro } from "@/lib/catalog";
 import { publicarProdutos, despublicarProdutos } from "@/lib/showcase";
+import { ProdutoCompras } from "@/components/admin/ProdutoCompras";
+import { ProdutoRefFornecedor } from "@/components/admin/ProdutoRefFornecedor";
+import { definirRefFornecedor, lerCompras, normalizarRefFornecedor } from "@/lib/produto-compras";
 import {
   checklistPublicacao,
   completude,
@@ -37,6 +40,10 @@ interface Props {
   temImagem?: boolean;
   /** fotos exibidas no topo, ao lado do título */
   fotos?: React.ReactNode;
+  /** 0455: ficha nova já preenchida (cadastro novo ligado à mesma referência do fornecedor) */
+  inicial?: Record<string, string>;
+  /** 0455: abre a entrada de compra ao chegar */
+  abrirCompra?: boolean;
 }
 
 type Form = Record<string, string | boolean>;
@@ -45,6 +52,7 @@ const VAZIO: Form = {
   name: "",
   slug: "",
   legacy_code: "",
+  supplier_reference: "",
   barcode: "",
   reference_code: "",
   ncm: "71171900",
@@ -72,7 +80,7 @@ const VAZIO: Form = {
   is_featured: false,
 };
 
-export function ProdutoFicha({ id, children, contagemVariantes = 0, temImagem = false, fotos }: Props) {
+export function ProdutoFicha({ id, children, contagemVariantes = 0, temImagem = false, fotos, inicial, abrirCompra }: Props) {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const caps = useCapabilities();
@@ -94,7 +102,7 @@ export function ProdutoFicha({ id, children, contagemVariantes = 0, temImagem = 
       const { data, error } = await supabase
         .from("products")
         .select(
-          "id, name, slug, internal_code, legacy_code, barcode, reference_code, ncm, status, category_id, subcategory_id, collection_id, short_description, description, raw_material, raw_weight_grams, raw_supplier_id, banho_tipo, banho_camada, custo_pelo_banho, measurements, care_instructions, warranty_text, seo_title, seo_description, price_cents, price_is_public, is_featured, is_legacy, requires_catalog_review, updated_at",
+          "id, name, slug, internal_code, legacy_code, supplier_reference, barcode, reference_code, ncm, status, category_id, subcategory_id, collection_id, short_description, description, raw_material, raw_weight_grams, raw_supplier_id, banho_tipo, banho_camada, custo_pelo_banho, measurements, care_instructions, warranty_text, seo_title, seo_description, price_cents, price_is_public, is_featured, is_legacy, requires_catalog_review, updated_at",
         )
         .eq("id", id!)
         .single();
@@ -174,6 +182,14 @@ export function ProdutoFicha({ id, children, contagemVariantes = 0, temImagem = 
     queryFn: () => lerCustos(id!),
   });
 
+  /** 0455: com entrada de compra lançada, o custo é a média das entradas. */
+  const compras = useQuery({
+    queryKey: ["produto-compras", id],
+    enabled: !!id && podeVerCustos,
+    queryFn: () => lerCompras(id!),
+  });
+  const temCompras = (compras.data?.resumo.entradas ?? 0) > 0;
+
   const p = produto.data;
 
   // Carrega a ficha salva no formulário (uma vez por produto).
@@ -183,6 +199,7 @@ export function ProdutoFicha({ id, children, contagemVariantes = 0, temImagem = 
       name: p.name ?? "",
       slug: p.slug ?? "",
       legacy_code: p.legacy_code ?? "",
+      supplier_reference: p.supplier_reference ?? "",
       barcode: p.barcode ?? "",
       reference_code: p.reference_code ?? "",
       ncm: p.ncm ?? "",
@@ -238,6 +255,13 @@ export function ProdutoFicha({ id, children, contagemVariantes = 0, temImagem = 
     }));
   }, [id, padroes.data]);
 
+  // 0455: ficha nova aberta a partir de outro cadastro da mesma referência do fornecedor.
+  useEffect(() => {
+    if (id || !inicial) return;
+    setForm((f) => ({ ...f, ...inicial }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, JSON.stringify(inicial ?? null)]);
+
   // Aviso ao sair com alterações não salvas.
   useEffect(() => {
     if (!sujo) return;
@@ -277,6 +301,7 @@ export function ProdutoFicha({ id, children, contagemVariantes = 0, temImagem = 
   );
   const formulaVale =
     podeVerCustos &&
+    !temCompras &&
     (!id ||
       custos.data?.produto.custo_pelo_banho === true ||
       (custos.isSuccess && custos.data?.produto.cost_price_cents == null));
@@ -344,7 +369,10 @@ export function ProdutoFicha({ id, children, contagemVariantes = 0, temImagem = 
     ...(custosProntos
       ? {
           // calculado pelo banho: o banco faz a conta (products_custo_pelo_banho)
-          cost_price_cents: custoPelaFormula ? "" : (parseCentavos(String(form["custo"] ?? "")) ?? ""),
+          // 0455: com entrada de compra, o custo não é enviado (vale a média das entradas)
+          ...(temCompras
+            ? {}
+            : { cost_price_cents: custoPelaFormula ? "" : (parseCentavos(String(form["custo"] ?? "")) ?? "") }),
           markup_percent: String(form["markup"] ?? "")
             .trim()
             .replace(",", "."),
@@ -363,6 +391,9 @@ export function ProdutoFicha({ id, children, contagemVariantes = 0, temImagem = 
       valorGramaCents: parseCentavos(String(form["banho_valor"] || "")) ?? null,
       alterarValor: podeVerCustos,
     });
+    // 0455: referência do fornecedor (só chama quando mudou)
+    const refForn = normalizarRefFornecedor(String(form["supplier_reference"] ?? ""));
+    if (refForn !== normalizarRefFornecedor(p?.supplier_reference ?? "")) await definirRefFornecedor(r.id, refForn);
     return r;
   };
 
@@ -386,6 +417,7 @@ export function ProdutoFicha({ id, children, contagemVariantes = 0, temImagem = 
       } else {
         void qc.invalidateQueries({ queryKey: ["produto", id] });
         void qc.invalidateQueries({ queryKey: ["produto-custos-vigentes", id] });
+        void qc.invalidateQueries({ queryKey: ["produto-ref-fornecedor"] });
       }
     },
     onError: (e) => toast.error(mensagemDeErro(e)),
@@ -629,6 +661,20 @@ export function ProdutoFicha({ id, children, contagemVariantes = 0, temImagem = 
               disabled={somente}
             />
             <Campo
+              label="Referência do fornecedor"
+              valor={form["supplier_reference"]}
+              onChange={(v) => set("supplier_reference", v.toUpperCase())}
+              disabled={somente}
+              ajuda="Código da peça no fornecedor. Recompras e etiquetas novas da mesma peça ficam ligadas por ela."
+            />
+            <ProdutoRefFornecedor
+              produtoId={id}
+              digitada={String(form["supplier_reference"] ?? "")}
+              salva={p?.supplier_reference ?? null}
+              podeEditar={podeEditar}
+              podeVerCustos={podeVerCustos}
+            />
+            <Campo
               label="Código de referência (etiqueta)"
               valor={form["reference_code"]}
               onChange={(v) => {
@@ -786,9 +832,11 @@ export function ProdutoFicha({ id, children, contagemVariantes = 0, temImagem = 
                   label="Preço de custo (R$) *"
                   valor={custoPelaFormula ? centavosParaTexto(custoCalculado) : form["custo"]}
                   onChange={(v) => set("custo", v)}
-                  disabled={somente || custoPelaFormula}
+                  disabled={somente || custoPelaFormula || temCompras}
                   ajuda={
-                    custoPelaFormula
+                    temCompras
+                      ? `Média ponderada das entradas de compra. Último custo pago: R$ ${centavosParaTexto(compras.data?.resumo.ultimo_custo_cents ?? null)}.`
+                      : custoPelaFormula
                       ? "Calculado pelo material bruto: peso × valor do banho + peça no bruto."
                       : "Obrigatório: é a base do cálculo de margem."
                   }
@@ -941,6 +989,15 @@ export function ProdutoFicha({ id, children, contagemVariantes = 0, temImagem = 
           </div>
         </Panel>
       </div>
+
+      {id && podeVerCustos ? (
+        <ProdutoCompras
+          produtoId={id}
+          identificacao={`${String(form["reference_code"] || "").trim() || p?.reference_code || "Sem referência"} · ${String(form["name"] || "")}`}
+          podeEditar={podeEditar}
+          {...(abrirCompra ? { abrirEntrada: true } : {})}
+        />
+      ) : null}
 
       {children}
     </div>

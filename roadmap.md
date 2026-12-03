@@ -209,9 +209,11 @@
 - [ ] Publicar — aguarda autorização específica do Diego para 0450.
 
 ## 03/12 — Recompra do mesmo fornecedor (cadastro de produtos)
-- [ ] Referência do fornecedor ao lado do código legado, pesquisável, com aviso "já existe, quer dar entrada nela?"
-- [ ] Entrada de compra com histórico (só compra e custo; estoque continua pelo leitor de entrada — Diego, 03/12)
-- [ ] Custo médio ponderado automático e último custo pago
-- [ ] Alerta de margem mínima
-- [ ] Vínculo entre cadastros da mesma referência do fornecedor e arquivar o antigo sem estoque
-- [ ] Testes isolados e provas com telas
+- [x] Referência do fornecedor ao lado do código legado, pesquisável, com aviso "já existe, quer dar entrada nela?"
+- [x] Entrada de compra com histórico (só compra e custo; estoque continua pelo leitor de entrada — Diego, 03/12)
+- [x] Custo médio ponderado automático e último custo pago
+- [x] Alerta de margem mínima
+- [x] Vínculo entre cadastros da mesma referência do fornecedor e arquivar o antigo sem estoque
+- [x] Testes isolados e provas com telas
+- [ ] Publicar as telas — aguarda autorização do Diego
+- [ ] Daniel: definir a margem mínima e cadastrar o Lucas em Fornecedores

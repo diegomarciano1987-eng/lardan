@@ -51,7 +51,7 @@ async function search(term: string, caps: Capability[], escopo: Escopo): Promise
       escopo === "produtos" ? supabase
         .from("products")
         .select("id,name,slug,status")
-        .or(`name.ilike.%${term.replace(/[,()]/g, " ")}%,reference_code.ilike.%${term.replace(/[,()]/g, " ")}%`)
+        .or(`name.ilike.%${term.replace(/[,()]/g, " ")}%,reference_code.ilike.%${term.replace(/[,()]/g, " ")}%,supplier_reference.ilike.%${term.replace(/[,()]/g, " ")}%`)
         .limit(LIMIT) : nada,
       escopo === "produtos" ? supabase
         .from("product_variants")

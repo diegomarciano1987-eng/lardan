@@ -13,6 +13,8 @@ export interface ProdutoBase {
   slug: string;
   internal_code: string | null;
   legacy_code: string | null;
+  /** 0455: referência da peça no fornecedor */
+  supplier_reference?: string | null;
   barcode: string | null;
   reference_code: string | null;
   ncm: string | null;

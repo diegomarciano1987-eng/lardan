@@ -3186,6 +3186,20 @@
       "when": 1796310759753,
       "tag": "0454_carteira_vencida_sem_perdidas_0454",
       "breakpoints": true
+    },
+    {
+      "idx": 455,
+      "version": "7",
+      "when": 1796314805422,
+      "tag": "0455_produto_recompra_0455",
+      "breakpoints": true
+    },
+    {
+      "idx": 456,
+      "version": "7",
+      "when": 1796315142765,
+      "tag": "0456_ref_fornecedor_inclui_demonstracao_0456",
+      "breakpoints": true
     }
   ]
 }

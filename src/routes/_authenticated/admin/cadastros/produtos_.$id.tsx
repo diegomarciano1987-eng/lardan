@@ -38,6 +38,8 @@ import {
 
 
 export const Route = createFileRoute("/_authenticated/admin/cadastros/produtos_/$id")({
+  // 0455: ?compra abre a entrada de compra (aviso "já existe, quer dar entrada nela?")
+  validateSearch: (s: Record<string, unknown>): { compra?: boolean } => (s["compra"] ? { compra: true } : {}),
   component: ProdutoDetalhe,
   head: () => ({
     meta: [
@@ -57,6 +59,7 @@ const tone = (status: string) =>
 
 function ProdutoDetalhe() {
   const { id } = Route.useParams();
+  const { compra: abrirCompra } = Route.useSearch();
   const qc = useQueryClient();
   const capacidades = useCapabilities();
   const podeVerCustos = can(capacidades, "catalog.cost.view");
@@ -388,6 +391,7 @@ function ProdutoDetalhe() {
 
       <ProdutoFicha
         id={id}
+        {...(abrirCompra ? { abrirCompra: true } : {})}
         contagemVariantes={variantes.data?.length ?? 0}
         temImagem={(imagens.data?.length ?? 0) > 0}
         fotos={

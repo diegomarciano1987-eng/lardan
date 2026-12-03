@@ -46,6 +46,7 @@ interface ProdutoLinha {
   slug: string;
   name: string;
   legacy_code: string | null;
+  supplier_reference: string | null;
   status: string;
   price_cents: number | null;
   price_is_public: boolean;
@@ -136,8 +137,8 @@ function ProdutosPage() {
     queryFn: () =>
       listPaged<ProdutoLinha>({
         table: "products",
-        select: "id, slug, name, legacy_code, status, price_cents, price_is_public, category_id, collection_id, banho_tipo, reference_code",
-        searchColumns: ["name", "slug", "legacy_code", "reference_code", "material", "short_description"],
+        select: "id, slug, name, legacy_code, supplier_reference, status, price_cents, price_is_public, category_id, collection_id, banho_tipo, reference_code",
+        searchColumns: ["name", "slug", "legacy_code", "supplier_reference", "reference_code", "material", "short_description"],
         search: idExato ? "" : busca,
         page: idExato ? 0 : pagina,
         pageSize: PAGE_SIZE,
@@ -261,6 +262,9 @@ function ProdutosPage() {
           <div className={`text-xs ${r.barcode ? "text-ledger-muted" : "text-destructive"}`}>
             {r.barcode ?? (r.variantId ? "sem código de barras" : "")}
           </div>
+          {r.supplier_reference ? (
+            <div className="text-xs text-ledger-muted">Forn.: {r.supplier_reference}</div>
+          ) : null}
         </div>
       ),
     },
@@ -370,7 +374,7 @@ function ProdutosPage() {
               setBusca(v);
               setPagina(0);
             }}
-            searchPlaceholder="Leia o código de barras ou busque por nome, referência ou material…"
+            searchPlaceholder="Leia o código de barras ou busque por nome, referência, referência do fornecedor ou material…"
             isLoading={query.isLoading || aguardandoLeitura}
             error={query.error}
             onRetry={() => void query.refetch()}

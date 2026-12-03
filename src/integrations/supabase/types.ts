@@ -17732,6 +17732,7 @@ export type Database = {
           stock_visibility: string
           subcategory_id: string | null
           supplier_id: string | null
+          supplier_reference: string | null
           tags: string[]
           updated_at: string
           warranty_text: string | null
@@ -17785,6 +17786,7 @@ export type Database = {
           stock_visibility?: string
           subcategory_id?: string | null
           supplier_id?: string | null
+          supplier_reference?: string | null
           tags?: string[]
           updated_at?: string
           warranty_text?: string | null
@@ -17837,6 +17839,7 @@ export type Database = {
           stock_visibility?: string
           subcategory_id?: string | null
           supplier_id?: string | null
+          supplier_reference?: string | null
           tags?: string[]
           updated_at?: string
           warranty_text?: string | null
@@ -17880,6 +17883,97 @@ export type Database = {
           },
           {
             foreignKeyName: "products_supplier_id_fkey"
+            columns: ["supplier_id"]
+            isOneToOne: false
+            referencedRelation: "suppliers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      produto_compras: {
+        Row: {
+          abaixo_da_margem: boolean
+          created_at: string
+          created_by: string | null
+          custo_antes_cents: number | null
+          custo_base_cents: number | null
+          custo_depois_cents: number | null
+          custo_pelo_banho_base: boolean | null
+          custo_unit_cents: number
+          data_compra: string
+          estornada_em: string | null
+          estornada_por: string | null
+          estorno_motivo: string | null
+          id: string
+          margem_depois: number | null
+          margem_minima: number | null
+          nota_numero: string | null
+          observacao: string | null
+          preco_venda_cents: number | null
+          product_id: string
+          quantidade: number
+          supplier_id: string | null
+          tipo: string
+        }
+        ComputedFields: never
+        Insert: {
+          abaixo_da_margem?: boolean
+          created_at?: string
+          created_by?: string | null
+          custo_antes_cents?: number | null
+          custo_base_cents?: number | null
+          custo_depois_cents?: number | null
+          custo_pelo_banho_base?: boolean | null
+          custo_unit_cents: number
+          data_compra: string
+          estornada_em?: string | null
+          estornada_por?: string | null
+          estorno_motivo?: string | null
+          id?: string
+          margem_depois?: number | null
+          margem_minima?: number | null
+          nota_numero?: string | null
+          observacao?: string | null
+          preco_venda_cents?: number | null
+          product_id: string
+          quantidade: number
+          supplier_id?: string | null
+          tipo?: string
+        }
+        Update: {
+          abaixo_da_margem?: boolean
+          created_at?: string
+          created_by?: string | null
+          custo_antes_cents?: number | null
+          custo_base_cents?: number | null
+          custo_depois_cents?: number | null
+          custo_pelo_banho_base?: boolean | null
+          custo_unit_cents?: number
+          data_compra?: string
+          estornada_em?: string | null
+          estornada_por?: string | null
+          estorno_motivo?: string | null
+          id?: string
+          margem_depois?: number | null
+          margem_minima?: number | null
+          nota_numero?: string | null
+          observacao?: string | null
+          preco_venda_cents?: number | null
+          product_id?: string
+          quantidade?: number
+          supplier_id?: string | null
+          tipo?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "produto_compras_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "produto_compras_supplier_id_fkey"
             columns: ["supplier_id"]
             isOneToOne: false
             referencedRelation: "suppliers"
@@ -23924,6 +24018,11 @@ export type Database = {
         Args: { _lead: string; _motivo: string }
         Returns: undefined
       }
+      catalog_margem_minima_get: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      catalog_margem_minima_set: { Args: { _percent: number }; Returns: number }
       catalog_markup_get: { Args: Record<PropertyKey, never>; Returns: number }
       catalog_markup_set: { Args: { _percent: number }; Returns: number }
       catalog_overview: { Args: Record<PropertyKey, never>; Returns: Json }
@@ -27511,12 +27610,43 @@ export type Database = {
       product_save: { Args: { _id: string; _payload: Json }; Returns: Json }
       produto_categoria_da_chave: { Args: { _chave: string }; Returns: string }
       produto_classificar_nome: { Args: { _nome: string }; Returns: Json }
+      produto_compra_estornar: {
+        Args: { _compra: string; _motivo: string }
+        Returns: Json
+      }
+      produto_compra_registrar: {
+        Args: {
+          _chave?: string
+          _custo_unit_cents: number
+          _data: string
+          _nota?: string
+          _observacao?: string
+          _product: string
+          _quantidade: number
+          _supplier: string
+        }
+        Returns: Json
+      }
+      produto_compras_ler: { Args: { _product: string }; Returns: Json }
+      produto_custo_medio_aplicar: {
+        Args: { _product: string }
+        Returns: number
+      }
+      produto_estoque_total: { Args: { _product: string }; Returns: number }
       produto_reclassificacao_desfazer: {
         Args: { _lote: string }
         Returns: Json
       }
       produto_reclassificar: {
         Args: { _aplicar?: boolean; _corrigir_divergentes?: boolean }
+        Returns: Json
+      }
+      produto_ref_fornecedor_buscar: {
+        Args: { _exceto?: string; _ref: string }
+        Returns: Json
+      }
+      produto_ref_fornecedor_definir: {
+        Args: { _product: string; _ref: string }
         Returns: Json
       }
       produto_ref_prefixo: {
@@ -27527,6 +27657,7 @@ export type Database = {
         Args: { _banho: string; _category_id: string; _product_id?: string }
         Returns: string
       }
+      produto_tem_compras: { Args: { _product: string }; Returns: boolean }
       promissoria_dados_impressao: {
         Args: { _cycle: string; _rep: string }
         Returns: Json

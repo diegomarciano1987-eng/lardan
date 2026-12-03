@@ -148,14 +148,14 @@ describe("0455 — Vendas, Acertos, Comissões e Contabilidade", () => {
     expect(s.dados.linhas.length).toBe(1);
   }, 60000);
 
-  test("comissões: paga (acerto quitado) × a liberar (em aberto), por consultora e no total", async () => {
+  test("comissões (0466): a comissão retida no acerto já conta como paga; a pagar = conta a pagar em aberto", async () => {
     const r = await rpc<{ linhas: { consultora: string; comissao_cents: number; comissao_paga_cents: number; comissao_a_liberar_cents: number; pct_medio: number }[];
       totais: { comissao_cents: number } }>(master, "comissoes_consultoras", { _de: DE, _ate: ATE, _remessa: numRemessa, _busca: null });
     expect(r.erro).toBeNull();
     const g = r.dados.linhas.find((x) => x.consultora.includes(`cv-gra-${marca}`))!;
     const b = r.dados.linhas.find((x) => x.consultora.includes(`cv-bal-${marca}`))!;
     expect([g.comissao_cents, g.comissao_paga_cents, g.comissao_a_liberar_cents].map(Number)).toEqual([7500, 7500, 0]);
-    expect([b.comissao_cents, b.comissao_paga_cents, b.comissao_a_liberar_cents].map(Number)).toEqual([2000, 0, 2000]);
+    expect([b.comissao_cents, b.comissao_paga_cents, b.comissao_a_liberar_cents].map(Number)).toEqual([2000, 2000, 0]);   // ela reteve no acerto
     expect(Number(g.pct_medio)).toBe(25);
     expect(Number(r.dados.totais.comissao_cents)).toBe(9500);
   }, 60000);

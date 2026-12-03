@@ -3,7 +3,8 @@
  * Todo acerto de maleta é uma venda: MAL-00738 → VEN-00738. Números do motor do acerto (kit_pre_baixas).
  */
 import * as React from "react";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { Link } from "@tanstack/react-router";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { FileText, Receipt, Search } from "lucide-react";
@@ -11,7 +12,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { EmptyState, ErrorState, Skeleton } from "@/components/admin/ui";
 import { brl, compacto, dataBR, pct, rotuloMes } from "@/lib/relatorios";
 import {
-  acertosResultado, comissoesConsultoras, ORIGEM, SITUACAO_ACERTO, SITUACAO_VENDA, vendaDetalhe, vendasLista, type FiltroCentral,
+  acertoContabilReprocessar, acertosResultado, comissoesConsultoras, comissoesDreConferencia, ORIGEM, smalldataAcertos, SITUACAO_ACERTO, SITUACAO_VENDA, vendaDetalhe, vendasLista, type FiltroCentral,
 } from "@/lib/comissoes";
 import { BarraFina, botaoChip, Cartao, COR, Dica, EIXO, eixoValor, Exportar, Kpi, Legenda } from "@/components/admin/financeiro/relatorios/comum";
 
@@ -45,21 +46,42 @@ export function useAtraso<T>(v: T, ms = 350) {
 // ───────────────────────────── COMISSÕES ─────────────────────────────
 export function AbaComissoes({ f }: { f: FiltroCentral }) {
   const q = useQuery({ queryKey: ["com", "comissoes", f], queryFn: () => comissoesConsultoras(f), placeholderData: keepPreviousData });
+  const sd = useQuery({ queryKey: ["com", "smalldata", f], queryFn: () => smalldataAcertos(f), placeholderData: keepPreviousData });
+  const [fonte, setFonte] = React.useState<"todas" | "cloud" | "smalldata">("todas");
   if (q.error) return <ErrorState message={(q.error as Error).message} />;
   const c = q.data;
   if (!c) return carregando;
-  const max = Math.max(1, ...c.linhas.map((l) => l.comissao_cents));
+  type Linha = { chave: string; fonte: "cloud" | "smalldata"; consultora: string; codigo: string | null; praca: string | null; representante: string | null;
+    remessas: string | null; vendas: number; vendido_cents: number; comissao_cents: number | null; pct_medio: number | null; paga_cents: number | null;
+    a_pagar_cents: number | null; pendentes: number; sem_registro: number; ultimo: string };
+  const cloud: Linha[] = c.linhas.map((l) => ({ chave: `c${l.party_id}`, fonte: "cloud", consultora: l.consultora, codigo: l.codigo, praca: l.praca, representante: l.representante,
+    remessas: l.remessas, vendas: l.vendas, vendido_cents: l.vendido_cents, comissao_cents: l.comissao_cents, pct_medio: l.pct_medio, paga_cents: l.comissao_paga_cents,
+    a_pagar_cents: l.comissao_a_pagar_cents ?? l.comissao_a_liberar_cents, pendentes: l.pendentes ?? 0, sem_registro: 0, ultimo: l.ultimo_acerto }));
+  const legado: Linha[] = (sd.data?.por_consultora ?? []).map((l) => ({ chave: `s${l.codcli}`, fonte: "smalldata", consultora: l.consultora, codigo: l.codigo, praca: l.praca,
+    representante: l.representante, remessas: l.remessas, vendas: l.acertos, vendido_cents: l.vendido_cents, comissao_cents: l.comissao_cents, pct_medio: l.pct_medio,
+    paga_cents: l.comissao_cents, a_pagar_cents: null, pendentes: 0, sem_registro: l.sem_registro, ultimo: l.ultimo_acerto }));
+  const linhas = [...(fonte !== "smalldata" ? cloud : []), ...(fonte !== "cloud" ? legado : [])].sort((a, b) => (b.comissao_cents ?? 0) - (a.comissao_cents ?? 0));
+  const sdTot = sd.data?.totais ?? {};
+  const totCom = (fonte !== "smalldata" ? c.totais.comissao_cents : 0) + (fonte !== "cloud" ? Number(sdTot["comissao_cents"] ?? 0) : 0);
+  const totVend = (fonte !== "smalldata" ? c.totais.vendido_cents : 0) + (fonte !== "cloud" ? Number(sdTot["vendido_cents"] ?? 0) : 0);
+  const aPagar = fonte !== "smalldata" ? (c.totais.comissao_a_pagar_cents ?? c.totais.comissao_a_liberar_cents) : 0;
+  const max = Math.max(1, ...linhas.map((l) => l.comissao_cents ?? 0));
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-5">
-        <Kpi destaque rotulo="Comissão das consultoras" valor={compacto(c.totais.comissao_cents)} detalhe={`${pct(c.totais.pct_medio)} do vendido`} />
-        <Kpi rotulo="Paga (acerto quitado)" valor={compacto(c.totais.comissao_paga_cents)} detalhe="ficou com a consultora no acerto" />
-        <Kpi rotulo="A liberar" valor={compacto(c.totais.comissao_a_liberar_cents)} tom={c.totais.comissao_a_liberar_cents > 0 ? "alerta" : undefined} detalhe="acerto fechado com saldo em aberto" />
-        <Kpi rotulo="Vendido pela rede" valor={compacto(c.totais.vendido_cents)} />
-        <Kpi rotulo="Consultoras" valor={String(c.totais.consultoras)} detalhe={`faixas: ${c.faixas.map((x) => `${x.percentual}% a partir de ${compacto(x.min_cents)}`).join(" · ")}`} />
+      <div className="rel-sem-impressao flex flex-wrap gap-2">
+        {([["todas", "Cloud + SmallData"], ["cloud", "Só Cloud"], ["smalldata", "Só SmallData"]] as const).map(([k, r]) =>
+          <button key={k} type="button" className={botaoChip(fonte === k)} onClick={() => setFonte(k)}>{r}</button>)}
       </div>
-      {c.por_mes.length > 1 && (
-        <Cartao titulo="Comissão por mês" sub="Acertos fechados no mês" acao={<Legenda itens={[{ cor: COR.s1Suave, rotulo: "Vendido" }, { cor: COR.s1, rotulo: "Comissão" }]} />}>
+      <div className="grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-5">
+        <Kpi destaque rotulo="Comissão das consultoras" valor={compacto(totCom)} detalhe={totVend ? `${pct((100 * totCom) / totVend)} do vendido` : undefined} />
+        <Kpi rotulo="Já paga" valor={compacto(totCom - aPagar)} detalhe="retida no acerto (compensação) ou paga pelo financeiro" />
+        <Kpi rotulo="A pagar às consultoras" valor={compacto(aPagar)} tom={aPagar > 0 ? "alerta" : undefined} detalhe="conta a pagar em aberto: app/Pix pagaram mais que o líquido" />
+        <Kpi rotulo="Vendido pela rede" valor={compacto(totVend)} detalhe="entra inteiro em 3.1.1" />
+        <Kpi rotulo="Consultoras" valor={String(new Set(linhas.map((l) => l.consultora)).size)} detalhe={`faixas: ${c.faixas.map((x) => `${x.percentual}% a partir de ${compacto(x.min_cents)}`).join(" · ")}`} />
+      </div>
+      {fonte !== "smalldata" && <ConferenciaDre de={f.de} ate={f.ate} />}
+      {c.por_mes.length > 1 && fonte !== "smalldata" && (
+        <Cartao titulo="Comissão por mês (Cloud)" sub="Acertos fechados no mês" acao={<Legenda itens={[{ cor: COR.s1Suave, rotulo: "Vendido" }, { cor: COR.s1, rotulo: "Comissão" }]} />}>
           <div className="h-56">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={c.por_mes.map((m) => ({ ...m, rot: rotuloMes(m.mes) }))} barGap={2} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
@@ -74,41 +96,90 @@ export function AbaComissoes({ f }: { f: FiltroCentral }) {
           </div>
         </Cartao>
       )}
-      <Cartao titulo="Comissão por consultora" sub="Cada uma com o que vendeu, a faixa e o que já foi paga"
-        acao={<Exportar nome="comissoes-consultoras" linhas={c.linhas as unknown as Record<string, unknown>[]} colunas={[
-          { chave: "consultora", titulo: "Consultora" }, { chave: "codigo", titulo: "Código" }, { chave: "praca", titulo: "Praça" },
-          { chave: "representante", titulo: "Representante" }, { chave: "remessas", titulo: "Remessas" }, { chave: "vendas", titulo: "Vendas (maletas)" },
+      <Cartao titulo="Comissão por consultora" sub="Cloud e SmallData, cada acerto na sua data"
+        acao={<Exportar nome="comissoes-consultoras" linhas={linhas as unknown as Record<string, unknown>[]} colunas={[
+          { chave: "fonte", titulo: "Fonte" }, { chave: "consultora", titulo: "Consultora" }, { chave: "codigo", titulo: "Código" }, { chave: "praca", titulo: "Praça" },
+          { chave: "representante", titulo: "Representante" }, { chave: "remessas", titulo: "Remessas" }, { chave: "vendas", titulo: "Acertos" },
           { chave: "vendido_cents", titulo: "Vendido", tipo: "brl" }, { chave: "comissao_cents", titulo: "Comissão", tipo: "brl" },
-          { chave: "pct_medio", titulo: "% médio", tipo: "pct" }, { chave: "comissao_paga_cents", titulo: "Comissão paga", tipo: "brl" },
-          { chave: "comissao_a_liberar_cents", titulo: "Comissão a liberar", tipo: "brl" }, { chave: "saldo_cents", titulo: "Saldo do acerto em aberto", tipo: "brl" },
-          { chave: "ultimo_acerto", titulo: "Último acerto", tipo: "data" }]} />}>
-        {!c.linhas.length ? <EmptyState title="Nenhum acerto no período" description="A comissão nasce no fechamento do acerto da maleta." /> : (
+          { chave: "pct_medio", titulo: "% médio", tipo: "pct" }, { chave: "paga_cents", titulo: "Comissão paga", tipo: "brl" },
+          { chave: "a_pagar_cents", titulo: "A pagar à consultora", tipo: "brl" }, { chave: "ultimo", titulo: "Último acerto", tipo: "data" }]} />}>
+        {!linhas.length ? <EmptyState title="Nenhum acerto no período" description="A comissão nasce no fechamento do acerto da maleta." /> : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead><tr>{["Consultora", "Remessa", "Vendas", "Vendido", "Faixa", "Comissão", "", "Paga", "A liberar", "Último acerto"].map((h, i) => <th key={i} className={th}>{h}</th>)}</tr></thead>
-              <tbody>{c.linhas.map((l) => (
-                <tr key={l.party_id} className="border-t border-line-soft">
+              <thead><tr>{["Consultora", "Remessa", "Acertos", "Vendido", "Faixa", "Comissão", "", "Paga", "A pagar", "Último acerto"].map((h, i) => <th key={i} className={th}>{h}</th>)}</tr></thead>
+              <tbody>{linhas.map((l) => (
+                <tr key={l.chave} className="border-t border-line-soft">
                   <td className={td}><span className="font-medium">{l.consultora}</span>{l.codigo ? <span className="ml-1 text-xs text-ledger-muted">{l.codigo}</span> : null}
+                    {l.fonte === "smalldata" ? <span className="ml-1 rounded-full bg-cream-2 px-1.5 py-0.5 text-[10px] font-semibold text-ledger-muted">SmallData</span> : null}
                     <span className="block text-[11px] text-ledger-muted">{l.praca ?? "sem praça"} · {l.representante ?? "sem representante"}</span></td>
                   <td className={`${td} tabular-nums text-ledger-muted`}>{l.remessas ?? "—"}</td>
                   <td className={`${td} tabular-nums`}>{l.vendas}</td>
                   <td className={`${td} tabular-nums`}>{brl(l.vendido_cents)}</td>
                   <td className={`${td} tabular-nums`}>{pct(l.pct_medio, 0)}</td>
-                  <td className={`${td} tabular-nums font-semibold`}>{brl(l.comissao_cents)}</td>
-                  <td className={`${td} w-24`}><BarraFina valor={l.comissao_cents} max={max} /></td>
-                  <td className={`${td} tabular-nums`} style={{ color: l.comissao_paga_cents ? COR.sobe : undefined }}>{brl(l.comissao_paga_cents)}</td>
-                  <td className={`${td} tabular-nums`} style={{ color: l.comissao_a_liberar_cents ? COR.desce : undefined }}>{brl(l.comissao_a_liberar_cents)}</td>
-                  <td className={`${td} tabular-nums text-ledger-muted`}>{dataBR(l.ultimo_acerto)}</td>
+                  <td className={`${td} tabular-nums font-semibold`}>{l.comissao_cents == null ? "—" : brl(l.comissao_cents)}
+                    {l.sem_registro ? <span className="block text-[11px] font-normal text-ledger-muted">{l.sem_registro} acerto(s) sem pagamento registrado</span> : null}</td>
+                  <td className={`${td} w-24`}><BarraFina valor={l.comissao_cents ?? 0} max={max} /></td>
+                  <td className={`${td} tabular-nums`} style={{ color: l.paga_cents ? COR.sobe : undefined }}>{l.paga_cents == null ? "—" : brl(l.paga_cents)}</td>
+                  <td className={`${td} tabular-nums`} style={{ color: l.a_pagar_cents ? COR.desce : undefined }}>{l.a_pagar_cents == null ? "—" : brl(l.a_pagar_cents)}
+                    {l.pendentes ? <span className="block text-[11px] text-amber-700">{l.pendentes} a conferir</span> : null}</td>
+                  <td className={`${td} tabular-nums text-ledger-muted`}>{dataBR(l.ultimo)}</td>
                 </tr>))}</tbody>
             </table>
           </div>
         )}
       </Cartao>
       <p className="text-xs text-ledger-muted">
-        A comissão sai do acerto da maleta (faixa pela remessa inteira) e fica com a consultora: ela paga à Lardan o líquido. "Paga" = acerto quitado.
-        Não é mais lançada à mão: a antiga conta "COMISSÃO CONSULTORAS" do Conta Azul deixa de ser fonte.
+        Cloud: cada acerto lança a venda inteira em 3.1.1 e a comissão como conta a pagar em 4.3.2, que já nasce paga (ela reteve a comissão ao pagar o líquido).
+        Quando as clientes pagaram pelo app mais do que o líquido, o que sobra da comissão fica a pagar à consultora.
+        SmallData: comissão = valor do acerto − o que ela pagou (dinheiro, cheque, a prazo, boleto e cartão); sem pagamento registrado, a comissão não é estimada. O SmallData só aparece aqui, não no DRE.
       </p>
     </div>
+  );
+}
+
+/** 0466: a comissão no DRE mês a mês — automática (acertos do Cloud), manuais guardadas fora do DRE e o que ainda pede conferência. */
+function ConferenciaDre({ de, ate }: { de: string; ate: string }) {
+  const qc = useQueryClient();
+  const q = useQuery({ queryKey: ["com", "dre-conf", de, ate], queryFn: () => comissoesDreConferencia(de, ate), placeholderData: keepPreviousData });
+  const rep = useMutation({
+    mutationFn: (chave: string | null) => acertoContabilReprocessar(chave),
+    onSuccess: (r) => { toast.success(`${r.reprocessados} acerto(s) reprocessado(s)${r.falhas ? `, ${r.falhas} ainda com problema` : ""}.`); void qc.invalidateQueries({ queryKey: ["com"] }); },
+    onError: (e) => toast.error((e as Error).message),
+  });
+  const d = q.data;
+  if (!d) return null;
+  const meses = d.meses.filter((m) => m.automatica_cents || m.manual_no_dre_cents || m.manual_guardada_cents || m.smalldata_cents);
+  if (!meses.length && !d.pendentes.length) return null;
+  return (
+    <Cartao titulo="Comissão no DRE" sub="4.3.2 por mês: a automática dos acertos; as lançadas à mão (Conta Azul) ficam guardadas fora do DRE para não contar em dobro">
+      {meses.length > 0 && (
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead><tr>{["Mês", "Venda dos acertos (3.1.1)", "Comissão automática", "Manual guardada", "Manual ainda no DRE", "SmallData (só informativo)"].map((h) => <th key={h} className={th}>{h}</th>)}</tr></thead>
+            <tbody>{meses.map((m) => (
+              <tr key={m.mes} className="border-t border-line-soft">
+                <td className={`${td} font-medium`}>{rotuloMes(m.mes)}</td>
+                <td className={`${td} tabular-nums`}>{brl(m.venda_cloud_cents)}</td>
+                <td className={`${td} tabular-nums font-semibold`}>{brl(m.automatica_cents)}</td>
+                <td className={`${td} tabular-nums text-ledger-muted`}>{brl(m.manual_guardada_cents)}</td>
+                <td className={`${td} tabular-nums`} style={{ color: m.manual_no_dre_cents && m.automatica_cents ? COR.desce : undefined }}>{brl(m.manual_no_dre_cents)}
+                  {m.manual_no_dre_cents > 0 && m.automatica_cents > 0 ? <span className="block text-[11px]">confira: pode estar em dobro</span> : null}</td>
+                <td className={`${td} tabular-nums text-ledger-muted`}>{brl(m.smalldata_cents)}</td>
+              </tr>))}</tbody>
+          </table>
+        </div>
+      )}
+      {d.pendentes.length > 0 && (
+        <div className="mt-3 rounded-[10px] bg-amber-500/10 px-3 py-2 text-sm text-amber-900">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="font-semibold">{d.pendentes.length} acerto(s) com a comissão para conferir</span>
+            {d.pode_reprocessar && <button type="button" className="rounded-full border border-amber-700/40 px-3 py-1 text-xs font-semibold" disabled={rep.isPending} onClick={() => rep.mutate(null)}>Reprocessar todos</button>}
+          </div>
+          <ul className="mt-1 space-y-1 text-xs">{d.pendentes.slice(0, 8).map((p) => (
+            <li key={p.chave}>{p.situacao === "divergente" ? "Divergência" : "Erro"}{p.competencia ? ` · ${dataBR(p.competencia)}` : ""}: {p.erro}</li>))}</ul>
+        </div>
+      )}
+    </Cartao>
   );
 }
 
@@ -121,6 +192,7 @@ const FORMAS: { chave: string; rot: string; cor: string }[] = [
 
 export function AbaAcertos({ f, abrirVenda }: { f: FiltroCentral; abrirVenda: (preBaixa: string) => void }) {
   const q = useQuery({ queryKey: ["com", "acertos", f], queryFn: () => acertosResultado(f), placeholderData: keepPreviousData });
+  const sd = useQuery({ queryKey: ["com", "smalldata", f], queryFn: () => smalldataAcertos(f), placeholderData: keepPreviousData });
   if (q.error) return <ErrorState message={(q.error as Error).message} />;
   const a = q.data;
   if (!a) return carregando;
@@ -194,7 +266,46 @@ export function AbaAcertos({ f, abrirVenda }: { f: FiltroCentral; abrirVenda: (p
           </div>
         )}
       </Cartao>
+      <AcertosSmallData d={sd.data} />
     </div>
+  );
+}
+
+/** Acertos do SmallData, cada um na sua data, com o que a consultora pagou em cada forma. */
+function AcertosSmallData({ d }: { d: import("@/lib/comissoes").SmallDataAcertos | undefined }) {
+  if (!d || !d.linhas.length) return null;
+  const t = d.totais;
+  const formas: [string, string][] = [["dinheiro_cents", "Dinheiro"], ["cheque_cents", "Cheque"], ["prazo_cents", "A prazo (fiado)"], ["boleto_cents", "Boleto"], ["cartao_cents", "Cartão"]];
+  return (
+    <Cartao titulo="Acertos do SmallData" sub={`${t["acertos"] ?? 0} acerto(s) · vendido ${compacto(t["vendido_cents"])} · comissão ${compacto(t["comissao_cents"])}${t["sem_registro"] ? ` · ${t["sem_registro"]} sem pagamento registrado` : ""}`}
+      acao={<Exportar nome="acertos-smalldata" linhas={d.linhas as unknown as Record<string, unknown>[]} colunas={[
+        { chave: "data", titulo: "Data", tipo: "data" }, { chave: "remessa", titulo: "Remessa" }, { chave: "consultora", titulo: "Consultora" }, { chave: "codigo", titulo: "Código" },
+        { chave: "vendas", titulo: "Vendas" }, { chave: "vendido_cents", titulo: "Vendido", tipo: "brl" }, { chave: "comissao_cents", titulo: "Comissão", tipo: "brl" },
+        { chave: "dinheiro_cents", titulo: "Dinheiro", tipo: "brl" }, { chave: "cheque_cents", titulo: "Cheque", tipo: "brl" }, { chave: "prazo_cents", titulo: "A prazo", tipo: "brl" },
+        { chave: "boleto_cents", titulo: "Boleto", tipo: "brl" }, { chave: "cartao_cents", titulo: "Cartão", tipo: "brl" }, { chave: "representante", titulo: "Representante" }]} />}>
+      <ul className="mb-3 grid grid-cols-2 gap-2 text-sm sm:grid-cols-5">
+        {formas.map(([k, r]) => <li key={k} className="rounded-[10px] bg-cream-2 px-3 py-2"><span className="block text-xs text-ledger-muted">{r}</span><span className="font-semibold tabular-nums">{brl(t[k])}</span></li>)}
+      </ul>
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead><tr>{["Data", "Consultora", "Vendas", "Vendido", "Comissão", "Dinheiro", "Cheque", "A prazo", "Boleto / cartão"].map((h) => <th key={h} className={th}>{h}</th>)}</tr></thead>
+          <tbody>{d.linhas.slice(0, 500).map((l) => (
+            <tr key={`${l.remessa}-${l.codcli}`} className="border-t border-line-soft">
+              <td className={`${td} tabular-nums`}>{dataBR(l.data)}<span className="block text-[11px] text-ledger-muted">rem. {l.remessa}</span></td>
+              <td className={td}><span className="font-medium">{l.consultora}</span>{l.codigo ? <span className="ml-1 text-xs text-ledger-muted">{l.codigo}</span> : null}
+                <span className="block text-[11px] text-ledger-muted">{l.representante ?? ""}</span></td>
+              <td className={`${td} text-xs text-ledger-muted`}>{l.vendas ?? "—"}</td>
+              <td className={`${td} tabular-nums`}>{brl(l.vendido_cents)}</td>
+              <td className={`${td} tabular-nums`}>{l.comissao_cents == null ? <span className="text-xs text-ledger-muted">sem registro</span> : brl(l.comissao_cents)}</td>
+              <td className={`${td} tabular-nums`}>{l.dinheiro_cents ? brl(l.dinheiro_cents) : "—"}</td>
+              <td className={`${td} tabular-nums`}>{l.cheque_cents ? brl(l.cheque_cents) : "—"}</td>
+              <td className={`${td} tabular-nums`}>{l.prazo_cents ? brl(l.prazo_cents) : "—"}</td>
+              <td className={`${td} tabular-nums`}>{l.boleto_cents + l.cartao_cents ? brl(l.boleto_cents + l.cartao_cents) : "—"}</td>
+            </tr>))}</tbody>
+        </table>
+        {d.linhas.length > 500 && <p className="mt-2 text-xs text-ledger-muted">Mostrando 500 de {d.linhas.length}. O Excel traz todos.</p>}
+      </div>
+    </Cartao>
   );
 }
 

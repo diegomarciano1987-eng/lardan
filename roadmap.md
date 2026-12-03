@@ -1,5 +1,14 @@
 # Roadmap — correções imediatas 17/11
 
+## 03/12 noite — Pacote 0466: acerto pelo total vendido e comissão a pagar (migração 0468)
+- [x] Regras do banco aplicadas (0468), com adaptação: só a conta nova "Compensação de comissões" fica fora do caixa (coluna sem_caixa); CHEQUES e CARTÃO SANTANDER PLATINUM continuam como estavam.
+- [x] Telas: Financeiro › Comissões com "Comissão no DRE", filtro Cloud/SmallData e "Acertos do SmallData".
+- [x] Testes do pacote (12, 0 falhas) no banco isolado; migração aplicada duas vezes sem erro. Provas em /mnt/documents/provas-acerto-comissao-0466.
+- [ ] Sem acerto fechado no Cloud ainda: o motor estreia no primeiro acerto real; conferir esse primeiro lançamento com o Daniel (3.1.1, 4.3.2 e compensação).
+- [ ] Comissões manuais (43 títulos, R$ 2.051.941,78 em 4.3.2) continuam no DRE; só saem depois do 1º acerto do Cloud e por comando (comissoes_manuais_guardar), nunca sozinhas.
+- [ ] Central de Relatórios: 2 testes isolados (painel e ranking com SmallData) falham por motivo fora deste pacote; investigar.
+- [ ] Publicar (aguarda autorização do Diego).
+
 ## 03/12 noite — Pedido do Daniel (análise financeira) — etapas
 - [x] Alerta de comissão por % da receita (abaixo de 25%) no Painel e em "DRE e comissão".
 - [x] Cobertura de caixa do Painel contando todas as saídas pagas, pelos dias corridos.

@@ -3277,6 +3277,13 @@
       "when": 1796328524431,
       "tag": "0467_0467_nfe_sync_automatica",
       "breakpoints": true
+    },
+    {
+      "idx": 468,
+      "version": "7",
+      "when": 1796341574160,
+      "tag": "0468_acerto_venda_bruta_comissao_pagar_0466",
+      "breakpoints": true
     }
   ]
 }

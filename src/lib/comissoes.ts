@@ -17,11 +17,13 @@ export interface FiltroCentral { de: string; ate: string; remessa: number | null
 export interface LinhaComissao {
   party_id: string; consultora: string; codigo: string | null; praca: string | null; representante: string | null; vendas: number;
   remessas: string | null; vendido_cents: number; comissao_cents: number; comissao_paga_cents: number; comissao_a_liberar_cents: number;
-  pct_medio: number | null; faixa_max: number | null; ultimo_acerto: string; saldo_cents: number;
+  pct_medio: number | null; faixa_max: number | null; ultimo_acerto: string; saldo_cents?: number;
+  /** 0466: conta a pagar da comissão em aberto (a Lardan deve à consultora) */
+  comissao_a_pagar_cents?: number; pendentes?: number; fonte?: "cloud" | "smalldata";
 }
 export interface Comissoes {
   linhas: LinhaComissao[];
-  totais: { consultoras: number; vendido_cents: number; comissao_cents: number; comissao_paga_cents: number; comissao_a_liberar_cents: number; pct_medio: number | null };
+  totais: { consultoras: number; vendido_cents: number; comissao_cents: number; comissao_paga_cents: number; comissao_a_liberar_cents: number; comissao_a_pagar_cents?: number; pendentes?: number; pct_medio: number | null };
   por_mes: { mes: string; vendido_cents: number; comissao_cents: number }[];
   faixas: { min_cents: number; percentual: number }[];
 }
@@ -110,3 +112,25 @@ export function planilhaVarias(nome: string, abas: { nome: string; colunas: Colu
   }
   XLSX.writeFile(wb, `${nome}.xlsx`);
 }
+
+// ───── 0466: conferência da comissão no DRE e histórico do SmallData ─────
+export interface ConferenciaDre {
+  meses: { mes: string; automatica_cents: number; manual_no_dre_cents: number; manual_guardada_cents: number; smalldata_cents: number; venda_cloud_cents: number }[];
+  pendentes: { chave: string; situacao: "erro" | "divergente"; erro: string | null; competencia: string | null; comissao_cents: number | null; atualizado_em: string }[];
+  pode_reprocessar: boolean;
+}
+export const comissoesDreConferencia = (de: string, ate: string) => rpc<ConferenciaDre>("comissoes_dre_conferencia", { _de: de, _ate: ate });
+export const acertoContabilReprocessar = (chave: string | null) => rpc<{ reprocessados: number; falhas: number }>("acerto_contabil_reprocessar", { _chave: chave });
+
+export interface AcertoSmallData {
+  fonte: "smalldata"; data: string; remessa: number; codcli: number; consultora: string; codigo: string | null; party_id: string | null; praca: string | null;
+  representante: string | null; vendas: string | null; vendido_cents: number; comissao_cents: number | null; pago_cents: number; dinheiro_cents: number;
+  cheque_cents: number; prazo_cents: number; boleto_cents: number; cartao_cents: number; pagamento_registrado: boolean; confiavel: boolean;
+}
+export interface SmallDataAcertos {
+  linhas: AcertoSmallData[];
+  totais: Record<string, number>;
+  por_consultora: { party_id: string | null; codcli: number; consultora: string; codigo: string | null; praca: string | null; representante: string | null;
+    acertos: number; remessas: string | null; vendido_cents: number; comissao_cents: number | null; pct_medio: number | null; sem_registro: number; ultimo_acerto: string }[];
+}
+export const smalldataAcertos = (f: FiltroCentral) => rpc<SmallDataAcertos>("smalldata_acertos", base(f));

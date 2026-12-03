@@ -177,6 +177,73 @@ export type Database = {
         }
         Relationships: []
       }
+      acerto_contabil: {
+        Row: {
+          a_pagar_cents: number | null
+          adiantado_cents: number | null
+          app_cents: number | null
+          atualizado_em: string
+          chave: string
+          comissao_cents: number | null
+          comissao_title_id: string | null
+          comp_pag_id: string | null
+          comp_rec_id: string | null
+          compensado_cents: number | null
+          competencia: string | null
+          erro: string | null
+          pre_baixas: string[]
+          retida_cents: number | null
+          retida_title_id: string | null
+          situacao: string
+          titulos_cents: number | null
+          vendido_cents: number | null
+          versao: number
+        }
+        ComputedFields: never
+        Insert: {
+          a_pagar_cents?: number | null
+          adiantado_cents?: number | null
+          app_cents?: number | null
+          atualizado_em?: string
+          chave: string
+          comissao_cents?: number | null
+          comissao_title_id?: string | null
+          comp_pag_id?: string | null
+          comp_rec_id?: string | null
+          compensado_cents?: number | null
+          competencia?: string | null
+          erro?: string | null
+          pre_baixas: string[]
+          retida_cents?: number | null
+          retida_title_id?: string | null
+          situacao?: string
+          titulos_cents?: number | null
+          vendido_cents?: number | null
+          versao?: number
+        }
+        Update: {
+          a_pagar_cents?: number | null
+          adiantado_cents?: number | null
+          app_cents?: number | null
+          atualizado_em?: string
+          chave?: string
+          comissao_cents?: number | null
+          comissao_title_id?: string | null
+          comp_pag_id?: string | null
+          comp_rec_id?: string | null
+          compensado_cents?: number | null
+          competencia?: string | null
+          erro?: string | null
+          pre_baixas?: string[]
+          retida_cents?: number | null
+          retida_title_id?: string | null
+          situacao?: string
+          titulos_cents?: number | null
+          vendido_cents?: number | null
+          versao?: number
+        }
+        Relationships: []
+      }
       asaas_accounts: {
         Row: {
           ambiente_provedor: string | null
@@ -8550,6 +8617,7 @@ export type Database = {
           notes: string | null
           pix_chave: string | null
           saldo_inicial_cents: number
+          sem_caixa: boolean
           titular: string | null
           titular_documento: string | null
           updated_at: string
@@ -8584,6 +8652,7 @@ export type Database = {
           notes?: string | null
           pix_chave?: string | null
           saldo_inicial_cents?: number
+          sem_caixa?: boolean
           titular?: string | null
           titular_documento?: string | null
           updated_at?: string
@@ -8617,6 +8686,7 @@ export type Database = {
           notes?: string | null
           pix_chave?: string | null
           saldo_inicial_cents?: number
+          sem_caixa?: boolean
           titular?: string | null
           titular_documento?: string | null
           updated_at?: string
@@ -9694,6 +9764,8 @@ export type Database = {
           documento: string | null
           emissao: string
           financial_account_id: string | null
+          fora_dre_em: string | null
+          fora_dre_motivo: string | null
           id: string
           id_externo: string | null
           moeda: string
@@ -9724,6 +9796,8 @@ export type Database = {
           documento?: string | null
           emissao?: string
           financial_account_id?: string | null
+          fora_dre_em?: string | null
+          fora_dre_motivo?: string | null
           id?: string
           id_externo?: string | null
           moeda?: string
@@ -9753,6 +9827,8 @@ export type Database = {
           documento?: string | null
           emissao?: string
           financial_account_id?: string | null
+          fora_dre_em?: string | null
+          fora_dre_motivo?: string | null
           id?: string
           id_externo?: string | null
           moeda?: string
@@ -13635,8 +13711,9 @@ export type Database = {
           remessa: number
           tipo: string
           valor_cents: number
+          legado_comissao_confiavel: boolean | null
         }
-        ComputedFields: never
+        ComputedFields: "legado_comissao_confiavel"
         Insert: {
           atualizado_em?: string
           boleto_cents?: number | null
@@ -23576,6 +23653,8 @@ export type Database = {
       }
       acerto_conferido: { Args: { _cycle: string }; Returns: Json }
       acerto_conta_caixa: { Args: { _empresa: string }; Returns: string }
+      acerto_contabil_reprocessar: { Args: { _chave?: string }; Returns: Json }
+      acerto_contabilizar: { Args: { _pb: string }; Returns: Json }
       acerto_devolucao: {
         Args: { _cycle: string; _leituras: Json }
         Returns: Json
@@ -25160,9 +25239,21 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      comissao_manual_reincluir: {
+        Args: { _title: string }
+        Returns: undefined
+      }
       comissao_pelas_faixas: { Args: { _vendido_cents: number }; Returns: Json }
       comissoes_consultoras: {
         Args: { _ate: string; _busca?: string; _de: string; _remessa?: number }
+        Returns: Json
+      }
+      comissoes_dre_conferencia: {
+        Args: { _ate: string; _de: string }
+        Returns: Json
+      }
+      comissoes_manuais_guardar: {
+        Args: Record<PropertyKey, never>
         Returns: Json
       }
       compras_exigir: { Args: { _acao: string }; Returns: undefined }
@@ -25945,6 +26036,7 @@ export type Database = {
         Returns: Json
       }
       fin_classificacoes: { Args: { _filtros?: Json }; Returns: Json }
+      fin_conta_compensacao: { Args: { _entidade: string }; Returns: string }
       fin_cost_center_list: { Args: { _filtros?: Json }; Returns: Json }
       fin_cost_center_save: { Args: { _payload: Json }; Returns: string }
       fin_cost_center_toggle: {
@@ -27258,6 +27350,15 @@ export type Database = {
       }
       legado_centavos: { Args: { _v: string }; Returns: number }
       legado_codigos_da_pessoa: { Args: { _party: string }; Returns: number[] }
+      legado_comissao_confiavel: {
+        Args: {
+          l: Omit<
+            Database["public"]["Tables"]["legado_acertos_consultora"]["Row"],
+            Database["public"]["Tables"]["legado_acertos_consultora"]["ComputedFields"]
+          >
+        }
+        Returns: boolean
+      }
       legado_consultora_dados: { Args: { _codclis: number[] }; Returns: Json }
       legado_consultora_dados_rede: {
         Args: { _codclis: number[] }
@@ -29545,6 +29646,10 @@ export type Database = {
       showcase_save: { Args: { _payload: Json }; Returns: Json }
       showcase_set_online: { Args: { _no_ar: boolean }; Returns: Json }
       showcase_slug_reserved: { Args: { _slug: string }; Returns: boolean }
+      smalldata_acertos: {
+        Args: { _ate: string; _busca?: string; _de: string; _remessa?: number }
+        Returns: Json
+      }
       stock_available: {
         Args: { _location: string; _variant: string }
         Returns: number

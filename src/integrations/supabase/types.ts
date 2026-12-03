@@ -23093,6 +23093,10 @@ export type Database = {
         Args: { _conferir?: boolean; _cycle: string }
         Returns: Json
       }
+      acerto_forma_recebimento: {
+        Args: { _installment: string; _settlement: string; _valor: number }
+        Returns: string
+      }
       acerto_nome_curto: { Args: { _n: string }; Returns: string }
       acerto_pagamento_saldos: { Args: { _installment: string }; Returns: Json }
       acerto_parcela: { Args: { _inst: string }; Returns: string }
@@ -23124,6 +23128,10 @@ export type Database = {
         Returns: Json
       }
       acertos_relatorio: { Args: { _ate: string; _de: string }; Returns: Json }
+      acertos_resultado: {
+        Args: { _ate: string; _busca?: string; _de: string; _remessa?: number }
+        Returns: Json
+      }
       address_geo_fingerprint: {
         Args: {
           _city: string
@@ -24653,6 +24661,10 @@ export type Database = {
         Returns: Json
       }
       comissao_pelas_faixas: { Args: { _vendido_cents: number }; Returns: Json }
+      comissoes_consultoras: {
+        Args: { _ate: string; _busca?: string; _de: string; _remessa?: number }
+        Returns: Json
+      }
       confirm_stock_reservation: {
         Args: {
           _idempotency_key?: string
@@ -24939,6 +24951,17 @@ export type Database = {
       }
       consultoras_vinculo_smalldata_desfazer: {
         Args: { _lote: string }
+        Returns: Json
+      }
+      contab_movimentos: { Args: { _ate: string; _de: string }; Returns: Json }
+      contab_notas: {
+        Args: {
+          _ate: string
+          _busca?: string
+          _de: string
+          _fonte?: string
+          _operacao?: string
+        }
         Returns: Json
       }
       contatos_duplicados_aplicar: {
@@ -29091,6 +29114,11 @@ export type Database = {
           variant_id: string
         }[]
       }
+      venda_codigo: {
+        Args: { _cycle_no: number; _kit_code: string }
+        Returns: string
+      }
+      venda_detalhe: { Args: { _pre_baixa: string }; Returns: Json }
       venda_forma: {
         Args: {
           _o: Omit<
@@ -29103,6 +29131,52 @@ export type Database = {
       venda_teste_buscar: { Args: { _codigo: string }; Returns: Json }
       venda_teste_excluir: {
         Args: { _motivo: string; _order: string }
+        Returns: Json
+      }
+      vendas_base: {
+        Args: { _ate: string; _de: string }
+        Returns: {
+          a_pagar_cents: number
+          adiantado_cents: number
+          app_asaas_cents: number
+          bipado_por: string
+          codigo: string
+          comissao_cents: number
+          comissao_pct: number
+          conferida_em: string
+          conferido_por: string
+          consultora: string
+          cycle_id: string
+          data: string
+          fechada_em: string
+          fechado_por: string
+          grupo_id: string
+          installment_id: string
+          liquido_cents: number
+          maleta: string
+          origem: string
+          party_id: string
+          pecas_vendidas: number
+          praca: string
+          pre_baixa_id: string
+          remessa: number
+          remessa_id: string
+          representante: string
+          situacao: string
+          status: string
+          venda: string
+          vendido_cents: number
+        }[]
+      }
+      vendas_lista: {
+        Args: {
+          _ate: string
+          _busca?: string
+          _de: string
+          _fonte?: string
+          _remessa?: number
+          _situacao?: string
+        }
         Returns: Json
       }
       visao_unificada_mensal: { Args: { _meses?: number }; Returns: Json }

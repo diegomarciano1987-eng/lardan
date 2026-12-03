@@ -123,8 +123,10 @@ import { Route as AuthenticatedAdminFinanceiroAsaasExtratoRouteImport } from './
 import { Route as AuthenticatedAdminFinanceiroAuditoriaRouteImport } from './routes/_authenticated/admin/financeiro/auditoria'
 import { Route as AuthenticatedAdminFinanceiroCentrosCustoRouteImport } from './routes/_authenticated/admin/financeiro/centros-custo'
 import { Route as AuthenticatedAdminFinanceiroChequesRouteImport } from './routes/_authenticated/admin/financeiro/cheques'
+import { Route as AuthenticatedAdminFinanceiroComissoesRouteImport } from './routes/_authenticated/admin/financeiro/comissoes'
 import { Route as AuthenticatedAdminFinanceiroConciliacaoRouteImport } from './routes/_authenticated/admin/financeiro/conciliacao'
 import { Route as AuthenticatedAdminFinanceiroConfiguracoesRouteImport } from './routes/_authenticated/admin/financeiro/configuracoes'
+import { Route as AuthenticatedAdminFinanceiroContabilidadeRouteImport } from './routes/_authenticated/admin/financeiro/contabilidade'
 import { Route as AuthenticatedAdminFinanceiroContasRouteImport } from './routes/_authenticated/admin/financeiro/contas'
 import { Route as AuthenticatedAdminFinanceiroDfcRouteImport } from './routes/_authenticated/admin/financeiro/dfc'
 import { Route as AuthenticatedAdminFinanceiroDreRouteImport } from './routes/_authenticated/admin/financeiro/dre'
@@ -800,6 +802,12 @@ const AuthenticatedAdminFinanceiroChequesRoute =
     path: '/cheques',
     getParentRoute: () => AuthenticatedAdminFinanceiroRouteRoute,
   } as any)
+const AuthenticatedAdminFinanceiroComissoesRoute =
+  AuthenticatedAdminFinanceiroComissoesRouteImport.update({
+    id: '/comissoes',
+    path: '/comissoes',
+    getParentRoute: () => AuthenticatedAdminFinanceiroRouteRoute,
+  } as any)
 const AuthenticatedAdminFinanceiroConciliacaoRoute =
   AuthenticatedAdminFinanceiroConciliacaoRouteImport.update({
     id: '/conciliacao',
@@ -810,6 +818,12 @@ const AuthenticatedAdminFinanceiroConfiguracoesRoute =
   AuthenticatedAdminFinanceiroConfiguracoesRouteImport.update({
     id: '/configuracoes',
     path: '/configuracoes',
+    getParentRoute: () => AuthenticatedAdminFinanceiroRouteRoute,
+  } as any)
+const AuthenticatedAdminFinanceiroContabilidadeRoute =
+  AuthenticatedAdminFinanceiroContabilidadeRouteImport.update({
+    id: '/contabilidade',
+    path: '/contabilidade',
     getParentRoute: () => AuthenticatedAdminFinanceiroRouteRoute,
   } as any)
 const AuthenticatedAdminFinanceiroContasRoute =
@@ -1173,8 +1187,10 @@ export interface FileRoutesByFullPath {
   '/admin/financeiro/auditoria': typeof AuthenticatedAdminFinanceiroAuditoriaRoute
   '/admin/financeiro/centros-custo': typeof AuthenticatedAdminFinanceiroCentrosCustoRoute
   '/admin/financeiro/cheques': typeof AuthenticatedAdminFinanceiroChequesRoute
+  '/admin/financeiro/comissoes': typeof AuthenticatedAdminFinanceiroComissoesRoute
   '/admin/financeiro/conciliacao': typeof AuthenticatedAdminFinanceiroConciliacaoRoute
   '/admin/financeiro/configuracoes': typeof AuthenticatedAdminFinanceiroConfiguracoesRoute
+  '/admin/financeiro/contabilidade': typeof AuthenticatedAdminFinanceiroContabilidadeRoute
   '/admin/financeiro/contas': typeof AuthenticatedAdminFinanceiroContasRoute
   '/admin/financeiro/dfc': typeof AuthenticatedAdminFinanceiroDfcRoute
   '/admin/financeiro/dre': typeof AuthenticatedAdminFinanceiroDreRoute
@@ -1331,8 +1347,10 @@ export interface FileRoutesByTo {
   '/admin/financeiro/auditoria': typeof AuthenticatedAdminFinanceiroAuditoriaRoute
   '/admin/financeiro/centros-custo': typeof AuthenticatedAdminFinanceiroCentrosCustoRoute
   '/admin/financeiro/cheques': typeof AuthenticatedAdminFinanceiroChequesRoute
+  '/admin/financeiro/comissoes': typeof AuthenticatedAdminFinanceiroComissoesRoute
   '/admin/financeiro/conciliacao': typeof AuthenticatedAdminFinanceiroConciliacaoRoute
   '/admin/financeiro/configuracoes': typeof AuthenticatedAdminFinanceiroConfiguracoesRoute
+  '/admin/financeiro/contabilidade': typeof AuthenticatedAdminFinanceiroContabilidadeRoute
   '/admin/financeiro/contas': typeof AuthenticatedAdminFinanceiroContasRoute
   '/admin/financeiro/dfc': typeof AuthenticatedAdminFinanceiroDfcRoute
   '/admin/financeiro/dre': typeof AuthenticatedAdminFinanceiroDreRoute
@@ -1493,8 +1511,10 @@ export interface FileRoutesById {
   '/_authenticated/admin/financeiro/auditoria': typeof AuthenticatedAdminFinanceiroAuditoriaRoute
   '/_authenticated/admin/financeiro/centros-custo': typeof AuthenticatedAdminFinanceiroCentrosCustoRoute
   '/_authenticated/admin/financeiro/cheques': typeof AuthenticatedAdminFinanceiroChequesRoute
+  '/_authenticated/admin/financeiro/comissoes': typeof AuthenticatedAdminFinanceiroComissoesRoute
   '/_authenticated/admin/financeiro/conciliacao': typeof AuthenticatedAdminFinanceiroConciliacaoRoute
   '/_authenticated/admin/financeiro/configuracoes': typeof AuthenticatedAdminFinanceiroConfiguracoesRoute
+  '/_authenticated/admin/financeiro/contabilidade': typeof AuthenticatedAdminFinanceiroContabilidadeRoute
   '/_authenticated/admin/financeiro/contas': typeof AuthenticatedAdminFinanceiroContasRoute
   '/_authenticated/admin/financeiro/dfc': typeof AuthenticatedAdminFinanceiroDfcRoute
   '/_authenticated/admin/financeiro/dre': typeof AuthenticatedAdminFinanceiroDreRoute
@@ -1655,8 +1675,10 @@ export interface FileRouteTypes {
     | '/admin/financeiro/auditoria'
     | '/admin/financeiro/centros-custo'
     | '/admin/financeiro/cheques'
+    | '/admin/financeiro/comissoes'
     | '/admin/financeiro/conciliacao'
     | '/admin/financeiro/configuracoes'
+    | '/admin/financeiro/contabilidade'
     | '/admin/financeiro/contas'
     | '/admin/financeiro/dfc'
     | '/admin/financeiro/dre'
@@ -1813,8 +1835,10 @@ export interface FileRouteTypes {
     | '/admin/financeiro/auditoria'
     | '/admin/financeiro/centros-custo'
     | '/admin/financeiro/cheques'
+    | '/admin/financeiro/comissoes'
     | '/admin/financeiro/conciliacao'
     | '/admin/financeiro/configuracoes'
+    | '/admin/financeiro/contabilidade'
     | '/admin/financeiro/contas'
     | '/admin/financeiro/dfc'
     | '/admin/financeiro/dre'
@@ -1974,8 +1998,10 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/financeiro/auditoria'
     | '/_authenticated/admin/financeiro/centros-custo'
     | '/_authenticated/admin/financeiro/cheques'
+    | '/_authenticated/admin/financeiro/comissoes'
     | '/_authenticated/admin/financeiro/conciliacao'
     | '/_authenticated/admin/financeiro/configuracoes'
+    | '/_authenticated/admin/financeiro/contabilidade'
     | '/_authenticated/admin/financeiro/contas'
     | '/_authenticated/admin/financeiro/dfc'
     | '/_authenticated/admin/financeiro/dre'
@@ -2911,6 +2937,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminFinanceiroChequesRouteImport
       parentRoute: typeof AuthenticatedAdminFinanceiroRouteRoute
     }
+    '/_authenticated/admin/financeiro/comissoes': {
+      id: '/_authenticated/admin/financeiro/comissoes'
+      path: '/comissoes'
+      fullPath: '/admin/financeiro/comissoes'
+      preLoaderRoute: typeof AuthenticatedAdminFinanceiroComissoesRouteImport
+      parentRoute: typeof AuthenticatedAdminFinanceiroRouteRoute
+    }
     '/_authenticated/admin/financeiro/conciliacao': {
       id: '/_authenticated/admin/financeiro/conciliacao'
       path: '/conciliacao'
@@ -2923,6 +2956,13 @@ declare module '@tanstack/react-router' {
       path: '/configuracoes'
       fullPath: '/admin/financeiro/configuracoes'
       preLoaderRoute: typeof AuthenticatedAdminFinanceiroConfiguracoesRouteImport
+      parentRoute: typeof AuthenticatedAdminFinanceiroRouteRoute
+    }
+    '/_authenticated/admin/financeiro/contabilidade': {
+      id: '/_authenticated/admin/financeiro/contabilidade'
+      path: '/contabilidade'
+      fullPath: '/admin/financeiro/contabilidade'
+      preLoaderRoute: typeof AuthenticatedAdminFinanceiroContabilidadeRouteImport
       parentRoute: typeof AuthenticatedAdminFinanceiroRouteRoute
     }
     '/_authenticated/admin/financeiro/contas': {
@@ -3237,8 +3277,10 @@ interface AuthenticatedAdminFinanceiroRouteRouteChildren {
   AuthenticatedAdminFinanceiroAuditoriaRoute: typeof AuthenticatedAdminFinanceiroAuditoriaRoute
   AuthenticatedAdminFinanceiroCentrosCustoRoute: typeof AuthenticatedAdminFinanceiroCentrosCustoRoute
   AuthenticatedAdminFinanceiroChequesRoute: typeof AuthenticatedAdminFinanceiroChequesRoute
+  AuthenticatedAdminFinanceiroComissoesRoute: typeof AuthenticatedAdminFinanceiroComissoesRoute
   AuthenticatedAdminFinanceiroConciliacaoRoute: typeof AuthenticatedAdminFinanceiroConciliacaoRoute
   AuthenticatedAdminFinanceiroConfiguracoesRoute: typeof AuthenticatedAdminFinanceiroConfiguracoesRoute
+  AuthenticatedAdminFinanceiroContabilidadeRoute: typeof AuthenticatedAdminFinanceiroContabilidadeRoute
   AuthenticatedAdminFinanceiroContasRoute: typeof AuthenticatedAdminFinanceiroContasRoute
   AuthenticatedAdminFinanceiroDfcRoute: typeof AuthenticatedAdminFinanceiroDfcRoute
   AuthenticatedAdminFinanceiroDreRoute: typeof AuthenticatedAdminFinanceiroDreRoute
@@ -3270,10 +3312,14 @@ const AuthenticatedAdminFinanceiroRouteRouteChildren: AuthenticatedAdminFinancei
       AuthenticatedAdminFinanceiroCentrosCustoRoute,
     AuthenticatedAdminFinanceiroChequesRoute:
       AuthenticatedAdminFinanceiroChequesRoute,
+    AuthenticatedAdminFinanceiroComissoesRoute:
+      AuthenticatedAdminFinanceiroComissoesRoute,
     AuthenticatedAdminFinanceiroConciliacaoRoute:
       AuthenticatedAdminFinanceiroConciliacaoRoute,
     AuthenticatedAdminFinanceiroConfiguracoesRoute:
       AuthenticatedAdminFinanceiroConfiguracoesRoute,
+    AuthenticatedAdminFinanceiroContabilidadeRoute:
+      AuthenticatedAdminFinanceiroContabilidadeRoute,
     AuthenticatedAdminFinanceiroContasRoute:
       AuthenticatedAdminFinanceiroContasRoute,
     AuthenticatedAdminFinanceiroDfcRoute: AuthenticatedAdminFinanceiroDfcRoute,

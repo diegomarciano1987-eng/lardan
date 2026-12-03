@@ -200,6 +200,8 @@ export interface FechamentoConsultora {
   valor_enviado_cents: number | null; valor_devolvido_cents: number | null; vendido_cents: number | null; acerto_divergente: boolean | null; sem_cobranca: boolean | null;
   cobranca: { data: string | null; venda_bruta_cents: number | null; venda_liquida_cents: number | null; comissao_cents?: number | null; pago_cents?: number | null; fiado_novo_cents?: number | null; origem?: string } | null;
   notas: Record<string, string>;
+  /** 0455: código da venda (MAL-00738 → VEN-00738) quando o acerto já foi fechado. */
+  venda?: string | null;
 }
 export const notasEFechamentos = (party: string) =>
   call<{ notas: NotaConsultora[]; fechamentos: FechamentoConsultora[] }>("consultora_notas_e_fechamentos", { _party: party });

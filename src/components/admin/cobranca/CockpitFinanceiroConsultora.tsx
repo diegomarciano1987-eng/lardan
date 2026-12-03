@@ -132,9 +132,9 @@ export function CockpitFinanceiroConsultora({ partyId }: { partyId: string }) {
         : nf.error ? <p className="p-5 text-sm text-destructive">{(nf.error as Error).message}</p> : null)}
       {abaAtual === "fechamentos" && nf.data && (nf.data.fechamentos.length ? <>
         <p className="text-xs text-muted-foreground">Cada maleta que ela recebeu, do SmallData e da Lardan: o que foi, o que voltou, o que vendeu, o acerto e as notas.</p>
-        <Tabela cab={["Origem", "Remessa / maleta", "Enviada", "Fechamento", "Situação", "Peças env. / dev. / vend.", "Enviado", "Vendido", "Comissão", "A pagar / pago", "Notas"]} linhas={nf.data.fechamentos.map((f) => [
+        <Tabela cab={["Origem", "Remessa / maleta / venda", "Enviada", "Fechamento", "Situação", "Peças env. / dev. / vend.", "Enviado", "Vendido", "Comissão", "A pagar / pago", "Notas"]} linhas={nf.data.fechamentos.map((f) => [
           f.origem === "lardan" ? "Lardan" : "SmallData",
-          <span>{f.remessa ?? "—"} · <AbrirMaleta cycleId={f.origem === "lardan" ? f.id : null} texto={f.maleta} /></span>,
+          <span>{f.remessa ?? "—"} · <AbrirMaleta cycleId={f.origem === "lardan" ? f.id : null} texto={f.maleta} />{f.venda ? <Link to="/admin/financeiro/comissoes" search={{ aba: "vendas", q: f.venda }} className="ml-1 rounded-full border border-line px-1.5 py-0.5 text-[11px] font-semibold hover:border-champagne" title="Abrir a venda na Central de Comissões">{f.venda}</Link> : null}</span>,
           dataBR(f.enviada), dataBR(f.fechamento),
           <span className={f.acerto_divergente ? "text-destructive" : ""}>{SIT_FECH[f.situacao] ?? f.situacao}{f.acerto_divergente ? " · divergente" : ""}{f.sem_cobranca ? " · sem cobrança" : ""}</span>,
           <span className="font-mono tabular-nums">{f.pecas_enviadas ?? "—"} / {f.pecas_devolvidas ?? "—"} / {f.pecas_vendidas ?? "—"}</span>,

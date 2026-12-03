@@ -64,3 +64,5 @@
 - Settlement module lives in src/components/acertos and uses protected acerto_* RPCs over the existing pre-baixa and Asaas engines; never introduce parallel settlement math. Combined payments reserve cheque custody through asaas_saldo_cobravel, never as a settlement. Why: shared totals, portfolio authorization and audited cash.
 
 - Reports use rel_* and print-only branding. Why: one financial source.
+
+- Every closed maleta acerto is a Lardan sale: venda_codigo(kit code, cycle_no) turns MAL-00738 into VEN-00738 (VEN-00738-2 for a reused kit's second cycle). Commissions, acertos and vendas read kit_pre_baixas through vendas_base/acertos_resultado/comissoes_consultoras (0455); the Conta Azul "COMISSÃO CONSULTORAS" account is history only. The sale NF-e is 1/3 of the retail price of each piece sold (src/lib/focus/nfe.ts). Why: one sale code and one commission source from the acerto.

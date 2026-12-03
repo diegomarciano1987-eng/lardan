@@ -29,6 +29,18 @@ export const AREAS_FINANCEIRAS: AreaFinanceira[] = [
     capacidade: "finance.dashboard.view",
   },
   {
+    to: "/admin/financeiro/comissoes",
+    label: "Comissões",
+    descricao: "Comissão por consultora, acertos e vendas (VEN)",
+    capacidade: "finance.view",
+  },
+  {
+    to: "/admin/financeiro/contabilidade",
+    label: "Contabilidade",
+    descricao: "Notas, XML e pacote do contador",
+    capacidade: "finance.view",
+  },
+  {
     to: "/admin/financeiro/pagar-receber",
     label: "Pagar e receber",
     descricao: "Tudo a receber e a pagar, por parcela",
@@ -131,6 +143,7 @@ export const AREAS_FINANCEIRAS: AreaFinanceira[] = [
 /** Destinos principais da faixa; o restante fica no grupo "Mais". */
 const PRINCIPAIS = new Set([
   "/admin/financeiro/relatorios",
+  "/admin/financeiro/comissoes",
   "/admin/financeiro",
   "/admin/financeiro/pagar-receber",
   "/admin/financeiro/contas",

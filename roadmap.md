@@ -207,3 +207,11 @@
 - [x] Logo e identificação na impressão de todos os relatórios; página no rodapé.
 - [x] Testes isolados e conferência autenticada das sete abas com provas.
 - [ ] Publicar — aguarda autorização específica do Diego para 0450.
+
+## 03/12 — Recompra do mesmo fornecedor (cadastro de produtos)
+- [ ] Referência do fornecedor ao lado do código legado, pesquisável, com aviso "já existe, quer dar entrada nela?"
+- [ ] Entrada de compra com histórico (só compra e custo; estoque continua pelo leitor de entrada — Diego, 03/12)
+- [ ] Custo médio ponderado automático e último custo pago
+- [ ] Alerta de margem mínima
+- [ ] Vínculo entre cadastros da mesma referência do fornecedor e arquivar o antigo sem estoque
+- [ ] Testes isolados e provas com telas

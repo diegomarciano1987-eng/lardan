@@ -7,6 +7,7 @@ import { Bar, BarChart, CartesianGrid, ComposedChart, Line, LineChart, Responsiv
 import { AlertTriangle, Lightbulb } from "lucide-react";
 import { ErrorState, Skeleton } from "@/components/admin/ui";
 import { brl, compacto, pct, relPainel, rotuloMes, variacao, type Filtros, type Painel } from "@/lib/relatorios";
+import { COMISSAO_MINIMA_PCT, comissaoAbaixoDoMinimo, comissaoPctDaReceita, diasDeCaixa } from "@/lib/relatorios-alertas";
 import { Exportar, BarraFina, Cartao, COR, Dica, EIXO, eixoValor, Kpi, Legenda } from "./comum";
 
 const st = (v: number, e: number) => (e > 0 ? (100 * v) / e : null);
@@ -22,10 +23,16 @@ function insights(p: Painel): { tom: "bom" | "alerta" | "info"; texto: string }[
   if (inad !== null) out.push({ tom: inad > 30 ? "alerta" : "info", texto: `Inadimplência acima de 30 dias (sem maletas perdidas): ${pct(inad)} da carteira.` });
   const semComissao = p.serie.filter((m) => m.receita_cents > 0 && m.comissao_cents === 0).map((m) => rotuloMes(m.mes));
   if (semComissao.length) out.push({ tom: "alerta", texto: `Sem comissão de consultoras (4.3.2) lançada em: ${semComissao.slice(-3).join(", ")}. A DRE desses meses está sem a maior despesa comercial.` });
-  const fixo = p.dre.despesas_cents;
+  const comissaoBaixa = p.serie.filter((m) => m.comissao_cents > 0 && comissaoAbaixoDoMinimo(m.receita_cents, m.comissao_cents))
+    .map((m) => `${rotuloMes(m.mes)} (${pct(comissaoPctDaReceita(m.receita_cents, m.comissao_cents) ?? 0)})`);
+  if (comissaoBaixa.length) out.push({ tom: "alerta", texto: `Comissão de consultoras (4.3.2) abaixo de ${COMISSAO_MINIMA_PCT}% da receita em: ${comissaoBaixa.slice(-3).join(", ")}. Provavelmente falta lançar a comissão desses meses.` });
   const saldo = Number(p.financeiro["saldo_contas_cents"] ?? 0);
-  const dias = Math.max(1, (new Date(`${p.periodo.ate}T12:00`).getTime() - new Date(`${p.periodo.de}T12:00`).getTime()) / 864e5 + 1);
-  if (fixo > 0) out.push({ tom: "info", texto: `Caixa em contas cobre ${Math.round(saldo / (fixo / dias))} dias das despesas do período.` });
+  const saidas = Number(p.financeiro["pago_periodo_cents"] ?? 0);
+  // as saídas pagas só existem até hoje: o ritmo é medido pelos dias já corridos do período
+  const fimPago = Math.min(new Date(`${p.periodo.ate}T12:00`).getTime(), Date.now());
+  const dias = Math.max(1, Math.floor((fimPago - new Date(`${p.periodo.de}T12:00`).getTime()) / 864e5) + 1);
+  const cobre = diasDeCaixa(saldo, saidas, dias);
+  if (cobre !== null) out.push({ tom: cobre < 15 ? "alerta" : "info", texto: `Caixa em contas cobre ${cobre} dias de todas as saídas pagas no período (despesas, custos, comissões, empréstimos e demais pagamentos).` });
   return out;
 }
 

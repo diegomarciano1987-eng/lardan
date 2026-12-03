@@ -1,8 +1,24 @@
 # Roadmap — correções imediatas 17/11
 
+## 03/12 noite — Pedido do Daniel (análise financeira) — etapas
+- [x] Alerta de comissão por % da receita (abaixo de 25%) no Painel e em "DRE e comissão".
+- [x] Cobertura de caixa do Painel contando todas as saídas pagas, pelos dias corridos.
+- [x] Título de teste HOMOLOG-CLASS-1792193113138 (2026-025589) cancelado e baixa de teste estornada.
+- [x] Conferências do item 5 respondidas com dados (/mnt/documents/analise-pedido-daniel-0468).
+- [ ] SmallData completo + comissão (bruto − líquido): aguarda Daniel mandar cobrancas.csv, fiados.csv, pagamentos.csv (jan/2026 até hoje) e nova carga dos demais desde 23/10. Histórico no Cloud para em 22/10; os três arquivos estão com zero linhas.
+- [ ] Painel com a mesma receita da DRE (hoje soma 7.1.7, 7.1.5 e 7.1.6: R$ 48 mil a mais).
+- [ ] Fechamento de mês: incluir comissão e títulos sem cobrança na lista de pendências.
+- [ ] Competência das compras parceladas de jul/ago (Tracker R$ 144.633,57; Sistema novo R$ 66.255,00; Advogado R$ 26.000,00): aguarda confirmação do Daniel.
+- [ ] Isabela Fernandes: R$ 14,36 sem cobrança — Daniel decide.
+- [ ] DFC 13 semanas.
+- [ ] PDD e baixa de carteira antiga: aguarda política por faixa de atraso do Daniel.
+- [ ] CMV real, estoque, giro e sell-through por coleção (depende do custo médio pelos pedidos de compra).
+- [ ] Cobrança: meta por faixa, % recuperado, promessas, acordos em bloco, meta por cobradora.
+- [ ] Relatórios: ciclo de 6 semanas, por maleta, rentabilidade por revendedora/representante/praça, Excel e PDF em todos.
+
 ## 03/12 noite — SEFAZ só de 30/11 em diante, busca automática e guia do Daniel (0466–0467)
-- [x] Data de corte 30/11/2026: a busca pula nota anterior (não grava, não manda ciência, não baixa XML).
-- [x] As 12 notas anteriores já puxadas foram para "Ignorada" com motivo (voltam pelo botão).
+- [x] Data de corte 01/11/2026 (Diego mudou de 30/11 para novembro inteiro): a busca pula nota anterior (não grava, não manda ciência, não baixa XML).
+- [x] As 9 notas anteriores a novembro ficaram "Ignorada" com motivo; as 3 de novembro voltaram para a lista.
 - [x] Busca sozinha às 8h e às 14h (agendamento compras-sincronizar-notas); o botão continua.
 - [x] Guia em PDF para o Daniel (/mnt/documents/provas-compras-notas-0462/Guia-do-Daniel-Compras-da-nota-ao-estoque.pdf).
 - [ ] Publicar: a busca automática só começa a rodar depois de publicado (aguarda autorização do Diego).

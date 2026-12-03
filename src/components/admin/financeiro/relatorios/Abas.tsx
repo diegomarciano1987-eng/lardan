@@ -10,6 +10,7 @@ import {
   brl, compacto, dataBR, pct, relCobranca, relContas, relDreMensal, relProdutos, relRanking, rotuloMes,
   type Criterio, type Filtros,
 } from "@/lib/relatorios";
+import { COMISSAO_MINIMA_PCT, comissaoAbaixoDoMinimo, comissaoPctDaReceita } from "@/lib/relatorios-alertas";
 import { BarraFina, botaoChip, Cartao, COR, Dica, EIXO, eixoValor, Exportar, Kpi, Legenda } from "./comum";
 
 const th = "py-2 pr-3 text-left text-[11px] font-semibold tracking-[0.06em] text-ledger-muted uppercase whitespace-nowrap";
@@ -322,12 +323,20 @@ export function DreMensal({ f }: { f: Filtros }) {
   const m = (q.data ?? []).map((x) => ({ ...x, rot: rotuloMes(x.mes), lucro_cents: x.resultado_cents }));
   if (!q.data) return carregando;
   const semComissao = m.filter((x) => x.alerta_comissao || (x.receita_cents > 0 && x.comissao_consultoras_cents === 0));
+  const comissaoBaixa = m.filter((x) => x.comissao_consultoras_cents > 0 && comissaoAbaixoDoMinimo(x.receita_cents, x.comissao_consultoras_cents));
   return (
     <div className="space-y-4">
       {semComissao.length > 0 && (
         <p className="rounded-[12px] border border-warning/50 bg-cream-2 px-3 py-2 text-sm">
           <strong>Comissão das consultoras faltando na DRE:</strong> {semComissao.map((x) => x.rot).join(", ")}. Há receita (ou acertos com comissão calculada) e nenhum título 4.3.2 —
           o resultado desses meses está maior do que o real.
+        </p>
+      )}
+      {comissaoBaixa.length > 0 && (
+        <p className="rounded-[12px] border border-warning/50 bg-cream-2 px-3 py-2 text-sm">
+          <strong>Comissão das consultoras abaixo de {COMISSAO_MINIMA_PCT}% da receita:</strong>{" "}
+          {comissaoBaixa.map((x) => `${x.rot} (${pct(comissaoPctDaReceita(x.receita_cents, x.comissao_consultoras_cents) ?? 0)})`).join(", ")}.
+          Provavelmente falta lançar a comissão desses meses — o resultado está maior do que o real.
         </p>
       )}
       <Cartao titulo="Receita, gastos e resultado por mês" sub="Competência (mesmo motor da DRE)"

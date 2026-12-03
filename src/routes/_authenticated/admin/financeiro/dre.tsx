@@ -65,6 +65,7 @@ const ROTULO_CASCATA: Record<string, string> = {
   comerciais: "Comerciais",
   perdas: "Perdas",
   administrativas: "Administrativas",
+  recuperacao_credito: "Recup. crédito",
   financeiro: "Financeiro",
   depreciacao_ir: "Deprec./IR",
   fora_estrutura: "Fora da estrutura",

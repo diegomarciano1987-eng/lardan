@@ -420,7 +420,7 @@ export function TituloSheet({
                     placeholder="Parcela"
                   />
                   <SmartSelect
-                    options={(contas.data ?? []).map((c) => ({ value: c.id, label: c.nome }))}
+                    options={(contas.data ?? []).map((c) => ({ value: c.id, label: c.is_active ? c.nome : `${c.nome} (inativa · só data anterior a hoje)` }))}
                     value={conta}
                     onChange={setConta}
                     placeholder="Conta ou caixa"

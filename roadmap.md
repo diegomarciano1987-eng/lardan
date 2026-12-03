@@ -1,15 +1,29 @@
 # Roadmap — correções imediatas 17/11
 
+## 03/12 tarde — Pacote 0457/0458: remessas unidas e respostas do Daniel
+- [x] Remessas 934 e 935 unidas na 935 (lote e533eb8a-abeb-4ac2-9738-ad6b16684581, desfazível).
+- [x] DRE: linha "Recuperação de crédito" fora do EBITDA com a conta 7.1.7.
+- [x] Cruzamento das 62 pessoas com cobrança Asaas sem título x títulos do Cloud (planilha em /mnt/documents/provas-financeiro-0457).
+- [x] (b) Trava de título manual com o mesmo valor de cobrança Asaas aberta sem título.
+- [x] (f) Busca por valor em títulos e contas a pagar/receber (sem acento já existia).
+- [x] Testes isolados do 0457/0458 (7 testes, 53 verificações, 0 falhas).
+- [x] Lara (cód. 814): Pix de R$ 300,00 de 26/10 conciliado no título 2026-027142 (ficam R$ 179,79) e teste HOMOLOG de R$ 500 cancelado.
+- [x] (a) Fatura nova tira a anterior (0460): ao gerar nova fatura para uma parcela que já tem fatura aberta, a antiga é cancelada no Asaas, sem baixa (Diego, 03/12).
+- [x] (c) Cobrança Asaas visível na ficha da consultora, com botão de cancelar sem baixa (0459) — falta conferir a tela no navegador.
+- [x] (d) Permitir baixa de título em conta inativa só com data passada (0460), para lançar recebimentos antigos dela (Diego, 03/12).
+- [x] (e) Regras de cheque: Diego confirmou em 03/12 que o modelo atual já está certo; nada a mudar.
+- [ ] Comissão automática: aguardando o relatório do sistema antigo (venda bruta e líquida por acerto desde 01/11).
+
 ## 03/12 — Pacote 0452: respostas do Daniel (financeiro) e recompra de produtos
 - [x] DRE: 7.1.1 Empréstimos e os dois acertos de saldo fora do resultado; empréstimos como financiamento no fluxo de caixa; 6.1.3 em Despesas comerciais.
 - [x] Cobrança: maletas perdidas fora do controle geral (seguem na aba própria e na ficha).
 - [x] Relatório 13a: só quem tem excesso + coluna do que ainda não tem título no Cloud.
 - [x] Silvana (R$ 181,56) e Edina (R$ 110,96): títulos cancelados.
 - [x] Provas em tela e testes isolados do 0452–0454 (33 testes, 0 falhas). Provas em /mnt/documents/provas-financeiro-0452.
-- [ ] Teste HOMOLOG R$ 500: R$ 300 são um Pix real no Santander (26/10) conciliado no título de teste — precisa desfazer a conciliação na Mesa e lançar na pessoa certa (depende do Daniel/Diego).
+- [x] Teste HOMOLOG R$ 500: Pix de R$ 300 passado para a Lara (cód. 814) e título de teste cancelado em 03/12.
 - [x] Fatura apagada no Asaas e nunca paga cancela sozinha o título nascido dela (0453): 13 títulos, R$ 4.529,06.
 - [ ] Comissão automática das consultoras a partir de 01/11/2026 (Diego confirmou em 03/12) — TRAVADA: histórico SmallData no Cloud vai até 22/10 e não traz venda bruta; nenhuma maleta do Cloud fechada. Falta o relatório do sistema antigo com venda bruta e líquida por acerto. Conta financeira "COMISSÃO CONSULTORAS" fica guardada, nunca apagada. Escopo: venda total em 3.1.1 + comissão em 4.3.2, tela de acompanhamento, "quanto já ganhei" no app; conta manual sem novos lançamentos, histórico mantido.
-- [ ] Produtos: referência do fornecedor, entrada de compra, custo médio, alerta de margem e vínculo entre cadastros.
+- [x] Produtos: referência do fornecedor, entrada de compra, custo médio, alerta de margem e vínculo entre cadastros (0455–0456).
 - [ ] Perguntas em aberto do Daniel: CMV pelo custo vendido e painel de indicadores do consignado.
 
 ## 01/12 — Pacote 0443: depois da aprovação, régua da Lara e período da maleta

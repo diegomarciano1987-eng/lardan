@@ -134,6 +134,15 @@ export interface CockpitFinanceiro {
 }
 export const cockpitFinanceiro = (party: string) => call<CockpitFinanceiro>("consultora_cockpit_financeiro", { _party: party });
 
+/** 0459: cobranças da pessoa no Asaas (com ou sem título no Lardan). Somente leitura. */
+export interface CobrancaAsaasPessoa {
+  id: string; external_id: string; valor_cents: number; vencimento: string | null; pago_em: string | null;
+  status: string | null; forma: string | null; invoice_url: string | null;
+  title_id: string | null; titulo: string | null; titulo_status: string | null; installment_id: string | null;
+  aberta: boolean; acordo: boolean;
+}
+export const cobrancasAsaasDaPessoa = (party: string) => call<CobrancaAsaasPessoa[]>("consultora_cobrancas_asaas", { _party: party });
+
 /** 0149: histórico financeiro do SmallData da consultora (acertos, fiados, pagamentos). Somente leitura. */
 export interface FinanceiroSmallData {
   codigos: number[];

@@ -18971,6 +18971,115 @@ export type Database = {
         }
         Relationships: []
       }
+      remessa_uniao_log: {
+        Row: {
+          antes: string | null
+          coluna: string
+          criado_em: string
+          depois: string | null
+          desfeito_em: string | null
+          lote: string
+          registro_id: string
+          seq: number
+          tabela: string
+        }
+        ComputedFields: never
+        Insert: {
+          antes?: string | null
+          coluna: string
+          criado_em?: string
+          depois?: string | null
+          desfeito_em?: string | null
+          lote: string
+          registro_id: string
+          seq?: never
+          tabela: string
+        }
+        Update: {
+          antes?: string | null
+          coluna?: string
+          criado_em?: string
+          depois?: string | null
+          desfeito_em?: string | null
+          lote?: string
+          registro_id?: string
+          seq?: never
+          tabela?: string
+        }
+        Relationships: []
+      }
+      remessa_unioes: {
+        Row: {
+          criado_em: string
+          criado_por: string | null
+          desfeita_em: string | null
+          desfeita_motivo: string | null
+          desfeita_por: string | null
+          destino_remessa_id: string
+          id: string
+          lote: string
+          motivo: string
+          origem_remessa_id: string
+          resumo: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          criado_em?: string
+          criado_por?: string | null
+          desfeita_em?: string | null
+          desfeita_motivo?: string | null
+          desfeita_por?: string | null
+          destino_remessa_id: string
+          id?: string
+          lote: string
+          motivo: string
+          origem_remessa_id: string
+          resumo?: NonNullable<Json>
+        }
+        Update: {
+          criado_em?: string
+          criado_por?: string | null
+          desfeita_em?: string | null
+          desfeita_motivo?: string | null
+          desfeita_por?: string | null
+          destino_remessa_id?: string
+          id?: string
+          lote?: string
+          motivo?: string
+          origem_remessa_id?: string
+          resumo?: NonNullable<Json>
+        }
+        Relationships: [
+          {
+            foreignKeyName: "remessa_unioes_destino_remessa_id_fkey"
+            columns: ["destino_remessa_id"]
+            isOneToOne: false
+            referencedRelation: "colab_v_remessas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "remessa_unioes_destino_remessa_id_fkey"
+            columns: ["destino_remessa_id"]
+            isOneToOne: false
+            referencedRelation: "remessas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "remessa_unioes_origem_remessa_id_fkey"
+            columns: ["origem_remessa_id"]
+            isOneToOne: false
+            referencedRelation: "colab_v_remessas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "remessa_unioes_origem_remessa_id_fkey"
+            columns: ["origem_remessa_id"]
+            isOneToOne: false
+            referencedRelation: "remessas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       remessas: {
         Row: {
           comercial_interno: boolean
@@ -23818,6 +23927,7 @@ export type Database = {
       busca_casa: { Args: { _alvo: string; _termo: string }; Returns: boolean }
       busca_norm: { Args: { _t: string }; Returns: string }
       busca_padroes: { Args: { _t: string }; Returns: string[] }
+      busca_valor_cents: { Args: { _termo: string }; Returns: number }
       can_manage_catalog: { Args: { _user_id: string }; Returns: boolean }
       can_manage_content: { Args: { _user_id: string }; Returns: boolean }
       can_manage_kits: { Args: { _user_id: string }; Returns: boolean }
@@ -24646,6 +24756,7 @@ export type Database = {
         Args: { _forma: string; _order: string; _parcelas: number }
         Returns: Json
       }
+      consultora_cobrancas_asaas: { Args: { _party: string }; Returns: Json }
       consultora_cockpit_financeiro: { Args: { _party: string }; Returns: Json }
       consultora_codigo_proximo: {
         Args: Record<PropertyKey, never>
@@ -28285,6 +28396,18 @@ export type Database = {
           status: string
           valor_cents: number
         }[]
+      }
+      remessas_unir: {
+        Args: { _destino: string; _motivo: string; _origem: string }
+        Returns: Json
+      }
+      remessas_unir_desfazer: {
+        Args: { _lote: string; _motivo: string }
+        Returns: Json
+      }
+      remessas_unir_previa: {
+        Args: { _destino: string; _origem: string }
+        Returns: Json
       }
       rep_abertura_rua_cadastrar: {
         Args: { _dados: Json; _perfil: Json; _rep: string }

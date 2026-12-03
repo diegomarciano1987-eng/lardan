@@ -156,7 +156,7 @@ describe("0450 — Central de Relatórios", () => {
     expect(c.dados.linhas.length).toBe(2);
     expect(Number(c.dados.totais.saldo_cents)).toBe(790000);
     expect(presente(c.dados.linhas.find((x) => x.origem === "Maletas perdidas")).atraso).toBe(200);
-    // Asaas: duas cobranças abertas da mesma pessoa aparecem como suspeita
+    // Asaas: duas cobranças abertas da mesma pessoa, dentro da dívida
     const acc = await um<{ id: string }>(`insert into public.asaas_accounts (label, environment, state, opening_balance_strategy, external_account_id, is_active, modo_execucao, ambiente_provedor, secret_ref, config_status)
                                            values ($1,'producao','producao_conectada','ignorar_anteriores',$2,true,'conectado','producao','ASAAS_PRODUCAO_REL','producao_configurada') returning id`, [`REL ${marca}`, `acc_rel_${marca}`]);
     for (const [i, v] of [[1, 93863], [2, 63863]] as const)
@@ -164,7 +164,8 @@ describe("0450 — Central de Relatórios", () => {
                         values ($1,$2,'cus_rel',$3,$4,'BOLETO','PENDING',$5)`, [acc.id, `pay_rel_${marca}_${i}`, v, dia(15 + i), cons.partyId]);
     const cb = await rpc<{ asaas_suspeitas: { party_id: string; cobrancas: number }[]; maiores_devedoras: unknown[] }>(master, "rel_cobranca", { _de: DE, _ate: ATE });
     expect(cb.erro).toBeNull();
-    expect(cb.dados.asaas_suspeitas.find((x) => x.party_id === cons.partyId)?.cobrancas).toBe(2);
+    // 0452: duas cobranças que cabem na dívida do Cloud (excesso zero) não entram mais na lista do 13a
+    expect(cb.dados.asaas_suspeitas.find((x) => x.party_id === cons.partyId)).toBeUndefined();
   }, 60000);
 
   test("DRE por mês: alerta quando há comissão calculada nos acertos e nenhum título 4.3.2", async () => {

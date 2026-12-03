@@ -91,7 +91,7 @@ export interface Cobranca {
   recebido_por_origem: { origem: string; cents: number }[];
   recuperacao: { recebido_de_vencidos_cents: number; faixas: Record<string, number> };
   promessas: { quantidade: number; prometido_cents: number; por_status: Record<string, number> | null };
-  asaas_suspeitas: { party_id: string | null; pessoa: string | null; cobrancas: number; asaas_cents: number; divida_cloud_cents: number; excesso_cents: number; vencimentos: string }[];
+  asaas_suspeitas: { party_id: string | null; pessoa: string | null; cobrancas: number; asaas_cents: number; divida_cloud_cents: number; excesso_cents: number; sem_titulo_cents?: number; vencimentos: string }[];
   maiores_devedoras: { pessoa: string; vencido_cents: number; maior_atraso: number; parcelas: number }[];
 }
 export interface MesDre {

@@ -4297,6 +4297,7 @@ export type Database = {
           business_entity_id: string | null
           codigo: string
           created_at: string
+          dfc_atividade: string | null
           id: string
           is_active: boolean
           natureza: Database["public"]["Enums"]["fin_account_nature"]
@@ -4312,6 +4313,7 @@ export type Database = {
           business_entity_id?: string | null
           codigo: string
           created_at?: string
+          dfc_atividade?: string | null
           id?: string
           is_active?: boolean
           natureza: Database["public"]["Enums"]["fin_account_nature"]
@@ -4326,6 +4328,7 @@ export type Database = {
           business_entity_id?: string | null
           codigo?: string
           created_at?: string
+          dfc_atividade?: string | null
           id?: string
           is_active?: boolean
           natureza?: Database["public"]["Enums"]["fin_account_nature"]
@@ -23619,6 +23622,10 @@ export type Database = {
       }
       asaas_smalldata_plano: { Args: { _parties?: string[] }; Returns: Json }
       asaas_titulo_ext_livre: { Args: { _external: string }; Returns: string }
+      asaas_titulo_fatura_apagada_cancelar: {
+        Args: { _charge: string }
+        Returns: boolean
+      }
       asaas_vincular_interno: {
         Args: {
           _actor: string

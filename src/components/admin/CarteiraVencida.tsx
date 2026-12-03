@@ -10,7 +10,7 @@ import { formatBRLFromCents, formatInt } from "@/components/admin/ui";
 
 export type CarteiraVencidaDados = {
   data: string; vencido_cents: number; a_vencer_cents: number; carteira_cents: number;
-  devedoras: number; devedoras_vencidas: number; inadimplencia_pct: number;
+  devedoras: number; devedoras_vencidas: number; inadimplencia_pct: number; maletas_perdidas_cents?: number;
   faixas: { faixa: string; rotulo: string; cents: number; parcelas: number }[];
 };
 
@@ -24,7 +24,7 @@ export const carteiraVencidaQuery = {
   staleTime: 60_000,
 };
 
-const DICA = "Carteira vencida = soma do que falta receber de todas as parcelas já vencidas, de qualquer época (inclui fiado e dívidas antigas). É o mesmo número da Cobrança. Inadimplência = vencido ÷ tudo que está em aberto (vencido + a vencer).";
+const DICA = "Carteira vencida = soma do que falta receber de todas as parcelas já vencidas, de qualquer época (inclui fiado e dívidas antigas). É o mesmo número da Cobrança. Maletas perdidas ficam à parte e não entram aqui. Inadimplência = vencido ÷ tudo que está em aberto (vencido + a vencer).";
 
 /** Bloco completo (Início e Financeiro). `compacto` mostra só as faixas (Cobrança). */
 export function CarteiraVencida({ compacto = false }: { compacto?: boolean }) {
@@ -32,6 +32,7 @@ export function CarteiraVencida({ compacto = false }: { compacto?: boolean }) {
   if (q.isError) return null; // sem permissão de financeiro nem de cobrança: o bloco simplesmente não aparece
   const d = q.data;
   const total = Number(d?.vencido_cents ?? 0);
+  const perdidas = Number(d?.maletas_perdidas_cents ?? 0);
 
   const faixas = (
     <div className="space-y-2">
@@ -58,7 +59,7 @@ export function CarteiraVencida({ compacto = false }: { compacto?: boolean }) {
     return (
       <section className="rounded-xl border border-border bg-card p-4" title={DICA}>
         <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2 text-xs text-muted-foreground">
-          <span>Idade da dívida vencida</span>
+          <span>Idade da dívida vencida{perdidas > 0 && <> · maletas perdidas à parte: <b className="num text-foreground">{formatBRLFromCents(perdidas)}</b></>}</span>
           <span>Inadimplência <b className="num text-foreground">{d ? `${String(d.inadimplencia_pct).replace(".", ",")}%` : "…"}</b> da carteira em aberto</span>
         </div>
         {faixas}
@@ -89,6 +90,7 @@ export function CarteiraVencida({ compacto = false }: { compacto?: boolean }) {
       </div>
       {faixas}
       <p className="text-xs text-ledger-muted">
+        {perdidas > 0 && <>Maletas perdidas são cobradas à parte e não entram neste número: <b className="num text-ledger-text">{formatBRLFromCents(perdidas)}</b> em aberto.{" "}</>}
         O card "Vencido a receber no período" acima mostra só o que venceu dentro do período escolhido.{" "}
         <Link to="/admin/cobranca" className="font-semibold text-bronze underline-offset-4 hover:underline">Abrir a Cobrança</Link>
       </p>

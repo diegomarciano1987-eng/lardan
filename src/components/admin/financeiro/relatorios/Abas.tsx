@@ -286,20 +286,21 @@ export function CobrancaRelatorio({ f }: { f: Filtros }) {
           </div>
         </Cartao>
       </div>
-      <Cartao className="border-asaas" titulo="Cobranças Asaas abertas: mais de uma por pessoa ou acima da dívida no Cloud"
-        sub="Relatório 13a do Daniel. Regra: um valor só por pessoa. Confira antes de cancelar no Asaas."
+      <Cartao className="border-asaas" titulo="Cobranças Asaas abertas acima da dívida no Cloud"
+        sub="Relatório 13a do Daniel. Só aparece quem tem excesso. “Ainda sem título no Cloud” é fatura criada direto no Asaas que falta lançar: nesses casos vale o valor do Asaas."
         acao={<Exportar nome="asaas-duplicidade" linhas={c.asaas_suspeitas as unknown as Record<string, unknown>[]} colunas={[
           { chave: "pessoa", titulo: "Pessoa" }, { chave: "cobrancas", titulo: "Cobranças abertas" }, { chave: "asaas_cents", titulo: "Soma no Asaas", tipo: "brl" },
-          { chave: "divida_cloud_cents", titulo: "Dívida no Cloud", tipo: "brl" }, { chave: "excesso_cents", titulo: "Excesso", tipo: "brl" }, { chave: "vencimentos", titulo: "Vencimentos" }]} />}>
-        {!c.asaas_suspeitas.length ? <p className="text-sm text-ledger-muted">Nenhuma pessoa com cobrança Asaas duplicada ou acima da dívida.</p> : (
+          { chave: "divida_cloud_cents", titulo: "Dívida no Cloud", tipo: "brl" }, { chave: "excesso_cents", titulo: "Excesso", tipo: "brl" }, { chave: "sem_titulo_cents", titulo: "Ainda sem título no Cloud", tipo: "brl" }, { chave: "vencimentos", titulo: "Vencimentos" }]} />}>
+        {!c.asaas_suspeitas.length ? <p className="text-sm text-ledger-muted">Nenhuma pessoa com cobrança Asaas acima da dívida.</p> : (
           <div className="max-h-96 overflow-auto">
             <table className="w-full text-sm">
-              <thead><tr>{["Pessoa", "Cobranças", "Soma no Asaas", "Dívida no Cloud", "Excesso", "Vencimentos"].map((h) => <th key={h} className={th}>{h}</th>)}</tr></thead>
+              <thead><tr>{["Pessoa", "Cobranças", "Soma no Asaas", "Dívida no Cloud", "Excesso", "Ainda sem título no Cloud", "Vencimentos"].map((h) => <th key={h} className={th}>{h}</th>)}</tr></thead>
               <tbody>{c.asaas_suspeitas.map((s, i) => (
                 <tr key={i} className="border-t border-line-soft">
                   <td className={td}>{s.pessoa ?? "Sem cadastro (cus_)"}</td><td className={`${td} tabular-nums`}>{s.cobrancas}</td>
                   <td className={`${td} tabular-nums`}>{brl(s.asaas_cents)}</td><td className={`${td} tabular-nums`}>{brl(s.divida_cloud_cents)}</td>
                   <td className={`${td} tabular-nums font-semibold`} style={{ color: s.excesso_cents > 0 ? COR.desce : undefined }}>{brl(s.excesso_cents)}</td>
+                  <td className={`${td} tabular-nums`}>{brl(s.sem_titulo_cents ?? 0)}</td>
                   <td className={`${td} text-xs text-ledger-muted`}>{s.vencimentos}</td>
                 </tr>))}</tbody>
             </table>

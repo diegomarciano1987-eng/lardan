@@ -3165,6 +3165,27 @@
       "when": 1796306241057,
       "tag": "0451_central_relatorios_cheque_guarda_0450",
       "breakpoints": true
+    },
+    {
+      "idx": 452,
+      "version": "7",
+      "when": 1796310539264,
+      "tag": "0452_financeiro_ajustes_0452",
+      "breakpoints": true
+    },
+    {
+      "idx": 453,
+      "version": "7",
+      "when": 1796310655371,
+      "tag": "0453_asaas_fatura_apagada_cancela_titulo_0453",
+      "breakpoints": true
+    },
+    {
+      "idx": 454,
+      "version": "7",
+      "when": 1796310759753,
+      "tag": "0454_carteira_vencida_sem_perdidas_0454",
+      "breakpoints": true
     }
   ]
 }

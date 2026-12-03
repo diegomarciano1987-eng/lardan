@@ -177,6 +177,38 @@ describe("0455 — Vendas, Acertos, Comissões e Contabilidade", () => {
     expect(m.dados.filter((x) => x.tipo === "recebimento").length).toBeGreaterThanOrEqual(3);
   }, 60000);
 
+  test("SmallData (0462): a nota de venda é a do tipo V; autorizada/cancelada entram certo na Contabilidade", async () => {
+    const rem = 700000 + Math.floor(Math.random() * 90000), cod = 800000 + Math.floor(Math.random() * 90000), nf = 9000000 + Math.floor(Math.random() * 900000);
+    await adm.unsafe(`insert into public.legado_remessas (numero, status, emissao) values ($1,'fechada','2020-02-01')`, [rem]);
+    await adm.unsafe(`insert into public.legado_consultoras (codcli, nome) values ($1,$2)`, [cod, `SD ${marca}`]);
+    await adm.unsafe(`insert into public.legado_maletas (remessa, codcli, kit, emissao, fechamento, pecas_enviadas, pecas_devolvidas, valor_enviado_cents, valor_devolvido_cents, nf_venda)
+                      values ($1,$2,1,'2020-02-01','2020-03-10',60,40,600000,400000,'1301')`, [rem, cod]);
+    // formato real do histórico: movimento em "tipo", situação no feminino, operacao = entrada/saida
+    await adm.unsafe(`insert into public.legado_notas (nf_id, numero, serie, emitida_em, natureza, tipo, codcli, remessa, kit, valor_cents, pecas, cfop, situacao, operacao) values
+      ($1,1001,1,'2020-02-01 10:00','Remessa em consignação','R',$2,$3,1,600000,60,'5917','autorizada','saida'),
+      ($1+1,1201,1,'2020-03-10 09:00','Devolução de consignação','D',$2,$3,1,400000,40,'1918','autorizada','entrada'),
+      ($1+2,1301,1,'2020-03-10 09:05','Venda','V',$2,$3,1,66667,20,'5114','autorizada','saida'),
+      ($1+3,1302,1,'2020-03-10 09:01','Venda','V',$2,$3,1,99999,20,'5114','cancelada','saida'),
+      ($1+4,1401,1,'2020-03-11 09:00','Remessa em consignação',null,$2,$3,null,50000,5,'6917','autorizada','saida')`, [nf, cod, rem]);
+    const v = await rpc<{ linhas: Venda[]; totais: { smalldata: number; valor_fiscal_cents: number } }>(
+      master, "vendas_lista", { _de: "2020-03-01", _ate: "2020-03-31", _remessa: rem, _busca: null, _fonte: "smalldata", _situacao: null });
+    expect(v.erro).toBeNull();
+    expect(v.dados.linhas).toHaveLength(1);
+    expect(v.dados.linhas[0]).toMatchObject({ fonte: "smalldata", venda: `SD-${rem}-${cod}-1`, valor_fiscal_cents: 66667 });   // cancelada não soma
+    expect(v.dados.linhas[0]?.nf).toMatchObject({ numero: 1301, status: "autorizado" });
+    const c = await rpc<{ linhas: { numero: string; operacao: string; status: string }[];
+      totais: { notas: number; autorizadas: number; canceladas: number; com_problema: number; por_operacao: { operacao: string; notas: number; valor_cents: number }[] } }>(
+      master, "contab_notas", { _de: "2020-02-01", _ate: "2020-03-31", _operacao: null, _busca: String(rem), _fonte: "smalldata" });
+    expect(c.erro).toBeNull();
+    expect(c.dados.totais).toMatchObject({ notas: 5, autorizadas: 4, canceladas: 1, com_problema: 0 });
+    const op = (o: string) => c.dados.totais.por_operacao.find((x) => x.operacao === o);
+    expect(op("remessa")).toMatchObject({ notas: 2, valor_cents: 650000 });   // a sem tipo entra pelo CFOP 6917
+    expect(op("devolucao")).toMatchObject({ notas: 1, valor_cents: 400000 });
+    expect(op("venda")).toMatchObject({ notas: 1, valor_cents: 66667 });
+    const sv = await rpc<{ linhas: { numero: string }[] }>(master, "contab_notas", { _de: "2020-02-01", _ate: "2020-03-31", _operacao: "venda", _busca: String(rem), _fonte: "smalldata" });
+    expect(sv.dados.linhas.map((l) => l.numero).sort()).toEqual(["1301", "1302"]);
+  }, 60000);
+
   test("só o financeiro vê", async () => {
     for (const [f, a] of [["vendas_lista", { _de: DE, _ate: ATE }], ["acertos_resultado", { _de: DE, _ate: ATE }], ["comissoes_consultoras", { _de: DE, _ate: ATE }],
                           ["contab_notas", { _de: DE, _ate: ATE }], ["contab_movimentos", { _de: DE, _ate: ATE }]] as const) {

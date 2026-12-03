@@ -1,5 +1,13 @@
 # Roadmap — correções imediatas 17/11
 
+## 03/12 fim da tarde — Pacote 0455: Comissões, Acertos, Vendas e Contabilidade (0461–0462)
+- [x] Regras do banco aplicadas (0461) e telas Comissões e Contabilidade no Financeiro.
+- [x] 0462: notas do SmallData lidas pelo tipo R/D/V/P e situação no feminino (antes caíam em "com erro" e a venda antiga ficava sem nota).
+- [x] Testes: 6 do pacote + cheques + acertos + cockpit + Central de Relatórios, 0 falhas; telas e pacote do contador conferidos na prévia.
+- [x] Venda do SmallData conferida: igual à cobrança do acerto nas 27.230 maletas fechadas. Provas em /mnt/documents/provas-comissoes-contabilidade-0455.
+- [ ] Confirmar com o Diego: aba Vendas deixa de fora 27 maletas de contas internas da Lardan (R$ 3.558,53).
+- [ ] Publicar (aguarda autorização do Diego).
+
 ## 03/12 tarde — Pacote 0457/0458: remessas unidas e respostas do Daniel
 - [x] Remessas 934 e 935 unidas na 935 (lote e533eb8a-abeb-4ac2-9738-ad6b16684581, desfazível).
 - [x] DRE: linha "Recuperação de crédito" fora do EBITDA com a conta 7.1.7.

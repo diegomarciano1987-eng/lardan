@@ -22,7 +22,7 @@ export interface NotaLinha {
 export interface Notas {
   linhas: NotaLinha[];
   totais: Record<string, number>;
-  sincronizacao: { ultimo_sync_em: string | null; ultimo_status: string | null; ultima_mensagem: string | null; executando: boolean; pode_sincronizar: boolean };
+  sincronizacao: { ultimo_sync_em: string | null; ultimo_status: string | null; ultima_mensagem: string | null; executando: boolean; pode_sincronizar: boolean; data_corte?: string | null };
 }
 export interface NotaItem {
   numero: number; codigo: string | null; ean: string | null; descricao: string; ncm: string | null; cfop: string | null; unidade: string | null;

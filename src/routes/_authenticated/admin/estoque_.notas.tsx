@@ -87,6 +87,7 @@ function NotasPage() {
       {d && (
         <p className="text-xs text-ledger-muted">
           {d.sincronizacao.ultimo_sync_em ? `Última sincronização: ${formatDateTime(d.sincronizacao.ultimo_sync_em)} · ${d.sincronizacao.ultima_mensagem ?? ""}` : "Ainda não sincronizado com a SEFAZ."}
+          {d.sincronizacao.data_corte ? <span className="block">Busca sozinha às 8h e às 14h · só notas emitidas a partir de {d.sincronizacao.data_corte.split("-").reverse().join("/")}.</span> : null}
         </p>
       )}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-5">

@@ -194,6 +194,42 @@ describe("0462 — Sincronização com a SEFAZ (Focus falsa, banco real)", () =>
     expect(f.chamadas.ciencia).toEqual([chV]);
   });
 
+  test("0466 — data de corte 30/11: nota anterior não entra, não recebe ciência nem baixa XML; a de 30/11 em diante entra", async () => {
+    const nSD = seqNf++;
+    const chAnt = chave(FORN, seqNf++), chResumoAnt = chave(FORN, seqNf++), chDia = chave(FORN, seqNf++), chSemData = chave(FORN, nSD);
+    const v0 = Number((await um<{ v: string }>("select ult_versao v from nfe_sync_estado")).v);
+    const docs: DocFocus[] = [
+      base(chAnt, v0 + 1, true, { data_emissao: "2026-11-29" }),          // completa, um dia antes do corte
+      base(chResumoAnt, v0 + 2, false, { data_emissao: "2026-11-27" }),   // resumo antigo
+      base(chDia, v0 + 3, false, { data_emissao: "2026-11-30" }),         // resumo do próprio dia do corte
+      base(chSemData, v0 + 4, true, { data_emissao: null }),              // sem data na lista: vale a data do XML (20/11)
+    ];
+    const xs = new Map<string, string>([[chSemData, xmlNota({ chave: chSemData, emit: FORN, dest: LARDAN, nNF: nSD, itens: [{ cod: "X", desc: "X", q: 1, vu: 1 }] })]]);
+    const f = focusFalsa(docs, xs);
+    const r = await sincronizarNotasRecebidas({ ...depsBanco(f.t, v0, master.uid!), dataCorte: "2026-11-30" });
+    expect(r.antigas).toBe(3);
+    expect(r.resumos).toBe(1);
+    expect(r.importados).toBe(0);
+    expect(r.mensagem).toContain("3 anterior(es) a 30/11/2026");
+    expect(f.chamadas.ciencia).toEqual([chDia]);
+    expect(f.chamadas.baixar).not.toContain(chAnt);
+    expect(r.ultVersao).toBe(v0 + 4);                                      // o cursor anda: as antigas não voltam
+    const gravadas = ((await adm.unsafe("select chave from nfe_recebidas where chave = any($1)", [[chAnt, chResumoAnt, chDia, chSemData]])) as { chave: string }[]).map((x) => x.chave);
+    expect(gravadas).toEqual([chDia]);
+    expect((await um<{ d: string }>("select data_corte::text d from nfe_sync_estado")).d).toBe("2026-11-30");
+  });
+
+  test("0467 — sincronização automática: só o servidor abre, sem usuário, com a mesma trava e a data de corte", async () => {
+    expect((await rpc(master, "nfe_sync_abrir_servico")).ok).toBe(false);
+    const a = await rpcServico<{ nonce: string; log_id: string; data_corte: string }>("nfe_sync_abrir_servico");
+    expect(a.erro).toBeNull();
+    expect(a.dados.data_corte).toBe("2026-11-30");
+    expect((await rpcServico("nfe_sync_abrir_servico")).erro).toContain("andamento");
+    expect((await rpc(master, "nfe_sync_abrir")).erro).toContain("andamento");
+    expect((await um<{ por: string | null }>("select por from nfe_sync_log where id=$1", [a.dados.log_id])).por).toBeNull();
+    expect((await rpcServico("nfe_sync_encerrar", { _p: { nonce: a.dados.nonce, status: "sucesso", mensagem: "ok", ult_versao: 0 } })).erro).toBeNull();
+  });
+
   test("lista e detalhe: itens do XML com sugestão de produto (referência do fornecedor); consultora não vê", async () => {
     const l = await rpc<{ linhas: { id: string; status: string; itens: number }[]; totais: Record<string, number> }>(master, "nfe_recebidas_lista", { _busca: String(nA) });
     expect(l.erro).toBeNull();

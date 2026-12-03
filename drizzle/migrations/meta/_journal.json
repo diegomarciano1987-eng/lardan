@@ -3263,6 +3263,20 @@
       "when": 1796327181877,
       "tag": "0465_compras_fornecedores_0462c",
       "breakpoints": true
+    },
+    {
+      "idx": 466,
+      "version": "7",
+      "when": 1796328458051,
+      "tag": "0466_0466_corte_data_notas_sefaz",
+      "breakpoints": true
+    },
+    {
+      "idx": 467,
+      "version": "7",
+      "when": 1796328524431,
+      "tag": "0467_0467_nfe_sync_automatica",
+      "breakpoints": true
     }
   ]
 }

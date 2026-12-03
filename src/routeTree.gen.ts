@@ -152,6 +152,7 @@ import { Route as ApiPublicAsaasWebhookRouteImport } from './routes/api/public/a
 import { Route as ApiPublicCaptacaoProcessarRouteImport } from './routes/api/public/captacao/processar'
 import { Route as ApiPublicCentralLeadsEnviarRouteImport } from './routes/api/public/central-leads/enviar'
 import { Route as ApiPublicClicksignWebhookRouteImport } from './routes/api/public/clicksign/webhook'
+import { Route as ApiPublicComprasSincronizarNotasRouteImport } from './routes/api/public/compras/sincronizar-notas'
 import { Route as ApiPublicCorreiosRastrearRouteImport } from './routes/api/public/correios/rastrear'
 import { Route as ApiPublicFiscalProcessarRouteImport } from './routes/api/public/fiscal/processar'
 import { Route as ApiPublicFocusWebhookRouteImport } from './routes/api/public/focus/webhook'
@@ -978,6 +979,12 @@ const ApiPublicClicksignWebhookRoute =
     path: '/api/public/clicksign/webhook',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicComprasSincronizarNotasRoute =
+  ApiPublicComprasSincronizarNotasRouteImport.update({
+    id: '/api/public/compras/sincronizar-notas',
+    path: '/api/public/compras/sincronizar-notas',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicCorreiosRastrearRoute =
   ApiPublicCorreiosRastrearRouteImport.update({
     id: '/api/public/correios/rastrear',
@@ -1244,6 +1251,7 @@ export interface FileRoutesByFullPath {
   '/api/public/captacao/processar': typeof ApiPublicCaptacaoProcessarRoute
   '/api/public/central-leads/enviar': typeof ApiPublicCentralLeadsEnviarRoute
   '/api/public/clicksign/webhook': typeof ApiPublicClicksignWebhookRoute
+  '/api/public/compras/sincronizar-notas': typeof ApiPublicComprasSincronizarNotasRoute
   '/api/public/correios/rastrear': typeof ApiPublicCorreiosRastrearRoute
   '/api/public/fiscal/processar': typeof ApiPublicFiscalProcessarRoute
   '/api/public/focus/webhook': typeof ApiPublicFocusWebhookRoute
@@ -1408,6 +1416,7 @@ export interface FileRoutesByTo {
   '/api/public/captacao/processar': typeof ApiPublicCaptacaoProcessarRoute
   '/api/public/central-leads/enviar': typeof ApiPublicCentralLeadsEnviarRoute
   '/api/public/clicksign/webhook': typeof ApiPublicClicksignWebhookRoute
+  '/api/public/compras/sincronizar-notas': typeof ApiPublicComprasSincronizarNotasRoute
   '/api/public/correios/rastrear': typeof ApiPublicCorreiosRastrearRoute
   '/api/public/fiscal/processar': typeof ApiPublicFiscalProcessarRoute
   '/api/public/focus/webhook': typeof ApiPublicFocusWebhookRoute
@@ -1576,6 +1585,7 @@ export interface FileRoutesById {
   '/api/public/captacao/processar': typeof ApiPublicCaptacaoProcessarRoute
   '/api/public/central-leads/enviar': typeof ApiPublicCentralLeadsEnviarRoute
   '/api/public/clicksign/webhook': typeof ApiPublicClicksignWebhookRoute
+  '/api/public/compras/sincronizar-notas': typeof ApiPublicComprasSincronizarNotasRoute
   '/api/public/correios/rastrear': typeof ApiPublicCorreiosRastrearRoute
   '/api/public/fiscal/processar': typeof ApiPublicFiscalProcessarRoute
   '/api/public/focus/webhook': typeof ApiPublicFocusWebhookRoute
@@ -1744,6 +1754,7 @@ export interface FileRouteTypes {
     | '/api/public/captacao/processar'
     | '/api/public/central-leads/enviar'
     | '/api/public/clicksign/webhook'
+    | '/api/public/compras/sincronizar-notas'
     | '/api/public/correios/rastrear'
     | '/api/public/fiscal/processar'
     | '/api/public/focus/webhook'
@@ -1908,6 +1919,7 @@ export interface FileRouteTypes {
     | '/api/public/captacao/processar'
     | '/api/public/central-leads/enviar'
     | '/api/public/clicksign/webhook'
+    | '/api/public/compras/sincronizar-notas'
     | '/api/public/correios/rastrear'
     | '/api/public/fiscal/processar'
     | '/api/public/focus/webhook'
@@ -2075,6 +2087,7 @@ export interface FileRouteTypes {
     | '/api/public/captacao/processar'
     | '/api/public/central-leads/enviar'
     | '/api/public/clicksign/webhook'
+    | '/api/public/compras/sincronizar-notas'
     | '/api/public/correios/rastrear'
     | '/api/public/fiscal/processar'
     | '/api/public/focus/webhook'
@@ -2172,6 +2185,7 @@ export interface RootRouteChildren {
   ApiPublicCaptacaoProcessarRoute: typeof ApiPublicCaptacaoProcessarRoute
   ApiPublicCentralLeadsEnviarRoute: typeof ApiPublicCentralLeadsEnviarRoute
   ApiPublicClicksignWebhookRoute: typeof ApiPublicClicksignWebhookRoute
+  ApiPublicComprasSincronizarNotasRoute: typeof ApiPublicComprasSincronizarNotasRoute
   ApiPublicCorreiosRastrearRoute: typeof ApiPublicCorreiosRastrearRoute
   ApiPublicFiscalProcessarRoute: typeof ApiPublicFiscalProcessarRoute
   ApiPublicFocusWebhookRoute: typeof ApiPublicFocusWebhookRoute
@@ -3192,6 +3206,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicClicksignWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/compras/sincronizar-notas': {
+      id: '/api/public/compras/sincronizar-notas'
+      path: '/api/public/compras/sincronizar-notas'
+      fullPath: '/api/public/compras/sincronizar-notas'
+      preLoaderRoute: typeof ApiPublicComprasSincronizarNotasRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/correios/rastrear': {
       id: '/api/public/correios/rastrear'
       path: '/api/public/correios/rastrear'
@@ -3669,6 +3690,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicCaptacaoProcessarRoute: ApiPublicCaptacaoProcessarRoute,
   ApiPublicCentralLeadsEnviarRoute: ApiPublicCentralLeadsEnviarRoute,
   ApiPublicClicksignWebhookRoute: ApiPublicClicksignWebhookRoute,
+  ApiPublicComprasSincronizarNotasRoute: ApiPublicComprasSincronizarNotasRoute,
   ApiPublicCorreiosRastrearRoute: ApiPublicCorreiosRastrearRoute,
   ApiPublicFiscalProcessarRoute: ApiPublicFiscalProcessarRoute,
   ApiPublicFocusWebhookRoute: ApiPublicFocusWebhookRoute,

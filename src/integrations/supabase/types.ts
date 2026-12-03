@@ -15640,6 +15640,7 @@ export type Database = {
       }
       nfe_sync_estado: {
         Row: {
+          data_corte: string | null
           executando_desde: string | null
           id: boolean
           log_id: string | null
@@ -15651,6 +15652,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          data_corte?: string | null
           executando_desde?: string | null
           id?: boolean
           log_id?: string | null
@@ -15661,6 +15663,7 @@ export type Database = {
           ultimo_sync_em?: string | null
         }
         Update: {
+          data_corte?: string | null
           executando_desde?: string | null
           id?: boolean
           log_id?: string | null
@@ -27731,6 +27734,10 @@ export type Database = {
         Returns: Json
       }
       nfe_sync_abrir: { Args: Record<PropertyKey, never>; Returns: Json }
+      nfe_sync_abrir_servico: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       nfe_sync_encerrar: { Args: { _p: Json }; Returns: undefined }
       norm_code: { Args: { _v: string }; Returns: string }
       norm_name: { Args: { _v: string }; Returns: string }

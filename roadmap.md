@@ -1,5 +1,12 @@
 # Roadmap — correções imediatas 17/11
 
+## 03/12 noite — SEFAZ só de 30/11 em diante, busca automática e guia do Daniel (0466–0467)
+- [x] Data de corte 30/11/2026: a busca pula nota anterior (não grava, não manda ciência, não baixa XML).
+- [x] As 12 notas anteriores já puxadas foram para "Ignorada" com motivo (voltam pelo botão).
+- [x] Busca sozinha às 8h e às 14h (agendamento compras-sincronizar-notas); o botão continua.
+- [x] Guia em PDF para o Daniel (/mnt/documents/provas-compras-notas-0462/Guia-do-Daniel-Compras-da-nota-ao-estoque.pdf).
+- [ ] Publicar: a busca automática só começa a rodar depois de publicado (aguarda autorização do Diego).
+
 ## 03/12 noite — Pacote 0462: notas da SEFAZ e pedido de compra no Estoque (0463–0465)
 - [x] Regras do banco (0463) e telas Notas fiscais, Pedidos de compra, Pedido e Produtos, com a faixa de navegação no Estoque.
 - [x] SEFAZ real testada pela Focus: 12 notas puxadas (7 com XML, 5 só resumo).
@@ -7,7 +14,7 @@
 - [x] Correção 0465: campo Fornecedor do pedido vinha vazio; calendário do sistema na previsão; avisos legíveis no tema escuro.
 - [x] Testes: 12 do pacote + 7 da recompra, 0 falhas. Provas em /mnt/documents/provas-compras-notas-0462.
 - [ ] Primeira chegada real pelo Daniel (entrada no estoque, custo médio e etiquetas): na tela só foi aberta a contagem, sem confirmar, para não lançar estoque de teste.
-- [ ] Notas 23638, 23639 (Tucano), 1997 (Destak) e 27 (A A do Prado): passaram dos 10 dias; pedir o XML ao fornecedor e usar Enviar XML.
+- [x] Notas 23638, 23639 (Tucano), 1997 (Destak) e 27 (A A do Prado): anteriores a 30/11, ficaram ignoradas pelo corte (Diego, 03/12).
 - [ ] Publicar (aguarda autorização do Diego).
 
 ## 03/12 fim da tarde — Pacote 0455: Comissões, Acertos, Vendas e Contabilidade (0461–0462)

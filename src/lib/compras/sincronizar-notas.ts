@@ -15,9 +15,12 @@ export interface DepsSincronizacao {
   transporte: TransporteRecebidas;
   cnpj: string;
   ultVersao: number;
-  ator: string;
+  /** null = sincronização automática (horário) */
+  ator: string | null;
+  /** 0466 — data de corte (AAAA-MM-DD): nota emitida antes dela não entra pela sincronização. */
+  dataCorte?: string | null;
   gravar(carga: Record<string, unknown>): Promise<{ novo: boolean; completada: boolean }>;
-  registrarManifestacao(m: { chave: string; status: "enviada" | "erro" | "fora_do_prazo"; protocolo: string | null; resposta: unknown; ator: string }): Promise<void>;
+  registrarManifestacao(m: { chave: string; status: "enviada" | "erro" | "fora_do_prazo"; protocolo: string | null; resposta: unknown; ator: string | null }): Promise<void>;
   aguardandoXml(): Promise<{ chave: string; manifestada: boolean }[]>;
   chavesCompletas(chaves: string[]): Promise<Set<string>>;
   limites?: { paginas?: number; xmls?: number; manifestos?: number; repescagem?: number };
@@ -34,6 +37,8 @@ export interface ResultadoSincronizacao {
   /** ciências que a SEFAZ recusou por passar dos 10 dias: o XML só vem pelo fornecedor */
   foraDoPrazo: number;
   ignoradas: number;
+  /** 0466 — notas emitidas antes da data de corte, deixadas de fora */
+  antigas: number;
   ultVersao: number;
   erros: string[];
 }
@@ -41,7 +46,7 @@ export interface ResultadoSincronizacao {
 export async function sincronizarNotasRecebidas(d: DepsSincronizacao): Promise<ResultadoSincronizacao> {
   const lim = { paginas: 100, xmls: 60, manifestos: 40, repescagem: 80, ...(d.limites ?? {}) };
   const cnpj = d.cnpj.replace(/\D/g, "");
-  const r: ResultadoSincronizacao = { status: "sucesso", mensagem: "", encontrados: 0, importados: 0, resumos: 0, completadas: 0, manifestadas: 0, foraDoPrazo: 0, ignoradas: 0, ultVersao: d.ultVersao, erros: [] };
+  const r: ResultadoSincronizacao = { status: "sucesso", mensagem: "", encontrados: 0, importados: 0, resumos: 0, completadas: 0, manifestadas: 0, foraDoPrazo: 0, ignoradas: 0, antigas: 0, ultVersao: d.ultVersao, erros: [] };
   if (cnpj.length !== 14) throw new Error("CNPJ da Lardan não definido (Integrações > Nota fiscal > emissor).");
 
   // 1) lista paginada pelo cursor oficial
@@ -61,6 +66,9 @@ export async function sincronizarNotasRecebidas(d: DepsSincronizacao): Promise<R
     cursor = prox;
   }
 
+  const corte = /^\d{4}-\d{2}-\d{2}$/.test(d.dataCorte ?? "") ? (d.dataCorte as string) : null;
+  const antesDoCorte = (data: string | null | undefined) => corte !== null && !!data && data.slice(0, 10) < corte;
+
   const completas = porChave.size ? await d.chavesCompletas([...porChave.keys()]) : new Set<string>();
   let travaEm: number | null = null;
   let baixados = 0;
@@ -72,6 +80,7 @@ export async function sincronizarNotasRecebidas(d: DepsSincronizacao): Promise<R
     if (nota.validacao.tp_amb && nota.validacao.tp_amb !== "1") throw new ErroXmlNfe("XML de homologação (sem valor fiscal).");
     const dest = (nota.destinatario_cnpj ?? "").replace(/\D/g, "");
     if (dest && dest !== cnpj) return "outro_cnpj" as const;
+    if (antesDoCorte(nota.data_emissao)) return "antiga" as const;
     const g = await d.gravar(cargaDaNota(nota, { xml, sha: await sha256Hex(xml), origem: "sefaz", nsu: doc.versao, manifestacao: doc.manifestacao, situacao: doc.situacao, ator: d.ator }));
     return g.novo ? ("nova" as const) : g.completada ? ("completada" as const) : ("ja_tinha" as const);
   };
@@ -83,6 +92,8 @@ export async function sincronizarNotasRecebidas(d: DepsSincronizacao): Promise<R
       if (doc.situacao) await d.gravar({ chave: doc.chave, nsu: doc.versao, situacao: normalizarSituacao(doc.situacao), manifestacao: doc.manifestacao, ator: d.ator });
       continue;
     }
+    // 0466 — anterior à data de corte: não grava, não manda ciência, não baixa XML
+    if (antesDoCorte(doc.data_emissao)) { r.antigas += 1; continue; }
     if (doc.completa && baixados < lim.xmls) {
       baixados += 1;
       const xml = await d.transporte.baixarXml(cnpj, doc.chave);
@@ -91,6 +102,7 @@ export async function sincronizarNotasRecebidas(d: DepsSincronizacao): Promise<R
           const res = await gravarXml(xml, { chave: doc.chave, versao: doc.versao, manifestacao: doc.manifestacao, situacao: normalizarSituacao(doc.situacao) });
           lidas.add(doc.chave);
           if (res === "outro_cnpj") { r.ignoradas += 1; continue; }
+          if (res === "antiga") { r.antigas += 1; continue; }
           r.encontrados += 1;
           if (res === "nova") r.importados += 1; else if (res === "completada") r.completadas += 1;
           continue;
@@ -143,6 +155,7 @@ export async function sincronizarNotasRecebidas(d: DepsSincronizacao): Promise<R
     try {
       const res = await gravarXml(xml, { chave: p.chave, versao: null, manifestacao: c?.manifestacao ?? null, situacao: "autorizada" });
       if (res === "completada" || res === "nova") r.completadas += 1;
+      else if (res === "antiga") r.antigas += 1;
     } catch (e) {
       r.status = "parcial";
       r.erros.push(`Repescagem ${p.chave}: ${e instanceof Error ? e.message : "XML ilegível"}`);
@@ -156,6 +169,7 @@ export async function sincronizarNotasRecebidas(d: DepsSincronizacao): Promise<R
   if (r.resumos) partes.push(`${r.resumos} aguardando o XML completo`);
   if (r.manifestadas) partes.push(`${r.manifestadas} ciência(s) enviada(s) à SEFAZ`);
   if (r.ignoradas) partes.push(`${r.ignoradas} destinada(s) a outro CNPJ, ignorada(s)`);
+  if (r.antigas && corte) partes.push(`${r.antigas} anterior(es) a ${corte.slice(8, 10)}/${corte.slice(5, 7)}/${corte.slice(0, 4)}, fora da lista`);
   r.mensagem = partes.length ? `${partes.join(" · ")}.` : "Nenhuma nota nova.";
   if (r.manifestadas) r.mensagem += " O XML completo costuma chegar alguns minutos depois da ciência: sincronize de novo.";
   if (r.foraDoPrazo) r.mensagem += ` ${r.foraDoPrazo} nota(s) com mais de 10 dias: a SEFAZ não aceita mais a ciência — peça o XML ao fornecedor e use Enviar XML.`;

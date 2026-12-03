@@ -6,6 +6,9 @@ import { EmptyState, ErrorState, Panel, Skeleton, StatusBadge, formatDateTime } 
 import { VariantPicker, type VariantOption } from "@/components/admin/VariantPicker";
 import { SmartSelect } from "@/components/premium/SmartSelect";
 import { comReferencia, useReferencias } from "@/lib/referencias-pecas";
+import { anelPedeAro, ehNomeDeAnel, normalizarAro } from "@/lib/anel-aro";
+import { useAneisTamanhos } from "@/components/admin/historico/AneisTamanhos";
+import { AroDoAnel } from "@/components/admin/maletas/AroDoAnel";
 import {
   DESTINO_RETORNO,
   TIPO_MOVIMENTO,
@@ -170,9 +173,11 @@ export function PecasExtras({
   nomes,
   podeAcrescentar,
   emOperacao,
+  consultoraPartyId,
 }: {
   cycleId: string;
   nomes: Nomes;
+  consultoraPartyId?: string | null | undefined;
   podeAcrescentar: boolean;
   emOperacao: boolean;
 }) {
@@ -206,7 +211,7 @@ export function PecasExtras({
             ))}
           </div>
         )}
-        {podeAcrescentar && emOperacao && <FormAcrescimo cycleId={cycleId} onFeito={recarregar} />}
+        {podeAcrescentar && emOperacao && <FormAcrescimo cycleId={cycleId} consultoraPartyId={consultoraPartyId} onFeito={recarregar} />}
         {podeAcrescentar && !emOperacao && (
           <p className="text-xs text-ledger-muted">Dá para acrescentar peças depois que a maleta é expedida e enquanto está com a consultora.</p>
         )}
@@ -239,11 +244,22 @@ function ExtraEnviado({ m, nome }: { m: Movimento; nome: (id: string) => string 
   );
 }
 
-function FormAcrescimo({ cycleId, onFeito }: { cycleId: string; onFeito: () => void }) {
+/** "LAN0275 · AN DOU … · Aro 14": referência e nome sempre junto da peça. */
+const rotuloLinha = (p: VariantOption) =>
+  [p.referencia, p.produto, p.label && p.label !== p.produto ? p.label : null].filter(Boolean).join(" · ") || p.label;
+
+function FormAcrescimo({ cycleId, consultoraPartyId, onFeito }: { cycleId: string; consultoraPartyId?: string | null | undefined; onFeito: () => void }) {
   const [linhas, setLinhas] = React.useState<LinhaExtra[]>([]);
   const [carregou, setCarregou] = React.useState(false);
   const [peca, setPeca] = React.useState<VariantOption | null>(null);
   const [qtd, setQtd] = React.useState(1);
+  // anel: a equipe escolhe o aro na grade (igual à montagem) antes de pôr na lista
+  const [semAro, setSemAro] = React.useState(false);
+  const escolherPeca = (v: VariantOption | null) => { setPeca(v); setSemAro(false); };
+  const ehAnel = !!peca?.product_id && ehNomeDeAnel(peca.produto);
+  const faltaAro = !!peca && ehAnel && anelPedeAro({ produto: peca.produto, tamanho: peca.tamanho, label: peca.label, semAro });
+  const aneis = useAneisTamanhos(ehAnel ? consultoraPartyId : null);
+  const maisVendidos = (aneis.data?.tamanhos ?? []).slice(0, 3).map((t) => normalizarAro(t.tamanho)).filter((t): t is string => !!t);
   const [origem, setOrigem] = React.useState("");
   const [nota, setNota] = React.useState("");
 
@@ -311,7 +327,17 @@ function FormAcrescimo({ cycleId, onFeito }: { cycleId: string; onFeito: () => v
   return (
     <div className="space-y-3 rounded-xl border border-line-soft p-4">
       <p className="text-sm font-semibold text-ledger-text">Acrescentar peças</p>
-      <VariantPicker value={peca} onChange={setPeca} />
+      <VariantPicker value={peca} onChange={escolherPeca} />
+      {peca && ehAnel && peca.product_id && (
+        <AroDoAnel
+          peca={peca}
+          productId={peca.product_id}
+          semAro={semAro}
+          maisVendidos={maisVendidos}
+          aoEscolher={(v) => { setPeca(v); setSemAro(false); }}
+          aoSemAro={(v) => { setPeca(v); setSemAro(true); }}
+        />
+      )}
       <div className="flex items-center gap-2">
         <input
           type="number"
@@ -324,24 +350,29 @@ function FormAcrescimo({ cycleId, onFeito }: { cycleId: string; onFeito: () => v
         <button
           type="button"
           className="admin-btn flex-1"
-          disabled={!peca}
+          disabled={!peca || faltaAro}
           onClick={() => {
-            if (!peca) return;
+            if (!peca || faltaAro) return;
             setLinhas((v) => [...v.filter((l) => l.peca.id !== peca.id), { peca, qtd }]);
-            setPeca(null);
+            escolherPeca(null);
             setQtd(1);
           }}
         >
           Pôr na lista
         </button>
       </div>
+      {faltaAro && (
+        <p className="text-xs font-medium text-warning" role="status">
+          Escolha o aro deste anel na grade acima para pôr na lista.
+        </p>
+      )}
 
       {linhas.length > 0 && (
         <>
           <ul className="space-y-2">
             {linhas.map((l) => (
               <li key={l.peca.id} className="flex items-center gap-2 text-sm">
-                <span className="min-w-0 flex-1 truncate">{l.peca.label}</span>
+                <span className="min-w-0 flex-1 break-words">{rotuloLinha(l.peca)}</span>
                 <span className="tabular-nums">{l.qtd} un</span>
                 <button
                   type="button"

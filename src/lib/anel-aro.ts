@@ -75,3 +75,21 @@ export async function gerarGradeAros(productId: string, de: number, ate: number)
   if (error) throw error;
   return data as unknown as ResultadoGrade;
 }
+
+/** Aro de uma variação já cadastrada: campo tamanho ou rótulo "Aro 14". Sem aro: null. */
+export function aroDaVariante(v: { tamanho?: string | null | undefined; label?: string | null | undefined }): string | null {
+  const direto = normalizarAro(v.tamanho);
+  if (direto) return direto;
+  const m = /^\s*aro\s*(\d{1,2})\s*$/i.exec(String(v.label ?? ""));
+  return m ? normalizarAro(m[1]) : null;
+}
+
+/**
+ * Acréscimo de peças (Daniel, 03/12/2026): anel só entra na lista com o aro escolhido,
+ * igual à montagem. Ajustável/aberto, ou "sem aro" marcado pela equipe, entra direto.
+ */
+export function anelPedeAro(p: { produto: string; tamanho?: string | null | undefined; label?: string | null | undefined; semAro?: boolean }): boolean {
+  if (!ehNomeDeAnel(p.produto)) return false;
+  if (ehAnelAjustavel(p.produto) || p.semAro) return false;
+  return aroDaVariante(p) === null;
+}

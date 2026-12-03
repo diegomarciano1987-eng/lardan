@@ -12,6 +12,10 @@ export interface VariantOption {
   produto: string;
   /** 0340: referência da etiqueta (LAN...) — a equipe trabalha por ela. */
   referencia?: string | null;
+  /** Produto da variação: usado para abrir a grade de aros dos anéis. */
+  product_id?: string;
+  /** Tamanho/aro da variação, quando tem. */
+  tamanho?: string | null;
 }
 
 /** Buscador de peças com consulta no servidor, debounce e resultado honesto. */
@@ -44,6 +48,8 @@ export function VariantPicker({
             sku: v.sku,
             produto: v.products?.name ?? "—",
             referencia: v.referencia,
+            product_id: v.product_id,
+            tamanho: v.tamanho,
           })),
         );
         setEstado("idle");

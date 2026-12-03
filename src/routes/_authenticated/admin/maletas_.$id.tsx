@@ -355,6 +355,7 @@ function MaletaFicha() {
             <PecasExtras
               cycleId={id}
               nomes={nomes}
+              consultoraPartyId={d.ciclo.consultora_party_id}
               podeAcrescentar={podeMontar || caps.includes("kit.acrescimo")}
               emOperacao={["transito", "recebida", "operacao"].includes(d.ciclo.status)}
             />

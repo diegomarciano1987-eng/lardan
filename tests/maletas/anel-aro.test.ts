@@ -1,6 +1,6 @@
 /** 0338 — regras de aro do Daniel: grade 4 a 30, aro com 1 ou 2 dígitos, ajustável sem aro. */
 import { describe, expect, test } from "vitest";
-import { GRADE_PADRAO, arosDaGrade, ehAnelAjustavel, ehNomeDeAnel, normalizarAro, previaGrade } from "@/lib/anel-aro";
+import { GRADE_PADRAO, anelPedeAro, aroDaVariante, arosDaGrade, ehAnelAjustavel, ehNomeDeAnel, normalizarAro, previaGrade } from "@/lib/anel-aro";
 
 describe("aro do anel", () => {
   test("grade padrão vai do aro 4 ao 30 (27 tamanhos)", () => {
@@ -39,5 +39,16 @@ describe("aro do anel", () => {
     expect(ehAnelAjustavel("AN DOU AJUSTAVEL 2 CORAÇÕES")).toBe(true);
     expect(ehAnelAjustavel("ANEL ABERTO CORAÇAO E CRUZ")).toBe(true);
     expect(ehAnelAjustavel("AN DOU SOLITARIO GOTA 8MM")).toBe(false);
+  });
+  test("acréscimo: anel só entra na lista com o aro escolhido (LAN0275 sem aro 14 cadastrado)", () => {
+    const anel = "AN DOU INSETO CRAVEJADO (2 GOTAS ZIRCONIA COLOR)";
+    expect(aroDaVariante({ tamanho: "14" })).toBe("14");
+    expect(aroDaVariante({ tamanho: null, label: "Aro 9" })).toBe("09");
+    expect(aroDaVariante({ tamanho: null, label: anel })).toBeNull();
+    expect(anelPedeAro({ produto: anel, tamanho: null, label: anel })).toBe(true);
+    expect(anelPedeAro({ produto: anel, tamanho: "14", label: "Aro 14" })).toBe(false);
+    expect(anelPedeAro({ produto: anel, tamanho: null, label: anel, semAro: true })).toBe(false);
+    expect(anelPedeAro({ produto: "AN DOU AJUSTAVEL 2 CORAÇÕES", tamanho: null })).toBe(false);
+    expect(anelPedeAro({ produto: "COLAR PONTO DE LUZ", tamanho: null })).toBe(false);
   });
 });

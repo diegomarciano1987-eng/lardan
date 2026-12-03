@@ -271,6 +271,7 @@ export async function searchVariants(term: string, limit = 20) {
   const rows = await buscarPecas(term, limit);
   return rows.map((r) => ({
     id: r.id,
+    product_id: r.product_id,
     label: r.label,
     sku: r.sku,
     barcode: r.barcode,

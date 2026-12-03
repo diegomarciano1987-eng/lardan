@@ -15453,6 +15453,277 @@ export type Database = {
           },
         ]
       }
+      nfe_item_vinculos: {
+        Row: {
+          atualizado_em: string
+          atualizado_por: string | null
+          codigo: string
+          descricao: string | null
+          emitente_cnpj: string
+          usos: number
+          variant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          atualizado_em?: string
+          atualizado_por?: string | null
+          codigo: string
+          descricao?: string | null
+          emitente_cnpj: string
+          usos?: number
+          variant_id: string
+        }
+        Update: {
+          atualizado_em?: string
+          atualizado_por?: string | null
+          codigo?: string
+          descricao?: string | null
+          emitente_cnpj?: string
+          usos?: number
+          variant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nfe_item_vinculos_variant_id_fkey"
+            columns: ["variant_id"]
+            isOneToOne: false
+            referencedRelation: "product_variants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      nfe_manifestacoes: {
+        Row: {
+          chave: string
+          created_at: string
+          id: string
+          por: string | null
+          protocolo: string | null
+          resposta: Json | null
+          status: string
+          tipo: string
+        }
+        ComputedFields: never
+        Insert: {
+          chave: string
+          created_at?: string
+          id?: string
+          por?: string | null
+          protocolo?: string | null
+          resposta?: Json | null
+          status: string
+          tipo?: string
+        }
+        Update: {
+          chave?: string
+          created_at?: string
+          id?: string
+          por?: string | null
+          protocolo?: string | null
+          resposta?: Json | null
+          status?: string
+          tipo?: string
+        }
+        Relationships: []
+      }
+      nfe_recebidas: {
+        Row: {
+          chave: string
+          completa: boolean
+          created_at: string
+          data_emissao: string | null
+          destinatario_cnpj: string | null
+          duplicatas: Json | null
+          emitente: Json | null
+          emitente_cnpj: string | null
+          emitente_nome: string | null
+          id: string
+          ignorada_em: string | null
+          ignorada_motivo: string | null
+          ignorada_por: string | null
+          importada_por: string | null
+          itens: NonNullable<Json>
+          manifestacao: string | null
+          nsu: number | null
+          numero: string | null
+          origem: string
+          pedido_id: string | null
+          serie: string | null
+          situacao: string
+          status: string
+          supplier_id: string | null
+          totais: Json | null
+          updated_at: string
+          valor_cents: number
+          xml: string | null
+          xml_sha256: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          chave: string
+          completa?: boolean
+          created_at?: string
+          data_emissao?: string | null
+          destinatario_cnpj?: string | null
+          duplicatas?: Json | null
+          emitente?: Json | null
+          emitente_cnpj?: string | null
+          emitente_nome?: string | null
+          id?: string
+          ignorada_em?: string | null
+          ignorada_motivo?: string | null
+          ignorada_por?: string | null
+          importada_por?: string | null
+          itens?: NonNullable<Json>
+          manifestacao?: string | null
+          nsu?: number | null
+          numero?: string | null
+          origem?: string
+          pedido_id?: string | null
+          serie?: string | null
+          situacao?: string
+          status?: string
+          supplier_id?: string | null
+          totais?: Json | null
+          updated_at?: string
+          valor_cents?: number
+          xml?: string | null
+          xml_sha256?: string | null
+        }
+        Update: {
+          chave?: string
+          completa?: boolean
+          created_at?: string
+          data_emissao?: string | null
+          destinatario_cnpj?: string | null
+          duplicatas?: Json | null
+          emitente?: Json | null
+          emitente_cnpj?: string | null
+          emitente_nome?: string | null
+          id?: string
+          ignorada_em?: string | null
+          ignorada_motivo?: string | null
+          ignorada_por?: string | null
+          importada_por?: string | null
+          itens?: NonNullable<Json>
+          manifestacao?: string | null
+          nsu?: number | null
+          numero?: string | null
+          origem?: string
+          pedido_id?: string | null
+          serie?: string | null
+          situacao?: string
+          status?: string
+          supplier_id?: string | null
+          totais?: Json | null
+          updated_at?: string
+          valor_cents?: number
+          xml?: string | null
+          xml_sha256?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nfe_recebidas_pedido_fk"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "pedidos_compra"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "nfe_recebidas_supplier_id_fkey"
+            columns: ["supplier_id"]
+            isOneToOne: false
+            referencedRelation: "suppliers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      nfe_sync_estado: {
+        Row: {
+          executando_desde: string | null
+          id: boolean
+          log_id: string | null
+          nonce: string | null
+          ult_versao: number
+          ultima_mensagem: string | null
+          ultimo_status: string | null
+          ultimo_sync_em: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          executando_desde?: string | null
+          id?: boolean
+          log_id?: string | null
+          nonce?: string | null
+          ult_versao?: number
+          ultima_mensagem?: string | null
+          ultimo_status?: string | null
+          ultimo_sync_em?: string | null
+        }
+        Update: {
+          executando_desde?: string | null
+          id?: boolean
+          log_id?: string | null
+          nonce?: string | null
+          ult_versao?: number
+          ultima_mensagem?: string | null
+          ultimo_status?: string | null
+          ultimo_sync_em?: string | null
+        }
+        Relationships: []
+      }
+      nfe_sync_log: {
+        Row: {
+          completadas: number
+          encerrado_em: string | null
+          encontrados: number
+          erro: string | null
+          id: string
+          importados: number
+          iniciado_em: string
+          manifestadas: number
+          mensagem: string | null
+          por: string | null
+          resumos: number
+          status: string
+          versao_fim: number | null
+          versao_inicio: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          completadas?: number
+          encerrado_em?: string | null
+          encontrados?: number
+          erro?: string | null
+          id?: string
+          importados?: number
+          iniciado_em?: string
+          manifestadas?: number
+          mensagem?: string | null
+          por?: string | null
+          resumos?: number
+          status?: string
+          versao_fim?: number | null
+          versao_inicio?: number | null
+        }
+        Update: {
+          completadas?: number
+          encerrado_em?: string | null
+          encontrados?: number
+          erro?: string | null
+          id?: string
+          importados?: number
+          iniciado_em?: string
+          manifestadas?: number
+          mensagem?: string | null
+          por?: string | null
+          resumos?: number
+          status?: string
+          versao_fim?: number | null
+          versao_inicio?: number | null
+        }
+        Relationships: []
+      }
       page_versions: {
         Row: {
           blocks: NonNullable<Json>
@@ -17088,6 +17359,143 @@ export type Database = {
           },
         ]
       }
+      pedido_compra_itens: {
+        Row: {
+          ativo: boolean
+          created_at: string
+          custo_unit_cents: number | null
+          descricao: string
+          id: string
+          nfe_codigo: string | null
+          nfe_descricao: string | null
+          nfe_ean: string | null
+          nfe_item: number | null
+          nfe_ncm: string | null
+          nfe_quantidade: number | null
+          nfe_unidade: string | null
+          nfe_valor_unit_cents: number | null
+          observacao: string | null
+          pedido_id: string
+          posicao: number
+          qtd_recebida: number
+          quantidade: number
+          updated_at: string
+          variant_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          ativo?: boolean
+          created_at?: string
+          custo_unit_cents?: number | null
+          descricao: string
+          id?: string
+          nfe_codigo?: string | null
+          nfe_descricao?: string | null
+          nfe_ean?: string | null
+          nfe_item?: number | null
+          nfe_ncm?: string | null
+          nfe_quantidade?: number | null
+          nfe_unidade?: string | null
+          nfe_valor_unit_cents?: number | null
+          observacao?: string | null
+          pedido_id: string
+          posicao?: number
+          qtd_recebida?: number
+          quantidade: number
+          updated_at?: string
+          variant_id?: string | null
+        }
+        Update: {
+          ativo?: boolean
+          created_at?: string
+          custo_unit_cents?: number | null
+          descricao?: string
+          id?: string
+          nfe_codigo?: string | null
+          nfe_descricao?: string | null
+          nfe_ean?: string | null
+          nfe_item?: number | null
+          nfe_ncm?: string | null
+          nfe_quantidade?: number | null
+          nfe_unidade?: string | null
+          nfe_valor_unit_cents?: number | null
+          observacao?: string | null
+          pedido_id?: string
+          posicao?: number
+          qtd_recebida?: number
+          quantidade?: number
+          updated_at?: string
+          variant_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pedido_compra_itens_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "pedidos_compra"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pedido_compra_itens_variant_id_fkey"
+            columns: ["variant_id"]
+            isOneToOne: false
+            referencedRelation: "product_variants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pedido_compra_recebimentos: {
+        Row: {
+          created_at: string
+          id: string
+          itens: NonNullable<Json>
+          local_id: string
+          nota: string | null
+          pecas: number
+          pedido_id: string
+          por: string | null
+          valor_cents: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id: string
+          itens: NonNullable<Json>
+          local_id: string
+          nota?: string | null
+          pecas: number
+          pedido_id: string
+          por?: string | null
+          valor_cents?: number | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          itens?: NonNullable<Json>
+          local_id?: string
+          nota?: string | null
+          pecas?: number
+          pedido_id?: string
+          por?: string | null
+          valor_cents?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pedido_compra_recebimentos_local_id_fkey"
+            columns: ["local_id"]
+            isOneToOne: false
+            referencedRelation: "locations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pedido_compra_recebimentos_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "pedidos_compra"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       pedido_config: {
         Row: {
           atualizado_em: string
@@ -17194,6 +17602,95 @@ export type Database = {
           qr_id?: string
         }
         Relationships: []
+      }
+      pedidos_compra: {
+        Row: {
+          cancelado_em: string | null
+          cancelado_motivo: string | null
+          cancelado_por: string | null
+          concluido_com_faltas: boolean
+          concluido_em: string | null
+          concluido_por: string | null
+          confirmado_em: string | null
+          confirmado_por: string | null
+          created_at: string
+          criado_por: string | null
+          id: string
+          local_id: string | null
+          nfe_id: string | null
+          numero: number
+          observacao: string | null
+          previsao: string | null
+          status: string
+          supplier_id: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          cancelado_em?: string | null
+          cancelado_motivo?: string | null
+          cancelado_por?: string | null
+          concluido_com_faltas?: boolean
+          concluido_em?: string | null
+          concluido_por?: string | null
+          confirmado_em?: string | null
+          confirmado_por?: string | null
+          created_at?: string
+          criado_por?: string | null
+          id?: string
+          local_id?: string | null
+          nfe_id?: string | null
+          numero?: number
+          observacao?: string | null
+          previsao?: string | null
+          status?: string
+          supplier_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          cancelado_em?: string | null
+          cancelado_motivo?: string | null
+          cancelado_por?: string | null
+          concluido_com_faltas?: boolean
+          concluido_em?: string | null
+          concluido_por?: string | null
+          confirmado_em?: string | null
+          confirmado_por?: string | null
+          created_at?: string
+          criado_por?: string | null
+          id?: string
+          local_id?: string | null
+          nfe_id?: string | null
+          numero?: number
+          observacao?: string | null
+          previsao?: string | null
+          status?: string
+          supplier_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pedidos_compra_local_id_fkey"
+            columns: ["local_id"]
+            isOneToOne: false
+            referencedRelation: "locations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pedidos_compra_nfe_id_fkey"
+            columns: ["nfe_id"]
+            isOneToOne: false
+            referencedRelation: "nfe_recebidas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pedidos_compra_supplier_id_fkey"
+            columns: ["supplier_id"]
+            isOneToOne: false
+            referencedRelation: "suppliers"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       plating_types: {
         Row: {
@@ -24665,6 +25162,8 @@ export type Database = {
         Args: { _ate: string; _busca?: string; _de: string; _remessa?: number }
         Returns: Json
       }
+      compras_exigir: { Args: { _acao: string }; Returns: undefined }
+      compras_fornecedores: { Args: Record<PropertyKey, never>; Returns: Json }
       confirm_stock_reservation: {
         Args: {
           _idempotency_key?: string
@@ -25287,6 +25786,15 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      estoque_produtos_lista: {
+        Args: {
+          _busca?: string
+          _categoria?: string
+          _filtro?: string
+          _limite?: number
+        }
+        Returns: Json
       }
       estoque_reservas_presas: { Args: { _aplicar?: boolean }; Returns: Json }
       etiqueta_calibracao_ler: {
@@ -27194,10 +27702,36 @@ export type Database = {
       }
       network_scope: { Args: Record<PropertyKey, never>; Returns: Json }
       network_scope_party: { Args: Record<PropertyKey, never>; Returns: string }
+      nfe_aguardando_xml: { Args: { _limite?: number }; Returns: Json }
       nfe_chave_valida: {
         Args: { _chave: string; _cnpj?: string; _modelo?: string }
         Returns: boolean
       }
+      nfe_chaves_completas: { Args: { _chaves: string[] }; Returns: string[] }
+      nfe_cnpj_lardan: { Args: Record<PropertyKey, never>; Returns: string }
+      nfe_item_sugestao: {
+        Args: { _codigo: string; _ean: string; _emitente: string }
+        Returns: Json
+      }
+      nfe_manifestacao_registrar: { Args: { _p: Json }; Returns: undefined }
+      nfe_pode_sincronizar: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      nfe_recebida_detalhe: { Args: { _id: string }; Returns: Json }
+      nfe_recebida_gravar: { Args: { _p: Json }; Returns: Json }
+      nfe_recebida_ignorar: {
+        Args: { _id: string; _motivo: string }
+        Returns: undefined
+      }
+      nfe_recebida_reativar: { Args: { _id: string }; Returns: undefined }
+      nfe_recebida_xml: { Args: { _id: string }; Returns: string }
+      nfe_recebidas_lista: {
+        Args: { _ate?: string; _busca?: string; _de?: string; _status?: string }
+        Returns: Json
+      }
+      nfe_sync_abrir: { Args: Record<PropertyKey, never>; Returns: Json }
+      nfe_sync_encerrar: { Args: { _p: Json }; Returns: undefined }
       norm_code: { Args: { _v: string }; Returns: string }
       norm_name: { Args: { _v: string }; Returns: string }
       only_digits: { Args: { _v: string }; Returns: string }
@@ -27500,6 +28034,38 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      pedido_compra_cancelar: {
+        Args: { _id: string; _motivo: string }
+        Returns: Json
+      }
+      pedido_compra_codigo: { Args: { _numero: number }; Returns: string }
+      pedido_compra_confirmar: { Args: { _id: string }; Returns: Json }
+      pedido_compra_da_nota: { Args: { _nfe: string }; Returns: Json }
+      pedido_compra_detalhe: { Args: { _id: string }; Returns: Json }
+      pedido_compra_item_novo_produto: {
+        Args: { _item: string; _p: Json }
+        Returns: Json
+      }
+      pedido_compra_ligar_nota: {
+        Args: { _nfe: string; _pedido: string }
+        Returns: Json
+      }
+      pedido_compra_receber: {
+        Args: {
+          _chave: string
+          _concluir?: boolean
+          _itens: Json
+          _local: string
+          _nota?: string
+          _pedido: string
+        }
+        Returns: Json
+      }
+      pedido_compra_salvar: { Args: { _p: Json }; Returns: Json }
+      pedido_compra_situacao_sync: {
+        Args: { _pedido: string }
+        Returns: string
+      }
       pedido_config_ler: { Args: Record<PropertyKey, never>; Returns: Json }
       pedido_config_salvar: { Args: { _dados: Json }; Returns: Json }
       pedido_foto_ok: {
@@ -27536,6 +28102,10 @@ export type Database = {
           external_id: string
           order_id: string
         }[]
+      }
+      pedidos_compra_lista: {
+        Args: { _busca?: string; _status?: string }
+        Returns: Json
       }
       pessoas_busca_contexto: {
         Args: { _ids: string[] }

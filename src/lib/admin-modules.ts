@@ -25,6 +25,9 @@ import {
   LifeBuoy,
   Megaphone,
   type LucideIcon,
+  FileText,
+  ShoppingCart,
+  PackageSearch,
 } from "lucide-react";
 
 /**
@@ -336,6 +339,36 @@ export const ADMIN_SUBMODULES: AdminModule[] = [
     icon: ContactRound,
     roles: ["master", "diretoria", "marketing", "suporte"],
     capability: "leads.view",
+    state: "ativo",
+  },
+  {
+    slug: "estoque-notas",
+    path: "/admin/estoque/notas",
+    label: "Notas fiscais de compra",
+    description: "Notas emitidas contra o CNPJ da Lardan, puxadas da SEFAZ: conferir itens no XML e criar o pedido de compra.",
+    icon: FileText,
+    roles: STOCK,
+    capability: "stock.view",
+    state: "ativo",
+  },
+  {
+    slug: "estoque-compras",
+    path: "/admin/estoque/compras",
+    label: "Pedidos de compra",
+    description: "Pedido com o custo real; ao conferir a chegada, conclui e dá entrada no estoque.",
+    icon: ShoppingCart,
+    roles: STOCK,
+    capability: "stock.view",
+    state: "ativo",
+  },
+  {
+    slug: "estoque-produtos",
+    path: "/admin/estoque/produtos",
+    label: "Produtos em estoque",
+    description: "Saldo, a caminho, custo, preço e última compra de cada produto; botão Novo produto.",
+    icon: PackageSearch,
+    roles: STOCK,
+    capability: "stock.view",
     state: "ativo",
   },
   {

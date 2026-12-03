@@ -1,5 +1,15 @@
 # Roadmap — correções imediatas 17/11
 
+## 03/12 noite — Pacote 0462: notas da SEFAZ e pedido de compra no Estoque (0463–0465)
+- [x] Regras do banco (0463) e telas Notas fiscais, Pedidos de compra, Pedido e Produtos, com a faixa de navegação no Estoque.
+- [x] SEFAZ real testada pela Focus: 12 notas puxadas (7 com XML, 5 só resumo).
+- [x] Correção 0464: ciência recusada por prazo (mais de 10 dias) deixa de aparecer como enviada; tela orienta a pedir o XML ao fornecedor.
+- [x] Correção 0465: campo Fornecedor do pedido vinha vazio; calendário do sistema na previsão; avisos legíveis no tema escuro.
+- [x] Testes: 12 do pacote + 7 da recompra, 0 falhas. Provas em /mnt/documents/provas-compras-notas-0462.
+- [ ] Primeira chegada real pelo Daniel (entrada no estoque, custo médio e etiquetas): na tela só foi aberta a contagem, sem confirmar, para não lançar estoque de teste.
+- [ ] Notas 23638, 23639 (Tucano), 1997 (Destak) e 27 (A A do Prado): passaram dos 10 dias; pedir o XML ao fornecedor e usar Enviar XML.
+- [ ] Publicar (aguarda autorização do Diego).
+
 ## 03/12 fim da tarde — Pacote 0455: Comissões, Acertos, Vendas e Contabilidade (0461–0462)
 - [x] Regras do banco aplicadas (0461) e telas Comissões e Contabilidade no Financeiro.
 - [x] 0462: notas do SmallData lidas pelo tipo R/D/V/P e situação no feminino (antes caíam em "com erro" e a venda antiga ficava sem nota).

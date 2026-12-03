@@ -3242,6 +3242,27 @@
       "when": 1796319425980,
       "tag": "0462_notas_smalldata_tipo_situacao_0455b",
       "breakpoints": true
+    },
+    {
+      "idx": 463,
+      "version": "7",
+      "when": 1796326657216,
+      "tag": "0463_notas_recebidas_pedidos_compra_0462",
+      "breakpoints": true
+    },
+    {
+      "idx": 464,
+      "version": "7",
+      "when": 1796326950113,
+      "tag": "0464_ciencia_fora_do_prazo_0462b",
+      "breakpoints": true
+    },
+    {
+      "idx": 465,
+      "version": "7",
+      "when": 1796327181877,
+      "tag": "0465_compras_fornecedores_0462c",
+      "breakpoints": true
     }
   ]
 }

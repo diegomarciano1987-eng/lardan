@@ -1,6 +1,7 @@
 import { NomePeca } from "@/components/NomePeca";
 import * as React from "react";
 import { EtiquetasImprimir } from "@/components/admin/EtiquetasImprimir";
+import { EstoqueNav } from "@/components/admin/compras/EstoqueNav";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowDownLeft, ArrowUpRight, BookmarkPlus, FileUp, MapPin, PackagePlus } from "lucide-react";
@@ -549,6 +550,7 @@ function EstoquePage() {
         </>
       )}
 
+      <EstoqueNav />
       <div className="flex gap-2">
         {(
           ["saldos", "movimentos", ...(podeVerReserva ? (["reservas"] as const) : []), ...(podeOperar ? (["leitor"] as const) : [])] as const

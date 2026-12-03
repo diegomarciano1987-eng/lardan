@@ -115,6 +115,9 @@ import { Route as AuthenticatedAdminCandidaturasIdRouteImport } from './routes/_
 import { Route as AuthenticatedAdminCandidaturasIndicacaoRouteImport } from './routes/_authenticated/admin/candidaturas_.indicacao'
 import { Route as AuthenticatedAdminCobrancaIdRouteImport } from './routes/_authenticated/admin/cobranca_.$id'
 import { Route as AuthenticatedAdminCobrancaLoteRouteImport } from './routes/_authenticated/admin/cobranca_.lote'
+import { Route as AuthenticatedAdminEstoqueComprasRouteImport } from './routes/_authenticated/admin/estoque_.compras'
+import { Route as AuthenticatedAdminEstoqueNotasRouteImport } from './routes/_authenticated/admin/estoque_.notas'
+import { Route as AuthenticatedAdminEstoqueProdutosRouteImport } from './routes/_authenticated/admin/estoque_.produtos'
 import { Route as AuthenticatedAdminFinanceiroIndexRouteImport } from './routes/_authenticated/admin/financeiro/index'
 import { Route as AuthenticatedAdminFinanceiroAcertosRepresentantesRouteImport } from './routes/_authenticated/admin/financeiro/acertos-representantes'
 import { Route as AuthenticatedAdminFinanceiroAprovacoesRouteImport } from './routes/_authenticated/admin/financeiro/aprovacoes'
@@ -167,6 +170,7 @@ import { Route as AuthenticatedAdminCadastrosPessoasIdRouteImport } from './rout
 import { Route as AuthenticatedAdminCadastrosPessoasNovoRouteImport } from './routes/_authenticated/admin/cadastros/pessoas_.novo'
 import { Route as AuthenticatedAdminCadastrosProdutosIdRouteImport } from './routes/_authenticated/admin/cadastros/produtos_.$id'
 import { Route as AuthenticatedAdminCadastrosProdutosNovoRouteImport } from './routes/_authenticated/admin/cadastros/produtos_.novo'
+import { Route as AuthenticatedAdminEstoqueComprasIdRouteImport } from './routes/_authenticated/admin/estoque_.compras_.$id'
 import { Route as AuthenticatedAdminFinanceiroContasIdRouteImport } from './routes/_authenticated/admin/financeiro/contas_.$id'
 import { Route as AuthenticatedAdminMaletasRemessaIdRouteImport } from './routes/_authenticated/admin/maletas_.remessa.$id'
 import { Route as ApiPublicPedidoFotoTokenMediaRouteImport } from './routes/api/public/pedido-foto.$token.$media'
@@ -754,6 +758,24 @@ const AuthenticatedAdminCobrancaLoteRoute =
     path: '/cobranca/lote',
     getParentRoute: () => AuthenticatedAdminRouteRoute,
   } as any)
+const AuthenticatedAdminEstoqueComprasRoute =
+  AuthenticatedAdminEstoqueComprasRouteImport.update({
+    id: '/estoque_/compras',
+    path: '/estoque/compras',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
+  } as any)
+const AuthenticatedAdminEstoqueNotasRoute =
+  AuthenticatedAdminEstoqueNotasRouteImport.update({
+    id: '/estoque_/notas',
+    path: '/estoque/notas',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
+  } as any)
+const AuthenticatedAdminEstoqueProdutosRoute =
+  AuthenticatedAdminEstoqueProdutosRouteImport.update({
+    id: '/estoque_/produtos',
+    path: '/estoque/produtos',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
+  } as any)
 const AuthenticatedAdminFinanceiroIndexRoute =
   AuthenticatedAdminFinanceiroIndexRouteImport.update({
     id: '/',
@@ -1056,6 +1078,12 @@ const AuthenticatedAdminCadastrosProdutosNovoRoute =
     path: '/cadastros/produtos/novo',
     getParentRoute: () => AuthenticatedAdminRouteRoute,
   } as any)
+const AuthenticatedAdminEstoqueComprasIdRoute =
+  AuthenticatedAdminEstoqueComprasIdRouteImport.update({
+    id: '/estoque_/compras_/$id',
+    path: '/estoque/compras/$id',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
+  } as any)
 const AuthenticatedAdminFinanceiroContasIdRoute =
   AuthenticatedAdminFinanceiroContasIdRouteImport.update({
     id: '/contas_/$id',
@@ -1180,6 +1208,9 @@ export interface FileRoutesByFullPath {
   '/admin/candidaturas/indicacao': typeof AuthenticatedAdminCandidaturasIndicacaoRoute
   '/admin/cobranca/$id': typeof AuthenticatedAdminCobrancaIdRoute
   '/admin/cobranca/lote': typeof AuthenticatedAdminCobrancaLoteRoute
+  '/admin/estoque/compras': typeof AuthenticatedAdminEstoqueComprasRoute
+  '/admin/estoque/notas': typeof AuthenticatedAdminEstoqueNotasRoute
+  '/admin/estoque/produtos': typeof AuthenticatedAdminEstoqueProdutosRoute
   '/admin/financeiro/acertos-representantes': typeof AuthenticatedAdminFinanceiroAcertosRepresentantesRoute
   '/admin/financeiro/aprovacoes': typeof AuthenticatedAdminFinanceiroAprovacoesRoute
   '/admin/financeiro/asaas': typeof AuthenticatedAdminFinanceiroAsaasRoute
@@ -1233,6 +1264,7 @@ export interface FileRoutesByFullPath {
   '/admin/cadastros/pessoas/novo': typeof AuthenticatedAdminCadastrosPessoasNovoRoute
   '/admin/cadastros/produtos/$id': typeof AuthenticatedAdminCadastrosProdutosIdRoute
   '/admin/cadastros/produtos/novo': typeof AuthenticatedAdminCadastrosProdutosNovoRoute
+  '/admin/estoque/compras/$id': typeof AuthenticatedAdminEstoqueComprasIdRoute
   '/admin/financeiro/contas/$id': typeof AuthenticatedAdminFinanceiroContasIdRoute
   '/admin/maletas/remessa/$id': typeof AuthenticatedAdminMaletasRemessaIdRoute
   '/api/public/pedido-foto/$token/$media': typeof ApiPublicPedidoFotoTokenMediaRoute
@@ -1340,6 +1372,9 @@ export interface FileRoutesByTo {
   '/admin/candidaturas/indicacao': typeof AuthenticatedAdminCandidaturasIndicacaoRoute
   '/admin/cobranca/$id': typeof AuthenticatedAdminCobrancaIdRoute
   '/admin/cobranca/lote': typeof AuthenticatedAdminCobrancaLoteRoute
+  '/admin/estoque/compras': typeof AuthenticatedAdminEstoqueComprasRoute
+  '/admin/estoque/notas': typeof AuthenticatedAdminEstoqueNotasRoute
+  '/admin/estoque/produtos': typeof AuthenticatedAdminEstoqueProdutosRoute
   '/admin/financeiro/acertos-representantes': typeof AuthenticatedAdminFinanceiroAcertosRepresentantesRoute
   '/admin/financeiro/aprovacoes': typeof AuthenticatedAdminFinanceiroAprovacoesRoute
   '/admin/financeiro/asaas': typeof AuthenticatedAdminFinanceiroAsaasRoute
@@ -1393,6 +1428,7 @@ export interface FileRoutesByTo {
   '/admin/cadastros/pessoas/novo': typeof AuthenticatedAdminCadastrosPessoasNovoRoute
   '/admin/cadastros/produtos/$id': typeof AuthenticatedAdminCadastrosProdutosIdRoute
   '/admin/cadastros/produtos/novo': typeof AuthenticatedAdminCadastrosProdutosNovoRoute
+  '/admin/estoque/compras/$id': typeof AuthenticatedAdminEstoqueComprasIdRoute
   '/admin/financeiro/contas/$id': typeof AuthenticatedAdminFinanceiroContasIdRoute
   '/admin/maletas/remessa/$id': typeof AuthenticatedAdminMaletasRemessaIdRoute
   '/api/public/pedido-foto/$token/$media': typeof ApiPublicPedidoFotoTokenMediaRoute
@@ -1504,6 +1540,9 @@ export interface FileRoutesById {
   '/_authenticated/admin/candidaturas_/indicacao': typeof AuthenticatedAdminCandidaturasIndicacaoRoute
   '/_authenticated/admin/cobranca_/$id': typeof AuthenticatedAdminCobrancaIdRoute
   '/_authenticated/admin/cobranca_/lote': typeof AuthenticatedAdminCobrancaLoteRoute
+  '/_authenticated/admin/estoque_/compras': typeof AuthenticatedAdminEstoqueComprasRoute
+  '/_authenticated/admin/estoque_/notas': typeof AuthenticatedAdminEstoqueNotasRoute
+  '/_authenticated/admin/estoque_/produtos': typeof AuthenticatedAdminEstoqueProdutosRoute
   '/_authenticated/admin/financeiro/acertos-representantes': typeof AuthenticatedAdminFinanceiroAcertosRepresentantesRoute
   '/_authenticated/admin/financeiro/aprovacoes': typeof AuthenticatedAdminFinanceiroAprovacoesRoute
   '/_authenticated/admin/financeiro/asaas': typeof AuthenticatedAdminFinanceiroAsaasRoute
@@ -1557,6 +1596,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/cadastros/pessoas_/novo': typeof AuthenticatedAdminCadastrosPessoasNovoRoute
   '/_authenticated/admin/cadastros/produtos_/$id': typeof AuthenticatedAdminCadastrosProdutosIdRoute
   '/_authenticated/admin/cadastros/produtos_/novo': typeof AuthenticatedAdminCadastrosProdutosNovoRoute
+  '/_authenticated/admin/estoque_/compras_/$id': typeof AuthenticatedAdminEstoqueComprasIdRoute
   '/_authenticated/admin/financeiro/contas_/$id': typeof AuthenticatedAdminFinanceiroContasIdRoute
   '/_authenticated/admin/maletas_/remessa/$id': typeof AuthenticatedAdminMaletasRemessaIdRoute
   '/api/public/pedido-foto/$token/$media': typeof ApiPublicPedidoFotoTokenMediaRoute
@@ -1668,6 +1708,9 @@ export interface FileRouteTypes {
     | '/admin/candidaturas/indicacao'
     | '/admin/cobranca/$id'
     | '/admin/cobranca/lote'
+    | '/admin/estoque/compras'
+    | '/admin/estoque/notas'
+    | '/admin/estoque/produtos'
     | '/admin/financeiro/acertos-representantes'
     | '/admin/financeiro/aprovacoes'
     | '/admin/financeiro/asaas'
@@ -1721,6 +1764,7 @@ export interface FileRouteTypes {
     | '/admin/cadastros/pessoas/novo'
     | '/admin/cadastros/produtos/$id'
     | '/admin/cadastros/produtos/novo'
+    | '/admin/estoque/compras/$id'
     | '/admin/financeiro/contas/$id'
     | '/admin/maletas/remessa/$id'
     | '/api/public/pedido-foto/$token/$media'
@@ -1828,6 +1872,9 @@ export interface FileRouteTypes {
     | '/admin/candidaturas/indicacao'
     | '/admin/cobranca/$id'
     | '/admin/cobranca/lote'
+    | '/admin/estoque/compras'
+    | '/admin/estoque/notas'
+    | '/admin/estoque/produtos'
     | '/admin/financeiro/acertos-representantes'
     | '/admin/financeiro/aprovacoes'
     | '/admin/financeiro/asaas'
@@ -1881,6 +1928,7 @@ export interface FileRouteTypes {
     | '/admin/cadastros/pessoas/novo'
     | '/admin/cadastros/produtos/$id'
     | '/admin/cadastros/produtos/novo'
+    | '/admin/estoque/compras/$id'
     | '/admin/financeiro/contas/$id'
     | '/admin/maletas/remessa/$id'
     | '/api/public/pedido-foto/$token/$media'
@@ -1991,6 +2039,9 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/candidaturas_/indicacao'
     | '/_authenticated/admin/cobranca_/$id'
     | '/_authenticated/admin/cobranca_/lote'
+    | '/_authenticated/admin/estoque_/compras'
+    | '/_authenticated/admin/estoque_/notas'
+    | '/_authenticated/admin/estoque_/produtos'
     | '/_authenticated/admin/financeiro/acertos-representantes'
     | '/_authenticated/admin/financeiro/aprovacoes'
     | '/_authenticated/admin/financeiro/asaas'
@@ -2044,6 +2095,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/cadastros/pessoas_/novo'
     | '/_authenticated/admin/cadastros/produtos_/$id'
     | '/_authenticated/admin/cadastros/produtos_/novo'
+    | '/_authenticated/admin/estoque_/compras_/$id'
     | '/_authenticated/admin/financeiro/contas_/$id'
     | '/_authenticated/admin/maletas_/remessa/$id'
     | '/api/public/pedido-foto/$token/$media'
@@ -2881,6 +2933,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminCobrancaLoteRouteImport
       parentRoute: typeof AuthenticatedAdminRouteRoute
     }
+    '/_authenticated/admin/estoque_/compras': {
+      id: '/_authenticated/admin/estoque_/compras'
+      path: '/estoque/compras'
+      fullPath: '/admin/estoque/compras'
+      preLoaderRoute: typeof AuthenticatedAdminEstoqueComprasRouteImport
+      parentRoute: typeof AuthenticatedAdminRouteRoute
+    }
+    '/_authenticated/admin/estoque_/notas': {
+      id: '/_authenticated/admin/estoque_/notas'
+      path: '/estoque/notas'
+      fullPath: '/admin/estoque/notas'
+      preLoaderRoute: typeof AuthenticatedAdminEstoqueNotasRouteImport
+      parentRoute: typeof AuthenticatedAdminRouteRoute
+    }
+    '/_authenticated/admin/estoque_/produtos': {
+      id: '/_authenticated/admin/estoque_/produtos'
+      path: '/estoque/produtos'
+      fullPath: '/admin/estoque/produtos'
+      preLoaderRoute: typeof AuthenticatedAdminEstoqueProdutosRouteImport
+      parentRoute: typeof AuthenticatedAdminRouteRoute
+    }
     '/_authenticated/admin/financeiro/': {
       id: '/_authenticated/admin/financeiro/'
       path: '/'
@@ -3245,6 +3318,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminCadastrosProdutosNovoRouteImport
       parentRoute: typeof AuthenticatedAdminRouteRoute
     }
+    '/_authenticated/admin/estoque_/compras_/$id': {
+      id: '/_authenticated/admin/estoque_/compras_/$id'
+      path: '/estoque/compras/$id'
+      fullPath: '/admin/estoque/compras/$id'
+      preLoaderRoute: typeof AuthenticatedAdminEstoqueComprasIdRouteImport
+      parentRoute: typeof AuthenticatedAdminRouteRoute
+    }
     '/_authenticated/admin/financeiro/contas_/$id': {
       id: '/_authenticated/admin/financeiro/contas_/$id'
       path: '/contas/$id'
@@ -3389,6 +3469,9 @@ interface AuthenticatedAdminRouteRouteChildren {
   AuthenticatedAdminCandidaturasIndicacaoRoute: typeof AuthenticatedAdminCandidaturasIndicacaoRoute
   AuthenticatedAdminCobrancaIdRoute: typeof AuthenticatedAdminCobrancaIdRoute
   AuthenticatedAdminCobrancaLoteRoute: typeof AuthenticatedAdminCobrancaLoteRoute
+  AuthenticatedAdminEstoqueComprasRoute: typeof AuthenticatedAdminEstoqueComprasRoute
+  AuthenticatedAdminEstoqueNotasRoute: typeof AuthenticatedAdminEstoqueNotasRoute
+  AuthenticatedAdminEstoqueProdutosRoute: typeof AuthenticatedAdminEstoqueProdutosRoute
   AuthenticatedAdminMaletasIdRoute: typeof AuthenticatedAdminMaletasIdRoute
   AuthenticatedAdminMaletasEntradaRoute: typeof AuthenticatedAdminMaletasEntradaRoute
   AuthenticatedAdminMaletasMovimentosRoute: typeof AuthenticatedAdminMaletasMovimentosRoute
@@ -3397,6 +3480,7 @@ interface AuthenticatedAdminRouteRouteChildren {
   AuthenticatedAdminCadastrosPessoasNovoRoute: typeof AuthenticatedAdminCadastrosPessoasNovoRoute
   AuthenticatedAdminCadastrosProdutosIdRoute: typeof AuthenticatedAdminCadastrosProdutosIdRoute
   AuthenticatedAdminCadastrosProdutosNovoRoute: typeof AuthenticatedAdminCadastrosProdutosNovoRoute
+  AuthenticatedAdminEstoqueComprasIdRoute: typeof AuthenticatedAdminEstoqueComprasIdRoute
   AuthenticatedAdminMaletasRemessaIdRoute: typeof AuthenticatedAdminMaletasRemessaIdRoute
 }
 
@@ -3455,6 +3539,11 @@ const AuthenticatedAdminRouteRouteChildren: AuthenticatedAdminRouteRouteChildren
       AuthenticatedAdminCandidaturasIndicacaoRoute,
     AuthenticatedAdminCobrancaIdRoute: AuthenticatedAdminCobrancaIdRoute,
     AuthenticatedAdminCobrancaLoteRoute: AuthenticatedAdminCobrancaLoteRoute,
+    AuthenticatedAdminEstoqueComprasRoute:
+      AuthenticatedAdminEstoqueComprasRoute,
+    AuthenticatedAdminEstoqueNotasRoute: AuthenticatedAdminEstoqueNotasRoute,
+    AuthenticatedAdminEstoqueProdutosRoute:
+      AuthenticatedAdminEstoqueProdutosRoute,
     AuthenticatedAdminMaletasIdRoute: AuthenticatedAdminMaletasIdRoute,
     AuthenticatedAdminMaletasEntradaRoute:
       AuthenticatedAdminMaletasEntradaRoute,
@@ -3470,6 +3559,8 @@ const AuthenticatedAdminRouteRouteChildren: AuthenticatedAdminRouteRouteChildren
       AuthenticatedAdminCadastrosProdutosIdRoute,
     AuthenticatedAdminCadastrosProdutosNovoRoute:
       AuthenticatedAdminCadastrosProdutosNovoRoute,
+    AuthenticatedAdminEstoqueComprasIdRoute:
+      AuthenticatedAdminEstoqueComprasIdRoute,
     AuthenticatedAdminMaletasRemessaIdRoute:
       AuthenticatedAdminMaletasRemessaIdRoute,
   }

@@ -281,3 +281,6 @@
 - [x] Testes isolados e provas com telas
 - [ ] Publicar as telas — aguarda autorização do Diego
 - [ ] Daniel: definir a margem mínima e cadastrar o Lucas em Fornecedores
+
+- [x] Fiado antigo repetido (caso Patricia 7890): aviso na ficha financeira para o Daniel decidir (0469). Falta só o Daniel escolher na ficha dela; nada foi alterado no saldo.
+- [ ] Escolha de aro na impressão: ainda não entra nos botões de etiquetas do Pedido de compra (lá a etiqueta sai da peça já vinculada).

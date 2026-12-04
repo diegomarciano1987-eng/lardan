@@ -9,6 +9,7 @@ import { useCapabilities } from "@/lib/capabilities";
 import { FinanceiroSmallData, ResumoSmallData, useFinanceiroSmallData } from "./FinanceiroSmallData";
 import { useCobrancaSomenteLeitura } from "@/lib/cobranca-leitura";
 import { CobrancasAsaasConsultora, useCobrancasAsaas } from "./CobrancasAsaasConsultora";
+import { DividaRepetidaAviso } from "./DividaRepetidaAviso";
 
 type Aba = "abertas" | "asaas" | "recebimentos" | "comissoes" | "maletas" | "fechamentos" | "notas" | "smalldata";
 const TIPO_NF: Record<string, string> = { remessa: "Remessa", devolucao: "Devolução", venda: "Venda", perda: "Perda", retorno: "Retorno", acrescimo: "Acréscimo", devolucao_simbolica: "Devolução simbólica" };
@@ -77,6 +78,7 @@ export function CockpitFinanceiroConsultora({ partyId }: { partyId: string }) {
 
   return (
     <div className="space-y-4">
+      {!leitura && <DividaRepetidaAviso partyId={partyId} onFeito={() => void q.refetch()} />}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-6">
         <Kpi t="Vencido" v={brl(Number(r.vencido_cents))} alerta={Number(r.vencido_cents) > 0} />
         <Kpi t="A vencer" v={brl(Number(r.a_vencer_cents))} />

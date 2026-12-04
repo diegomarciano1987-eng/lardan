@@ -1,6 +1,7 @@
 import { NomePeca } from "@/components/NomePeca";
 import * as React from "react";
 import { EtiquetasImprimir } from "@/components/admin/EtiquetasImprimir";
+import { aroDaVariante } from "@/lib/anel-aro";
 import { EstoqueNav } from "@/components/admin/compras/EstoqueNav";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -201,7 +202,7 @@ function EstoquePage() {
   });
 
   const colunasSaldo: Column<BalanceRow>[] = [
-    { key: "etiquetas", header: "Etiquetas", render: (r) => <EtiquetasImprimir compact label={`Etiquetas de ${r.produto}`} origens={[{ variantId: r.variant_id }]} /> },
+    { key: "etiquetas", header: "Etiquetas", render: (r) => <EtiquetasImprimir compact label={`Etiquetas de ${r.produto}`} origens={[{ variantId: r.variant_id }]} anel={{ productId: r.produto_id, nome: r.produto, aro: aroDaVariante({ label: r.variante }) }} /> },
     {
       key: "foto",
       header: "Foto",

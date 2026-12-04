@@ -75,7 +75,7 @@ function ProdutosPage() {
                       {d.ve_custo && <td className={`${td} tabular-nums`}>{p.custo_cents != null ? formatBRLFromCents(p.custo_cents) : "—"}</td>}
                       {d.ve_custo && <td className={`${td} tabular-nums`}>{margem == null ? "—" : `${margem.toFixed(0)}%`}</td>}
                       <td className={`${td} tabular-nums text-ledger-muted`}>{dataBR(p.ultima_compra)}</td>
-                      <td className={td}>{p.variant_id && <EtiquetasImprimir compact label={`Etiquetas de ${p.nome}`} origens={[{ productId: p.id }]} />}</td>
+                      <td className={td}>{p.variant_id && <EtiquetasImprimir compact label={`Etiquetas de ${p.nome}`} origens={[{ productId: p.id }]} anel={{ productId: p.id, nome: p.nome }} />}</td>
                     </tr>
                   );
                 })}</tbody>

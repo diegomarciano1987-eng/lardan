@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { FotoPeca } from "@/components/FotoPeca";
 import { EtiquetaComQuantidade, EtiquetasBusca } from "@/components/admin/EtiquetasImprimir";
+import { aroDaVariante } from "@/lib/anel-aro";
 import { createFileRoute, Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
@@ -217,6 +218,7 @@ function ProdutosPage() {
         <EtiquetaComQuantidade
           label={`Imprimir etiqueta de ${r.name}${r.variante ? ` · ${r.variante}` : ""}`}
           origens={[r.variantId ? { variantId: r.variantId } : { productId: r.id }]}
+          anel={{ productId: r.id, nome: r.name, aro: aroDaVariante({ label: r.variante }) }}
         />
       ),
     },

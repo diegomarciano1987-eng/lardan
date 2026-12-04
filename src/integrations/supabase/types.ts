@@ -24923,6 +24923,11 @@ export type Database = {
       }
       cob_devedor: { Args: { _party: string }; Returns: Json }
       cob_dia_util: { Args: { _base: string; _n: number }; Returns: string }
+      cob_divida_repetida: { Args: { _party: string }; Returns: Json }
+      cob_divida_repetida_mover_pagamento: {
+        Args: { _motivo: string; _party: string }
+        Returns: Json
+      }
       cob_fiado_importar: {
         Args: { _linhas: Json; _lote: string }
         Returns: Json

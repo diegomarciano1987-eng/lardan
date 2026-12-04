@@ -93,3 +93,16 @@ export function anelPedeAro(p: { produto: string; tamanho?: string | null | unde
   if (ehAnelAjustavel(p.produto) || p.semAro) return false;
   return aroDaVariante(p) === null;
 }
+
+/** Anel de uma linha de lista, para a impressão da etiqueta (aro já definido na linha ou não). */
+export type AnelEtiqueta = { productId: string; nome: string; aro?: string | null | undefined };
+
+/**
+ * Impressão de etiqueta (Diego, 04/12/2026): anel sem aro definido na linha abre a
+ * escolha do aro antes de imprimir, para a etiqueta nunca sair genérica.
+ * Ajustável/aberto e linha que já é de um aro imprimem direto, como antes.
+ */
+export function etiquetaPedeAro(anel: AnelEtiqueta | null | undefined): boolean {
+  if (!anel?.productId) return false;
+  return anelPedeAro({ produto: anel.nome, tamanho: anel.aro ?? null });
+}

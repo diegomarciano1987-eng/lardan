@@ -1,3 +1,4 @@
+import type { DividaRepetida } from "@/lib/divida-repetida";
 import { supabase } from "@/integrations/supabase/client";
 
 export type Etapa = "novo_atraso" | "em_contato" | "em_negociacao" | "promessa" | "acompanhamento";
@@ -133,6 +134,9 @@ export interface CockpitFinanceiro {
   promessas: { valor_cents: number; data: string; status: string }[];
 }
 export const cockpitFinanceiro = (party: string) => call<CockpitFinanceiro>("consultora_cockpit_financeiro", { _party: party });
+
+/** 0469: fiado antigo que também nasceu como título do Asaas (mesma dívida duas vezes). Null quando não há caso ou sem acesso para decidir. */
+export const dividaRepetida = (party: string) => call<DividaRepetida | null>("cob_divida_repetida", { _party: party });
 
 /** 0459: cobranças da pessoa no Asaas (com ou sem título no Lardan). Somente leitura. */
 export interface CobrancaAsaasPessoa {

@@ -12,12 +12,8 @@ type Rpc = (f: string, a: object) => PromiseLike<{ data: unknown; error: { messa
 type Ctx = { supabase: { rpc: Rpc }; userId: string };
 const UUID = /^[0-9a-f-]{36}$/i;
 
-export type ResultadoLiquidar = {
-  modo: "cancelado" | "abatido" | "ja_liquidada";
-  valor_cents: number;
-  numero: string | null;
-  asaas: { external_id: string | null; resultado: "cancelada" | "ja_excluida" | "paga_no_asaas" | "falhou"; erro: string | null }[];
-};
+export type { ResultadoLiquidar } from "./divida.server";
+import type { ResultadoLiquidar } from "./divida.server";
 
 export const liquidarDivida = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -30,19 +26,8 @@ export const liquidarDivida = createServerFn({ method: "POST" })
   })
   .handler(async ({ data, context }): Promise<ResultadoLiquidar> => {
     const c = context as unknown as Ctx;
-    // a rotina confere a permissão com a sessão da própria pessoa e grava quem fez
-    const r = await c.supabase.rpc("fin_divida_liquidar", { _title: data.titleId, _installment: data.installmentId, _motivo: data.motivo });
-    if (r.error) throw new Error(r.error.message);
-    const d = r.data as { modo: ResultadoLiquidar["modo"]; valor_cents: number; numero: string | null; cobrancas: { id: string }[] };
-    const asaas: ResultadoLiquidar["asaas"] = [];
-    if (d.cobrancas?.length) {
-      const { cancelarCobrancaComRegistro } = await import("./cancelar.server");
-      for (const cob of d.cobrancas) {
-        const x = await cancelarCobrancaComRegistro(cob.id, c.userId, `Dívida liquidada: ${data.motivo}`);
-        asaas.push({ external_id: x.external_id, resultado: x.resultado, erro: x.erro });
-      }
-    }
-    return { modo: d.modo, valor_cents: Number(d.valor_cents ?? 0), numero: d.numero ?? null, asaas };
+    const { liquidarDividaComAsaas } = await import("./divida.server");
+    return liquidarDividaComAsaas(c, data.titleId, data.installmentId, data.motivo);
   });
 
 export type CobrancaReconferida = {

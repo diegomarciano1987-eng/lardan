@@ -12,6 +12,8 @@ import { CalibracaoArgox } from "@/components/admin/CalibracaoArgox";
 import { buscarEtiquetas, lerItensEtiquetas, type EtiquetaBusca, type EtiquetaOrigem } from "@/lib/etiquetas-dados";
 import { toast } from "sonner";
 import { LadosEtiqueta, useLadosEtiqueta } from "@/components/admin/LadosEtiqueta";
+import { AroParaEtiqueta } from "@/components/admin/AroParaEtiqueta";
+import { etiquetaPedeAro, type AnelEtiqueta } from "@/lib/anel-aro";
 
 /**
  * Envio direto: a etiqueta é montada num quadro invisível da própria página e
@@ -53,11 +55,16 @@ export function EtiquetaDireta({ origens, label = "Imprimir etiqueta" }: { orige
 }
 
 /** Campo de cópias + impressora: sai N etiquetas da mesma peça, uma atrás da outra. */
-export function EtiquetaComQuantidade({ origens, label = "Imprimir etiqueta" }: { origens: EtiquetaOrigem[]; label?: string }) {
+export function EtiquetaComQuantidade({ origens, label = "Imprimir etiqueta", anel }: { origens: EtiquetaOrigem[]; label?: string; anel?: AnelEtiqueta | null }) {
   const [qtd, setQtd] = useState("1");
   const [duplicar, setDuplicar] = useLadosEtiqueta();
+  const [aroAberto, setAroAberto] = useState(false);
   const n = Math.min(500, Math.max(1, Math.floor(Number(qtd)) || 1));
-  const imprimir = () => void imprimirOrigens(origens, true, n, duplicar).then((ok) => { if (ok) setDuplicar(false); });
+  const pedeAro = etiquetaPedeAro(anel);
+  const enviar = (os: EtiquetaOrigem[]) => imprimirOrigens(os, true, n, duplicar).then((ok) => { if (ok) setDuplicar(false); return ok; });
+  // Anel sem aro: a impressora abre a escolha do aro (a etiqueta nunca sai genérica).
+  const imprimir = () => { if (pedeAro) setAroAberto(true); else void enviar(origens); };
+  const botao = <Button variant="outline" size="icon" title={origens.length ? (pedeAro ? `${label} — escolher o aro` : `${label} (${n})`) : "Sem dados de peças para imprimir"} aria-label={`${label} (${n})`} disabled={!origens.length} onClick={imprimir}><Printer aria-hidden /></Button>;
   return (
     <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
       <input
@@ -71,7 +78,7 @@ export function EtiquetaComQuantidade({ origens, label = "Imprimir etiqueta" }: 
         onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); imprimir(); } }}
         className="admin-input num h-9 w-14 text-center"
       />
-      <Button variant="outline" size="icon" title={origens.length ? `${label} (${n})` : "Sem dados de peças para imprimir"} aria-label={`${label} (${n})`} disabled={!origens.length} onClick={imprimir}><Printer aria-hidden /></Button>
+      {pedeAro && anel ? <AroParaEtiqueta anel={anel} aberto={aroAberto} aoMudar={setAroAberto} quantidade={n} aoImprimir={(variantId) => enviar([{ variantId }])}>{botao}</AroParaEtiqueta> : botao}
       <LadosEtiqueta mini value={duplicar} onChange={setDuplicar} />
     </div>
   );
@@ -147,15 +154,22 @@ function ImprimirUmComLados({ disabled, onImprimir }: { disabled: boolean; onImp
  * Um clique manda direto para a impressora: 1 por peça, ou a quantidade da
  * maleta/remessa quando a origem traz quantidade. Confirma o destino antes do diálogo do navegador.
  */
-export function EtiquetasImprimir({ origens, label = "Etiquetas", compact = false }: { origens: EtiquetaOrigem[]; label?: string; compact?: boolean; onOpenChange?: (open: boolean) => void }) {
+export function EtiquetasImprimir({ origens, label = "Etiquetas", compact = false, anel }: { origens: EtiquetaOrigem[]; label?: string; compact?: boolean; onOpenChange?: (open: boolean) => void; anel?: AnelEtiqueta | null }) {
   const [enviando, setEnviando] = useState(false);
   const [duplicar, setDuplicar] = useLadosEtiqueta();
-  const botao = (
+  const [aroAberto, setAroAberto] = useState(false);
+  const pedeAro = etiquetaPedeAro(anel);
+  const qtdAro = Math.max(1, origens[0]?.quantidade ?? 1);
+  const botaoSimples = (
     <Button variant="outline" size={compact ? "icon" : "default"} title={origens.length ? label : "Sem dados de peças para imprimir"} aria-label={label} disabled={!origens.length || enviando}
-      onClick={(e) => { e.stopPropagation(); setEnviando(true); void imprimirOrigens(origens, false, 1, duplicar).then((ok) => { if (ok) setDuplicar(false); }).finally(() => setEnviando(false)); }}>
+      onClick={(e) => { e.stopPropagation(); if (pedeAro) { setAroAberto(true); return; } setEnviando(true); void imprimirOrigens(origens, false, 1, duplicar).then((ok) => { if (ok) setDuplicar(false); }).finally(() => setEnviando(false)); }}>
       {enviando ? <Loader2 aria-hidden className="animate-spin" /> : <Printer aria-hidden />}{compact ? null : label}
     </Button>
   );
+  // Anel sem aro: a impressora abre a escolha do aro (a etiqueta nunca sai genérica).
+  const botao = pedeAro && anel
+    ? <AroParaEtiqueta anel={anel} aberto={aroAberto} aoMudar={setAroAberto} quantidade={qtdAro} aoImprimir={(variantId) => imprimirOrigens([{ variantId }], true, qtdAro, duplicar).then((ok) => { if (ok) setDuplicar(false); return ok; })}>{botaoSimples}</AroParaEtiqueta>
+    : botaoSimples;
   // 0342: todo ícone de impressora (lista ou botão grande) tem o seu 1/2 lados colado ao lado; 1 lado sempre marcado.
   return <span className={compact ? "inline-flex items-center gap-1.5" : "inline-flex flex-wrap items-center gap-2"} onClick={(e) => e.stopPropagation()}>{botao}<LadosEtiqueta mini={compact} value={duplicar} onChange={setDuplicar} /></span>;
 }

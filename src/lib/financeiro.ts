@@ -250,6 +250,15 @@ export async function criarTitulo(input: NovoTituloInput): Promise<string> {
   return data as unknown as string;
 }
 
+/** Troca só o texto da descrição do título; o anterior fica no histórico (0470). */
+export async function atualizarDescricaoTitulo(id: string, descricao: string) {
+  const texto = descricao.replace(/\s+/g, " ").trim();
+  if (texto.length < 3) throw new Error("Informe a descrição (mínimo de 3 letras).");
+  if (texto.length > 200) throw new Error("Descrição muito longa (máximo de 200 letras).");
+  const { error } = await supabase.rpc("fin_title_descricao_atualizar", { _title: id, _descricao: texto });
+  if (error) throw error;
+}
+
 export async function cancelarTitulo(id: string, motivo: string) {
   const { error } = await supabase.rpc("fin_title_cancel", { _title: id, _motivo: motivo });
   if (error) throw error;

@@ -27,6 +27,7 @@ import { PedirDadosDialog } from "@/components/admin/financeiro/PedirDadosDialog
 import { CobrarAsaas } from "@/components/admin/financeiro/CobrarAsaas";
 import { LiquidarDividaDialog, ReconferirAsaas } from "@/components/admin/financeiro/LiquidarDivida";
 import {
+  atualizarDescricaoTitulo,
   cancelarTitulo,
   corrigirDataEstorno,
   editarParcelaFin,
@@ -51,6 +52,7 @@ const ACOES: Record<string, string> = {
   INSERT: "Criado",
   UPDATE: "Alterado",
   DELETE: "Removido",
+  "finance.title.descricao": "Descrição alterada",
 };
 function rotuloAcao(a: string) {
   if (ACOES[a]) return ACOES[a];
@@ -110,6 +112,7 @@ export function TituloSheet({
   const [estornando, setEstornando] = React.useState<string | null>(null);
   const [corrigindoEstorno, setCorrigindoEstorno] = React.useState<{ id: string; data: string } | null>(null);
   const [cancelando, setCancelando] = React.useState(false);
+  const [editandoDescricao, setEditandoDescricao] = React.useState(false);
   const [editandoParcela, setEditandoParcela] = React.useState<FinInstallment | null>(null);
   const [reconhecendo, setReconhecendo] = React.useState(false);
   const [classificando, setClassificando] = React.useState(false);
@@ -247,6 +250,23 @@ export function TituloSheet({
     onError: (e: Error) => toast.error(e.message),
   });
 
+  const podeEditarDescricao = t
+    ? caps.includes(t.titulo.direction === "payable" ? "finance.payable.manage" : "finance.receivable.manage")
+    : false;
+  const salvarDescricao = useMutation({
+    mutationFn: async (v: Record<string, string>) => atualizarDescricaoTitulo(id as string, v["descricao"] ?? ""),
+    onSuccess: () => {
+      toast.success("Descrição alterada. O texto anterior ficou no histórico.");
+      setEditandoDescricao(false);
+      void qc.invalidateQueries({ queryKey: ["fin-title", id] });
+      void qc.invalidateQueries({ queryKey: ["fin-title-audit", id] });
+      void qc.invalidateQueries({ queryKey: ["fin-titles"] });
+      void qc.invalidateQueries({ queryKey: ["fin-pagar-receber"] });
+      void qc.invalidateQueries({ queryKey: ["fin-overview"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
   const cancelar = useMutation({
     mutationFn: async (motivo: string) => {
       if (!motivo.trim()) throw new Error("Cancelamento exige motivo.");
@@ -296,7 +316,16 @@ export function TituloSheet({
     <Sheet open={!!id} onOpenChange={onOpenChange}>
       <SheetContent className="admin-scope w-full overflow-y-auto sm:max-w-xl">
         <SheetHeader>
-          <SheetTitle>{t ? t.titulo.descricao : "Título"}</SheetTitle>
+          <SheetTitle className="break-words pr-8">{t ? t.titulo.descricao : "Título"}</SheetTitle>
+          {t && podeEditarDescricao ? (
+            <button
+              type="button"
+              className="self-start text-xs font-semibold text-primary underline-offset-2 hover:underline"
+              onClick={() => setEditandoDescricao(true)}
+            >
+              Editar descrição
+            </button>
+          ) : null}
           <SheetDescription>
             {t
               ? `${t.titulo.numero ? `Nº ${t.titulo.numero} · ` : ""}${t.titulo.contraparte} · emissão ${dataBR(t.titulo.emissao)}`
@@ -566,7 +595,7 @@ export function TituloSheet({
                 <ul className="mt-2 space-y-1.5">
                   {t.eventos.map((ev) => (
                     <li key={ev.id} className="text-sm text-ledger-muted">
-                      {formatDateTime(ev.created_at)} — {ev.evento}
+                      {formatDateTime(ev.created_at)} — {ev.evento === "descricao_alterada" ? "Descrição alterada" : ev.evento}
                       {ev.motivo ? ` (${ev.motivo})` : ""}
                     </li>
                   ))}
@@ -661,6 +690,18 @@ export function TituloSheet({
           confirmar="Salvar data do estorno"
           onOpenChange={(v) => !v && setCorrigindoEstorno(null)}
           onConfirmar={(vals) => corrigirEstorno.mutate(vals)}
+        />
+
+        <PedirDadosDialog
+          open={editandoDescricao}
+          titulo="Editar descrição"
+          descricao="Muda só o texto do título. Valor, vencimento, baixas e classificação continuam iguais, e o texto anterior fica no histórico."
+          campos={[
+            { nome: "descricao", rotulo: "Descrição", tipo: "texto", obrigatorio: true, padrao: t?.titulo.descricao ?? "" },
+          ]}
+          confirmar="Salvar descrição"
+          onOpenChange={setEditandoDescricao}
+          onConfirmar={(vals) => salvarDescricao.mutate(vals)}
         />
 
         <PedirDadosDialog

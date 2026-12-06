@@ -26354,6 +26354,10 @@ export type Database = {
       }
       fin_title_classify: { Args: { _payload: Json }; Returns: Json }
       fin_title_create: { Args: { _payload: Json }; Returns: string }
+      fin_title_descricao_atualizar: {
+        Args: { _descricao: string; _motivo?: string; _title: string }
+        Returns: Json
+      }
       fin_title_detail: { Args: { _title: string }; Returns: Json }
       fin_title_reject: {
         Args: { _motivo: string; _title: string }

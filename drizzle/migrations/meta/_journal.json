@@ -3291,6 +3291,20 @@
       "when": 1796390790493,
       "tag": "0469_divida_repetida_decisao_0469",
       "breakpoints": true
+    },
+    {
+      "idx": 470,
+      "version": "7",
+      "when": 1796578132480,
+      "tag": "0470_titulo_descricao_editavel_0470",
+      "breakpoints": true
+    },
+    {
+      "idx": 471,
+      "version": "7",
+      "when": 1796578263487,
+      "tag": "0471_titulo_descricao_sem_sessao_0471",
+      "breakpoints": true
     }
   ]
 }

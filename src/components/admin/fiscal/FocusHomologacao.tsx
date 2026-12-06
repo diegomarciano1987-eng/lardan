@@ -4,7 +4,7 @@
  * com consultora e peças reais do cadastro. Emitir e cancelar: só Master.
  */
 import * as React from "react";
-import { comCodigo } from "@/lib/busca-maletas";
+import { comCodigo, partesBusca } from "@/lib/busca-maletas";
 import { comReferencia } from "@/lib/referencias-pecas";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -118,9 +118,9 @@ function BuscaPeca({ onEscolher }: { onEscolher: (p: Omit<Peca, "quantidade">) =
       let consulta = supabase.from("products").select("id, name, internal_code, reference_code, price_cents, product_variants(id, label, sku, price_cents, is_active, reference_code)").limit(10);
       const partes = t.split(/\s+/).filter(Boolean);
       // 0341: busca também pela referência (LAN0353), como em todo buscador de peças
-      if (/^\d+$/.test(t)) consulta = consulta.or(`internal_code.ilike.%${t}%,name.ilike.%${t}%`);
-      else if (partes.length <= 1) consulta = consulta.or(`reference_code.ilike.%${t}%,name.ilike.%${t}%`);
-      else for (const parte of partes) consulta = consulta.ilike("name", `%${parte}%`);
+      // 0473: busca_txt(products) reúne nome, referência e código interno, sem acento
+      void partes;
+      for (const parte of partesBusca(t)) consulta = consulta.ilike("busca_txt", `%${parte}%`);
       const { data, error } = await consulta;
       if (error) throw error;
       type V = { id: string; label: string | null; sku: string | null; price_cents: number | null; is_active: boolean; reference_code: string | null };

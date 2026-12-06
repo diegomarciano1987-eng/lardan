@@ -1,3 +1,4 @@
+import { partesBusca } from "@/lib/busca-maletas";
 import * as React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -41,7 +42,7 @@ function EscolherPessoa({ onEscolher }: { onEscolher: (id: string) => void }) {
     queryKey: ["asaas", "pessoas", termo],
     queryFn: async () => {
       let consulta = supabase.from("parties").select("id, display_name").order("display_name").limit(30);
-      if (termo.trim()) consulta = consulta.ilike("display_name", `%${termo.trim()}%`);
+      for (const p of partesBusca(termo)) consulta = consulta.ilike("busca_txt", `%${p}%`);
       const { data, error } = await consulta;
       if (error) throw error;
       return data ?? [];

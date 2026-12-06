@@ -46,6 +46,18 @@ export function pareceCodigoMaleta(t: string): boolean {
 export function normalizar(s: string): string {
   return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 }
+/**
+ * 0473 — palavras do termo já sem acento, prontas para comparar com o campo busca_txt do banco
+ * (parties.busca_txt e busca_txt(<tabela>)): cada palavra vira um `.ilike("busca_txt", "%palavra%")`.
+ */
+export function partesBusca(termo: string, max = 6): string[] {
+  return normalizar(termo).replace(/[%_,()*\\"':]/g, " ").split(/\s+/).filter(Boolean).slice(0, max);
+}
+/** Filtro `and(...)` do PostgREST com todas as palavras, para usar dentro de um `.or()`. */
+export function filtroBuscaTxt(termo: string, coluna = "busca_txt"): string | null {
+  const p = partesBusca(termo);
+  return p.length ? `and(${p.map((x) => `${coluna}.ilike.%${x}%`).join(",")})` : null;
+}
 export function casaBusca(termo: string, campos: (string | number | null | undefined)[]): boolean {
   const t = normalizar(termo.trim());
   if (!t) return true;

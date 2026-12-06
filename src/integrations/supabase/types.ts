@@ -2983,6 +2983,7 @@ export type Database = {
       }
       business_entities: {
         Row: {
+          busca_txt: string | null
           city: string | null
           created_at: string
           created_by: string | null
@@ -2999,6 +3000,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          busca_txt?: never
           city?: string | null
           created_at?: string
           created_by?: string | null
@@ -3014,6 +3016,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          busca_txt?: never
           city?: string | null
           created_at?: string
           created_by?: string | null
@@ -4209,8 +4212,9 @@ export type Database = {
           slug: string
           status: Database["public"]["Enums"]["content_status"]
           updated_at: string
+          busca_txt: string | null
         }
-        ComputedFields: never
+        ComputedFields: "busca_txt"
         Insert: {
           code_abbrev?: string | null
           created_at?: string
@@ -5706,8 +5710,9 @@ export type Database = {
           slug: string
           status: Database["public"]["Enums"]["content_status"]
           updated_at: string
+          busca_txt: string | null
         }
-        ComputedFields: never
+        ComputedFields: "busca_txt"
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -5955,8 +5960,9 @@ export type Database = {
           telefone: string
           ultima_interacao: string | null
           updated_at: string
+          busca_txt: string | null
         }
-        ComputedFields: never
+        ComputedFields: "busca_txt"
         Insert: {
           aniversario?: string | null
           consultora_party_id: string
@@ -6879,8 +6885,9 @@ export type Database = {
           subject: string
           updated_at: string
           utm: NonNullable<Json>
+          busca_txt: string | null
         }
-        ComputedFields: never
+        ComputedFields: "busca_txt"
         Insert: {
           contact_channel: string
           contact_value: string
@@ -8621,8 +8628,9 @@ export type Database = {
           titular: string | null
           titular_documento: string | null
           updated_at: string
+          busca_txt: string | null
         }
-        ComputedFields: never
+        ComputedFields: "busca_txt"
         Insert: {
           agencia_cidade?: string | null
           agencia_endereco?: string | null
@@ -13447,6 +13455,7 @@ export type Database = {
           won_at: string | null
           won_by: string | null
           won_notes: string | null
+          busca_txt: string | null
           captacao_canal: string | null
           central_leads_payload: Json | null
           crm_card: Json | null
@@ -13456,6 +13465,7 @@ export type Database = {
           rep_crm_coluna_sistema: string | null
         }
         ComputedFields:
+          | "busca_txt"
           | "captacao_canal"
           | "central_leads_payload"
           | "crm_card"
@@ -15003,8 +15013,9 @@ export type Database = {
           responsible_user_id: string | null
           uf: string | null
           updated_at: string
+          busca_txt: string | null
         }
-        ComputedFields: never
+        ComputedFields: "busca_txt"
         Insert: {
           address?: string | null
           business_entity_id?: string | null
@@ -15859,8 +15870,9 @@ export type Database = {
           status: Database["public"]["Enums"]["content_status"]
           title: string
           updated_at: string
+          busca_txt: string | null
         }
-        ComputedFields: never
+        ComputedFields: "busca_txt"
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -18163,6 +18175,7 @@ export type Database = {
       product_variants: {
         Row: {
           barcode: string | null
+          busca_txt: string | null
           color: string | null
           created_at: string
           final_weight_grams: number | null
@@ -18189,6 +18202,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           barcode?: string | null
+          busca_txt?: never
           color?: string | null
           created_at?: string
           final_weight_grams?: number | null
@@ -18214,6 +18228,7 @@ export type Database = {
         }
         Update: {
           barcode?: string | null
+          busca_txt?: never
           color?: string | null
           created_at?: string
           final_weight_grams?: number | null
@@ -18268,6 +18283,7 @@ export type Database = {
           banho_tipo: string | null
           banho_valor_grama_cents: number | null
           barcode: string | null
+          busca_txt: string | null
           business_entity_id: string | null
           care_instructions: string | null
           catalog_defaults_version: number | null
@@ -18322,6 +18338,7 @@ export type Database = {
           banho_tipo?: string | null
           banho_valor_grama_cents?: number | null
           barcode?: string | null
+          busca_txt?: never
           business_entity_id?: string | null
           care_instructions?: string | null
           catalog_defaults_version?: number | null
@@ -18375,6 +18392,7 @@ export type Database = {
           banho_tipo?: string | null
           banho_valor_grama_cents?: number | null
           barcode?: string | null
+          busca_txt?: never
           business_entity_id?: string | null
           care_instructions?: string | null
           catalog_defaults_version?: number | null
@@ -21537,6 +21555,7 @@ export type Database = {
       }
       suppliers: {
         Row: {
+          busca_txt: string | null
           city: string | null
           contact_name: string | null
           created_at: string
@@ -21555,6 +21574,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          busca_txt?: never
           city?: string | null
           contact_name?: string | null
           created_at?: string
@@ -21572,6 +21592,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          busca_txt?: never
           city?: string | null
           contact_name?: string | null
           created_at?: string
@@ -24514,6 +24535,95 @@ export type Database = {
       busca_casa: { Args: { _alvo: string; _termo: string }; Returns: boolean }
       busca_norm: { Args: { _t: string }; Returns: string }
       busca_padroes: { Args: { _t: string }; Returns: string[] }
+      busca_txt:
+        | {
+            Args: {
+              r: Omit<
+                Database["public"]["Tables"]["categories"]["Row"],
+                Database["public"]["Tables"]["categories"]["ComputedFields"]
+              >
+            }
+            Returns: {
+              error: true
+            } & "Could not choose the best candidate function between: public.busca_txt(r => categories), public.busca_txt(r => collections), public.busca_txt(r => pages), public.busca_txt(r => leads), public.busca_txt(r => contact_requests), public.busca_txt(r => locations), public.busca_txt(r => financial_accounts), public.busca_txt(r => consultant_clients). Try renaming the parameters or the function itself in the database so function overloading can be resolved"
+          }
+        | {
+            Args: {
+              r: Omit<
+                Database["public"]["Tables"]["collections"]["Row"],
+                Database["public"]["Tables"]["collections"]["ComputedFields"]
+              >
+            }
+            Returns: {
+              error: true
+            } & "Could not choose the best candidate function between: public.busca_txt(r => categories), public.busca_txt(r => collections), public.busca_txt(r => pages), public.busca_txt(r => leads), public.busca_txt(r => contact_requests), public.busca_txt(r => locations), public.busca_txt(r => financial_accounts), public.busca_txt(r => consultant_clients). Try renaming the parameters or the function itself in the database so function overloading can be resolved"
+          }
+        | {
+            Args: {
+              r: Omit<
+                Database["public"]["Tables"]["consultant_clients"]["Row"],
+                Database["public"]["Tables"]["consultant_clients"]["ComputedFields"]
+              >
+            }
+            Returns: {
+              error: true
+            } & "Could not choose the best candidate function between: public.busca_txt(r => categories), public.busca_txt(r => collections), public.busca_txt(r => pages), public.busca_txt(r => leads), public.busca_txt(r => contact_requests), public.busca_txt(r => locations), public.busca_txt(r => financial_accounts), public.busca_txt(r => consultant_clients). Try renaming the parameters or the function itself in the database so function overloading can be resolved"
+          }
+        | {
+            Args: {
+              r: Omit<
+                Database["public"]["Tables"]["contact_requests"]["Row"],
+                Database["public"]["Tables"]["contact_requests"]["ComputedFields"]
+              >
+            }
+            Returns: {
+              error: true
+            } & "Could not choose the best candidate function between: public.busca_txt(r => categories), public.busca_txt(r => collections), public.busca_txt(r => pages), public.busca_txt(r => leads), public.busca_txt(r => contact_requests), public.busca_txt(r => locations), public.busca_txt(r => financial_accounts), public.busca_txt(r => consultant_clients). Try renaming the parameters or the function itself in the database so function overloading can be resolved"
+          }
+        | {
+            Args: {
+              r: Omit<
+                Database["public"]["Tables"]["financial_accounts"]["Row"],
+                Database["public"]["Tables"]["financial_accounts"]["ComputedFields"]
+              >
+            }
+            Returns: {
+              error: true
+            } & "Could not choose the best candidate function between: public.busca_txt(r => categories), public.busca_txt(r => collections), public.busca_txt(r => pages), public.busca_txt(r => leads), public.busca_txt(r => contact_requests), public.busca_txt(r => locations), public.busca_txt(r => financial_accounts), public.busca_txt(r => consultant_clients). Try renaming the parameters or the function itself in the database so function overloading can be resolved"
+          }
+        | {
+            Args: {
+              r: Omit<
+                Database["public"]["Tables"]["leads"]["Row"],
+                Database["public"]["Tables"]["leads"]["ComputedFields"]
+              >
+            }
+            Returns: {
+              error: true
+            } & "Could not choose the best candidate function between: public.busca_txt(r => categories), public.busca_txt(r => collections), public.busca_txt(r => pages), public.busca_txt(r => leads), public.busca_txt(r => contact_requests), public.busca_txt(r => locations), public.busca_txt(r => financial_accounts), public.busca_txt(r => consultant_clients). Try renaming the parameters or the function itself in the database so function overloading can be resolved"
+          }
+        | {
+            Args: {
+              r: Omit<
+                Database["public"]["Tables"]["locations"]["Row"],
+                Database["public"]["Tables"]["locations"]["ComputedFields"]
+              >
+            }
+            Returns: {
+              error: true
+            } & "Could not choose the best candidate function between: public.busca_txt(r => categories), public.busca_txt(r => collections), public.busca_txt(r => pages), public.busca_txt(r => leads), public.busca_txt(r => contact_requests), public.busca_txt(r => locations), public.busca_txt(r => financial_accounts), public.busca_txt(r => consultant_clients). Try renaming the parameters or the function itself in the database so function overloading can be resolved"
+          }
+        | {
+            Args: {
+              r: Omit<
+                Database["public"]["Tables"]["pages"]["Row"],
+                Database["public"]["Tables"]["pages"]["ComputedFields"]
+              >
+            }
+            Returns: {
+              error: true
+            } & "Could not choose the best candidate function between: public.busca_txt(r => categories), public.busca_txt(r => collections), public.busca_txt(r => pages), public.busca_txt(r => leads), public.busca_txt(r => contact_requests), public.busca_txt(r => locations), public.busca_txt(r => financial_accounts), public.busca_txt(r => consultant_clients). Try renaming the parameters or the function itself in the database so function overloading can be resolved"
+          }
       busca_valor_cents: { Args: { _termo: string }; Returns: number }
       can_manage_catalog: { Args: { _user_id: string }; Returns: boolean }
       can_manage_content: { Args: { _user_id: string }; Returns: boolean }

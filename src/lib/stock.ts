@@ -1,3 +1,4 @@
+import { partesBusca } from "@/lib/busca-maletas";
 import { supabase } from "@/integrations/supabase/client";
 
 export type StockMoveKind = "entrada" | "saida" | "transferencia" | "ajuste" | "inventario";
@@ -477,7 +478,7 @@ export async function searchParties(term: string, limit = 20) {
     .eq("is_active", true)
     .order("display_name")
     .limit(limit);
-  if (termo.length >= 2) q = q.ilike("display_name", `%${termo}%`);
+  if (termo.length >= 2) for (const p of partesBusca(termo)) q = q.ilike("busca_txt", `%${p}%`);
   const { data, error } = await q;
   if (error) throw error;
   return (data ?? []) as { id: string; display_name: string; doc_masked: string | null }[];

@@ -1,3 +1,4 @@
+import { casaBusca } from "@/lib/busca-maletas";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, Search } from "lucide-react";
@@ -165,7 +166,7 @@ function Composicao({ card, de, ate, hoje, total }: { card: Card; de: string; at
     },
   });
 
-  const filtradas = (q.data?.rows ?? []).filter((r) => !busca || `${r.titulo} ${r.sub} ${formatBRLFromCents(r.valor)}`.toLowerCase().includes(busca.toLowerCase()));
+  const filtradas = (q.data?.rows ?? []).filter((r) => casaBusca(busca, [r.titulo, r.sub, formatBRLFromCents(r.valor)]));
   const somaLista = q.data?.rows.reduce((s, r) => s + r.valor, 0) ?? 0;
   const bate = q.data ? somaLista === total : null;
 

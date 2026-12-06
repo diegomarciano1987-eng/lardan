@@ -1,3 +1,4 @@
+import { partesBusca } from "@/lib/busca-maletas";
 import * as React from "react";
 import { FotoPeca } from "@/components/FotoPeca";
 import { NomePeca } from "@/components/NomePeca";
@@ -118,14 +119,9 @@ async function buscarPecas(termo: string): Promise<Sugestao[]> {
     .from("products")
     .select("id, name, internal_code, reference_code, product_variants(id, label, barcode, sku, size, is_default, is_active, reference_code)")
     .limit(12);
-  if (/^\d+$/.test(t)) {
-    q = q.or(`internal_code.ilike.%${t}%,barcode.ilike.%${t}%,name.ilike.%${t}%`);
-  } else if (partes.length === 1) {
-    // 0338/0340: referência da etiqueta (ex.: LAN0353, A0018) ou parte do nome
-    q = q.or(`reference_code.ilike.%${t}%,name.ilike.%${t}%`);
-  } else {
-    for (const p of partes) q = q.ilike("name", `%${p}%`);
-  }
+  // 0473: busca_txt(products) reúne nome, referência, código interno e barras, sem acento
+  void partes;
+  for (const p of partesBusca(t)) q = q.ilike("busca_txt", `%${p}%`);
   const { data, error } = await q;
   if (error) throw error;
   const out: Sugestao[] = [];

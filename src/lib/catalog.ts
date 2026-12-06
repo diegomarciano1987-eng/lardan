@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { partesBusca } from "@/lib/busca-maletas";
 
 /** Tabelas de cadastro-base atendidas pela camada genérica. */
 export type CadastroTable =
@@ -64,13 +65,10 @@ export async function listPaged<T>(params: ListParams): Promise<PagedResult<T>> 
     query = query.eq(column, value as never);
   }
 
-  const termos = escapeOr(search)
-    .split(/\s+/)
-    .filter((t) => t.length >= 2)
-    .slice(0, 4);
-
-  for (const termo of termos) {
-    query = query.or(searchColumns.map((c) => `${c}.ilike.%${termo}%`).join(","));
+  // 0473: busca sem acento pelo campo calculado busca_txt(<tabela>) do banco, palavra por palavra.
+  void searchColumns;
+  for (const termo of partesBusca(escapeOr(search), 5)) {
+    query = query.ilike("busca_txt", `%${termo}%`);
   }
 
   const { data, error, count } = await query;

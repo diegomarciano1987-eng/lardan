@@ -1,3 +1,4 @@
+import { filtroBuscaTxt } from "@/lib/busca-maletas";
 import { supabase } from "@/integrations/supabase/client";
 import { aroEtiqueta, type EtiquetaItem } from "@/lib/etiquetas";
 import { detalheMaleta } from "@/lib/maletas";
@@ -47,11 +48,13 @@ export interface EtiquetaBusca { variantId: string; nome: string; barcode: strin
 export async function buscarEtiquetas(termo: string): Promise<EtiquetaBusca[]> {
   const t = termo.trim().replace(/[%,()*]/g, " ").trim();
   if (t.length < 2) return [];
-  const like = `%${t}%`;
+  // 0473: sem acento, palavras em qualquer ordem
+  const todas = filtroBuscaTxt(t);
+  if (!todas) return [];
   const sel = "id,label,size,barcode,reference_code,sku,price_cents,products!inner(name,reference_code,price_cents,status)";
   const [porVariante, porProduto] = await Promise.all([
-    supabase.from("product_variants").select(sel).eq("is_active", true).or(`barcode.eq.${t},reference_code.ilike.${like},sku.ilike.${like},label.ilike.${like}`).limit(30),
-    supabase.from("product_variants").select(sel).eq("is_active", true).or(`name.ilike.${like},reference_code.ilike.${like},barcode.eq.${t}`, { referencedTable: "products" }).limit(30),
+    supabase.from("product_variants").select(sel).eq("is_active", true).or(todas).limit(30),
+    supabase.from("product_variants").select(sel).eq("is_active", true).or(todas, { referencedTable: "products" }).limit(30),
   ]);
   if (porVariante.error) throw porVariante.error;
   if (porProduto.error) throw porProduto.error;

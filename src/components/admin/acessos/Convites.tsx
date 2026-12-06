@@ -1,3 +1,4 @@
+import { partesBusca } from "@/lib/busca-maletas";
 import * as React from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -156,8 +157,9 @@ function NovoConvite({ podeConceder, onFeito, criar }: {
     enabled: termo.trim().length >= 3 && !pessoa,
     queryFn: async () => {
       const t = termo.trim();
-      const { data, error } = await supabase.from("parties").select("id, display_name, contact_points(kind, value)")
-        .ilike("display_name", `%${t}%`).limit(10);
+      let consulta = supabase.from("parties").select("id, display_name, contact_points(kind, value)").limit(10);
+      for (const p of partesBusca(t)) consulta = consulta.ilike("busca_txt", `%${p}%`);
+      const { data, error } = await consulta;
       if (error) throw error;
       return ((data ?? []) as unknown as { id: string; display_name: string; contact_points: { kind: string; value: string }[] | null }[])
         .map((p) => ({ id: p.id, display_name: p.display_name, email: p.contact_points?.find((c) => c.kind === "email")?.value ?? null }));

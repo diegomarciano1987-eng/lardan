@@ -3312,6 +3312,20 @@
       "when": 1796596469867,
       "tag": "0472_seguranca_premios_e_margem_0472",
       "breakpoints": true
+    },
+    {
+      "idx": 473,
+      "version": "7",
+      "when": 1796598847431,
+      "tag": "0473_busca_sem_acento_geral_0473",
+      "breakpoints": true
+    },
+    {
+      "idx": 474,
+      "version": "7",
+      "when": 1796599103298,
+      "tag": "0474_busca_txt_colunas_0474",
+      "breakpoints": true
     }
   ]
 }

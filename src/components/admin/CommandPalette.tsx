@@ -1,4 +1,4 @@
-import { buscarMaletas, comCodigo, type MaletaEncontrada, normalizar } from "@/lib/busca-maletas";
+import { buscarMaletas, comCodigo, filtroBuscaTxt, type MaletaEncontrada, normalizar } from "@/lib/busca-maletas";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -38,8 +38,10 @@ export const ESCOPOS: { id: Escopo; label: string }[] = [
 
 /** Pré-filtro: só consulta as tabelas do tipo escolhido (antes eram 10 consultas por tecla). */
 async function search(term: string, caps: Capability[], escopo: Escopo): Promise<SearchHit[]> {
-  const like = `%${term}%`;
   const hits: SearchHit[] = [];
+  // 0473: toda comparação de nome usa o texto de busca do banco (sem acento, palavras em qualquer ordem).
+  const todas = filtroBuscaTxt(term);
+  if (!todas) return hits;
 
   const podeCatalogo = caps.includes("catalog.view");
   const podeLeads = caps.includes("leads.view") && escopo === "candidaturas";
@@ -50,15 +52,15 @@ async function search(term: string, caps: Capability[], escopo: Escopo): Promise
     const [produtos, variantes, paginas] = await Promise.all([
       escopo === "produtos" ? supabase
         .from("products")
-        .select("id,name,slug,status")
-        .or(`name.ilike.%${term.replace(/[,()]/g, " ")}%,reference_code.ilike.%${term.replace(/[,()]/g, " ")}%,supplier_reference.ilike.%${term.replace(/[,()]/g, " ")}%`)
-        .limit(LIMIT) : nada,
+        .select("id,name,slug,status,reference_code")
+        .or(todas)
+        .limit(LIMIT * 2) : nada,
       escopo === "produtos" ? supabase
         .from("product_variants")
-        .select("id,sku,label,product_id")
-        .or(`sku.ilike.${like},label.ilike.${like}`)
-        .limit(LIMIT) : nada,
-      escopo === "site" ? supabase.from("pages").select("id,title,slug,status").ilike("title", like).limit(LIMIT) : nada,
+        .select("id,sku,label,reference_code,product_id,products(name,reference_code)")
+        .or(todas)
+        .limit(LIMIT * 2) : nada,
+      escopo === "site" ? supabase.from("pages").select("id,title,slug,status").or(todas).limit(LIMIT) : nada,
     ]);
 
     for (const p of produtos.data ?? []) {
@@ -66,19 +68,21 @@ async function search(term: string, caps: Capability[], escopo: Escopo): Promise
         id: `prod-${p.id}`,
         group: "Produtos",
         icon: Tag,
-        title: p.name,
+        title: p.reference_code ? `${p.reference_code} · ${p.name}` : p.name,
         context: `Situação: ${p.status}`,
-        to: "/admin/cadastros",
+        to: `/admin/cadastros/produtos/${p.id}`,
       });
     }
     for (const v of variantes.data ?? []) {
+      const ref = v.reference_code || v.products?.reference_code || null;
+      const nome = v.products?.name ?? v.label ?? "Variante";
       hits.push({
         id: `var-${v.id}`,
-        group: "SKUs",
+        group: "Variações da peça",
         icon: Boxes,
-        title: v.sku ?? v.label ?? "Variante",
+        title: ref ? `${ref} · ${nome}` : nome,
         context: v.label ?? "Variante",
-        to: "/admin/cadastros",
+        to: `/admin/cadastros/produtos/${v.product_id}`,
       });
     }
     for (const pg of paginas.data ?? []) {
@@ -102,17 +106,16 @@ async function search(term: string, caps: Capability[], escopo: Escopo): Promise
       digitos.length >= 3 ? `whatsapp_norm.like.%${digitos}%` : null,
       digitos.length === 11 ? `cpf_digits.eq.${digitos}` : null,
     ].filter(Boolean).join(",");
-    const nome = term.replace(/[,()%]/g, " ").trim();
     const [leads, contatos] = await Promise.all([
       supabase
         .from("leads")
         .select("id,full_name,protocol,status")
-        .or([`full_name.ilike.%${nome}%`, `protocol.ilike.%${nome}%`, porNumero].filter(Boolean).join(","))
+        .or([todas, porNumero].filter(Boolean).join(","))
         .limit(LIMIT),
       supabase
         .from("contact_requests")
         .select("id,full_name,protocol,status")
-        .or(`full_name.ilike.${like},protocol.ilike.${like}`)
+        .or(todas)
         .limit(LIMIT),
     ]);
     for (const l of leads.data ?? []) {
@@ -143,15 +146,12 @@ async function search(term: string, caps: Capability[], escopo: Escopo): Promise
   const emCad = escopo === "cadastros", emKit = escopo === "maletas", emFin = escopo === "financeiro";
   // Pessoas: todas (ativas e inativas), por nome, razão social, código ou CPF/CNPJ.
   const digitos = term.replace(/\D/g, "");
-  const safe = term.replace(/[,()]/g, " ");
-  const likeSafe = `%${safe}%`;
   const podeFinPagar = caps.includes("finance.payable.view") || caps.includes("finance.view");
   const podeFinReceber = caps.includes("finance.receivable.view") || caps.includes("finance.view");
 
+  // parties.busca_txt já reúne nome, razão social, nome social e código, sem acento.
   const pessoaFiltro = [
-    `display_name.ilike.${likeSafe}`,
-    `legal_name.ilike.${likeSafe}`,
-    `code.ilike.${likeSafe}`,
+    todas,
     ...(digitos.length >= 3 ? [`doc_masked.ilike.%${digitos.slice(-4)}%`] : []),
   ].join(",");
 
@@ -191,11 +191,11 @@ async function search(term: string, caps: Capability[], escopo: Escopo): Promise
     emFin && podeFinReceber ? titulos("receivable") : Promise.resolve(vazio),
     // 0340: maleta pelo número, etiqueta, nome ou código da consultora
     !emKit ? Promise.resolve({ data: [] as MaletaEncontrada[] }) : buscarMaletas(term, LIMIT).then((data) => ({ data })),
-    !emFin ? Promise.resolve(vazio) : seguro(supabase.from("financial_accounts").select("id,nome,kind").ilike("nome", likeSafe).limit(LIMIT)),
+    !emFin ? Promise.resolve(vazio) : seguro(supabase.from("financial_accounts").select("id,nome,kind").or(todas).limit(LIMIT)),
     !emCad ? Promise.resolve(vazio) : seguro(supabase
       .from("suppliers")
       .select("id,name,trade_name")
-      .or(`name.ilike.${likeSafe},trade_name.ilike.${likeSafe}`)
+      .or(todas)
       .limit(LIMIT)),
   ]);
 
@@ -258,7 +258,7 @@ async function search(term: string, caps: Capability[], escopo: Escopo): Promise
     hits.push({ id: `cta-${c.id}`, group: "Contas e caixas", icon: FileText, title: c.nome, context: String(c.kind), to: `/admin/financeiro/contas/${c.id}` });
   }
   for (const f of fornecedores.data ?? []) {
-    hits.push({ id: `for-${f.id}`, group: "Fornecedores", icon: ContactRound, title: f.name, context: f.trade_name ?? "", to: "/admin/cadastros" });
+    hits.push({ id: `for-${f.id}`, group: "Fornecedores", icon: ContactRound, title: f.name, context: f.trade_name ?? "", to: "/admin/cadastros/fornecedores" });
   }
 
   };

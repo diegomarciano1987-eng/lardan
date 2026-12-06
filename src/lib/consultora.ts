@@ -1,3 +1,4 @@
+import { partesBusca } from "@/lib/busca-maletas";
 import { supabase } from "@/integrations/supabase/client";
 
 export type Cliente = {
@@ -103,9 +104,12 @@ export const buscarPecas = (busca = "", categoria = "", banho = "") => rpc<Peca[
 
 export async function listarClientes(busca = ""): Promise<Cliente[]> {
   let query = t("consultant_clients").select("*").order("ultima_interacao", { ascending: false, nullsFirst: false }).order("created_at", { ascending: false }).limit(200);
-  for (const parte of busca.replace(/[,()%]/g, " ").trim().split(/\s+/).filter(Boolean).slice(0, 5)) {
+  // 0473: sem acento (busca_txt reúne nome, telefone, Instagram, e-mail e preferências)
+  for (const parte of partesBusca(busca, 5)) {
     const digitos = parte.replace(/\D/g, "");
-    query = query.or(`nome.ilike.%${parte}%,telefone.ilike.%${digitos || parte}%,instagram.ilike.%${parte}%,preferencias.ilike.%${parte}%`);
+    query = digitos.length >= 3 && digitos.length === parte.replace(/[\s.()+-]/g, "").length
+      ? query.or(`busca_txt.ilike.%${parte}%,telefone.ilike.%${digitos}%`)
+      : query.ilike("busca_txt", `%${parte}%`);
   }
   const { data, error } = await query;
   if (error) throw error;

@@ -236,10 +236,9 @@ export const focusProducaoDefinir = createServerFn({ method: "POST" })
 /** Manda o XML e o DANFE de uma nota (teste ou real) para o e-mail do escritório. Só Master. */
 export const focusEnviarEscritorio = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { ref: string; email?: string | null }) => {
+  .inputValidator((d: { ref: string }) => {
     if (!d?.ref || !/^[A-Za-z0-9_-]{6,60}$/.test(d.ref)) throw new Error("Referência inválida.");
-    if (d.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email)) throw new Error("E-mail inválido.");
-    return d;
+    return { ref: d.ref };
   })
   .handler(async ({ data, context }) => {
     const c = context as unknown as Ctx;
@@ -249,7 +248,8 @@ export const focusEnviarEscritorio = createServerFn({ method: "POST" })
     if (!env) throw new Error("Nota não encontrada.");
     if (!["autorizado", "cancelado"].includes(env.status)) throw new Error("Só nota autorizada ou cancelada pode ser enviada.");
     const estado = await rpcUsuario<{ email_copia?: string | null }>(c, "fiscal_producao_estado");
-    const email = data.email || estado.email_copia;
+    // O destino é sempre o e-mail do escritório gravado no painel; quem chama não escolhe o endereço.
+    const email = estado.email_copia;
     if (!email) throw new Error("Defina o e-mail do escritório no painel da emissão real.");
     await enviarEmailNfe(env.ambiente, data.ref, [email]);
     if (env.ambiente === "producao") await rpcServidor("fiscal_focus_email_marcar", { _ref: data.ref, _ok: true, _email: email });

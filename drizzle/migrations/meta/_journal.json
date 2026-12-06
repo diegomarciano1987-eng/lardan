@@ -3305,6 +3305,13 @@
       "when": 1796578263487,
       "tag": "0471_titulo_descricao_sem_sessao_0471",
       "breakpoints": true
+    },
+    {
+      "idx": 472,
+      "version": "7",
+      "when": 1796596469867,
+      "tag": "0472_seguranca_premios_e_margem_0472",
+      "breakpoints": true
     }
   ]
 }

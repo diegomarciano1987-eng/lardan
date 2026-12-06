@@ -88,6 +88,10 @@ export const gerarDossieCandidatura = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { PDFDocument, StandardFonts, rgb } = await import("pdf-lib");
 
+    // Ver a candidatura não basta para criar um link aberto: exige a permissão de encaminhar (candidaturas.assign).
+    const { data: podeEnviar, error: ePode } = await context.supabase.rpc("has_capability", { _user_id: context.userId, _cap: "candidaturas.assign" });
+    if (ePode || podeEnviar !== true) throw new Error("Sem permissão para enviar o dossiê ao representante.");
+
     const { data: detalhe, error } = await context.supabase.rpc("crm_detail", {
       _lead: data.leadId,
     });

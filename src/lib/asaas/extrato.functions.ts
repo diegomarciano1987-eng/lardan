@@ -43,7 +43,9 @@ async function ultimaSync() {
 export const statusSyncExtratoAsaas = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    void context;
+    // Mesma permissão da tela do extrato: sem ela, nada da sincronização é devolvido.
+    const { data: pode, error: ePode } = await context.supabase.rpc("has_capability", { _user_id: context.userId, _cap: "finance.statement.view" });
+    if (ePode || pode !== true) throw new Error("Sem permissão para ver o extrato.");
     const u = await ultimaSync();
     if (!u) return null;
     let quem: string | null = null;

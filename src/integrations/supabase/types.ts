@@ -26293,6 +26293,15 @@ export type Database = {
         }
         Returns: Json
       }
+      fin_mesa_alvara_conciliar_lote: {
+        Args: {
+          _acordo: string
+          _juros_confirmados?: number
+          _lines: string[]
+          _numero: number
+        }
+        Returns: Json
+      }
       fin_mesa_alvaras: {
         Args: { _busca?: string; _line: string }
         Returns: Json

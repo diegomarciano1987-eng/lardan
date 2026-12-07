@@ -928,7 +928,7 @@ function Bancada({
 
       {/* Direita */}
       {modo === "judicial" ? (
-        <AlvarasMesa linha={linha} pode={podeAlvara} nomeSugerido={pal?.judicial?.party_nome ?? null} onFeito={onFeito} />
+        <AlvarasMesa linhas={[linha]} pode={podeAlvara} nomeSugerido={pal?.judicial?.party_nome ?? null} onFeito={onFeito} />
       ) : modo === "transferencia" ? (
         <section className="flex min-h-0 flex-col p-6">
           <p className="ledger-eyebrow">Já lançou esta transferência em Contas e caixas?</p>

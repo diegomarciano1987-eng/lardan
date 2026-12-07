@@ -1,5 +1,11 @@
 # Roadmap — correções imediatas 17/11
 
+## 07/12 — Maletas individuais com os botões da remessa e alvará em vários TEDs (0475)
+- [x] Maletas individuais: Pedido, Promissória, Etiqueta, nota fiscal/DANFE, Correios, Confirmar entrega e Transferir em cada linha.
+- [x] Alvará pago em 2+ entradas do extrato: opção "Acordo judicial / alvará" na seleção múltipla (rotina 0475), 5 testes isolados.
+- [ ] Vanessa (cód. 7850): Daniel executa o recebimento das 2 TEDs (R$ 387,53) na Conciliação.
+- [ ] Publicar (aguarda autorização do Diego).
+
 ## 03/12 noite — Pacote 0466: acerto pelo total vendido e comissão a pagar (migração 0468)
 - [x] Regras do banco aplicadas (0468), com adaptação: só a conta nova "Compensação de comissões" fica fora do caixa (coluna sem_caixa); CHEQUES e CARTÃO SANTANDER PLATINUM continuam como estavam.
 - [x] Telas: Financeiro › Comissões com "Comissão no DRE", filtro Cloud/SmallData e "Acertos do SmallData".

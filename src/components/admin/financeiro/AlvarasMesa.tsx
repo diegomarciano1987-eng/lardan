@@ -5,24 +5,30 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { formatBRLFromCents, Skeleton } from "@/components/admin/ui";
-import { alvarasMesa, conciliarAlvaraMesa, type AlvaraMesa } from "@/lib/mesa-conciliacao";
+import { alvarasMesa, conciliarAlvaraLote, conciliarAlvaraMesa, type AlvaraMesa } from "@/lib/mesa-conciliacao";
 import { alvaraConfere } from "@/lib/forma-extrato";
 import { reaisParaCentavos } from "@/lib/financeiro";
 import type { LinhaExtratoRow } from "@/lib/conciliacao";
 
 const dataBR = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString("pt-BR");
 
-export function AlvarasMesa({ linha, pode, nomeSugerido, onFeito }: {
-  linha: LinhaExtratoRow; pode: boolean; nomeSugerido: string | null; onFeito: () => void;
+/** `linhas`: uma entrada (mesa) ou várias (seleção múltipla do extrato, 0475: alvará pago em 2+ TEDs). */
+export function AlvarasMesa({ linhas, pode, nomeSugerido, onFeito }: {
+  linhas: LinhaExtratoRow[]; pode: boolean; nomeSugerido: string | null; onFeito: () => void;
 }) {
+  const linha = linhas[0];
+  const varias = linhas.length > 1;
+  const ids = linhas.map((l) => l.id).sort();
   const [busca, setBusca] = useState(nomeSugerido ?? "");
   const [lenta, setLenta] = useState(nomeSugerido ?? "");
   const [selecionado, setSelecionado] = useState<AlvaraMesa | null>(null);
   const [juros, setJuros] = useState("");
   const [confirmado, setConfirmado] = useState(false);
   useEffect(() => { const t = setTimeout(() => setLenta(busca.trim()), 350); return () => clearTimeout(t); }, [busca]);
-  const q = useQuery({ queryKey: ["mesa-alvaras", linha.id, lenta], queryFn: () => alvarasMesa(linha.id, lenta), enabled: pode });
-  const recebido = (linha.valor_cents ?? 0) - linha.conciliado_cents;
+  // a sugestão do processo chega depois da tela abrir: preenche a busca enquanto ninguém digitou
+  useEffect(() => { if (nomeSugerido) setBusca((b) => b || nomeSugerido); }, [nomeSugerido]);
+  const q = useQuery({ queryKey: ["mesa-alvaras", linha?.id, lenta], queryFn: () => alvarasMesa(linha?.id ?? "", lenta), enabled: pode && !!linha });
+  const recebido = linhas.reduce((t, l) => t + ((l.valor_cents ?? 0) - l.conciliado_cents), 0);
   const jurosCents = reaisParaCentavos(juros) ?? 0;
   const confere = selecionado !== null && alvaraConfere(recebido, selecionado.valor_cents, jurosCents);
   const escolher = (a: AlvaraMesa) => {
@@ -33,9 +39,12 @@ export function AlvarasMesa({ linha, pode, nomeSugerido, onFeito }: {
   const aplicar = useMutation({
     mutationFn: async () => {
       if (!selecionado || !confere || !confirmado) throw new Error("Confira a cliente, o alvará e os juros antes de confirmar.");
-      return conciliarAlvaraMesa(linha.id, selecionado.acordo_id, selecionado.numero, jurosCents);
+      if (!linha) throw new Error("Selecione a entrada do extrato.");
+      return varias
+        ? conciliarAlvaraLote(ids, selecionado.acordo_id, selecionado.numero, jurosCents)
+        : conciliarAlvaraMesa(linha.id, selecionado.acordo_id, selecionado.numero, jurosCents);
     },
-    onSuccess: () => { toast.success("Alvará recebido e conciliado no acordo."); onFeito(); },
+    onSuccess: () => { toast.success(varias ? `Alvará recebido e conciliado com as ${linhas.length} entradas do extrato.` : "Alvará recebido e conciliado no acordo."); onFeito(); },
     onError: (e: Error) => toast.error(e.message),
   });
   return (
@@ -61,7 +70,7 @@ export function AlvarasMesa({ linha, pode, nomeSugerido, onFeito }: {
         <div className="space-y-4 border-t border-line pt-4">
           <dl className="space-y-2 text-sm text-ledger-text">
             <div className="flex justify-between gap-3"><dt>Alvará {selecionado.numero}</dt><dd className="font-semibold tabular-nums">{formatBRLFromCents(selecionado.valor_cents)}</dd></div>
-            <div className="flex justify-between gap-3"><dt>Recebimento no extrato</dt><dd className="font-semibold tabular-nums">{formatBRLFromCents(recebido)}</dd></div>
+            <div className="flex justify-between gap-3"><dt>{varias ? `Soma das ${linhas.length} entradas do extrato` : "Recebimento no extrato"}</dt><dd className="font-semibold tabular-nums">{formatBRLFromCents(recebido)}</dd></div>
             <div className="flex justify-between gap-3"><dt>Diferença</dt><dd className="font-semibold tabular-nums">{formatBRLFromCents(recebido - selecionado.valor_cents)}</dd></div>
           </dl>
           <label className="block text-sm font-semibold text-ledger-text">Juros confirmados (R$)
@@ -70,9 +79,9 @@ export function AlvarasMesa({ linha, pode, nomeSugerido, onFeito }: {
           </label>
           <label className="flex items-start gap-3 text-sm text-ledger-text">
             <Checkbox checked={confirmado} onCheckedChange={(v) => setConfirmado(v === true)} className="mt-0.5" aria-label="Confirmar cliente, alvará e juros" />
-            <span>Confirmo {selecionado.party_nome}, o alvará {selecionado.numero} e os juros de {formatBRLFromCents(jurosCents)}.</span>
+            <span>Confirmo {selecionado.party_nome}, o alvará {selecionado.numero} e os juros de {formatBRLFromCents(jurosCents)}{varias ? `, recebidos em ${linhas.length} entradas do extrato` : ""}.</span>
           </label>
-          {!confere && <p className="text-sm font-semibold text-destructive">O alvará mais os juros precisa fechar o valor do extrato.</p>}
+          {!confere && <p className="text-sm font-semibold text-destructive">{varias ? "O alvará mais os juros precisa fechar a soma das entradas selecionadas." : "O alvará mais os juros precisa fechar o valor do extrato."}</p>}
           <Button disabled={!pode || !confere || !confirmado || aplicar.isPending} onClick={() => aplicar.mutate()} className="h-12 w-full">
             <Check /> {aplicar.isPending ? "Conciliando…" : "Receber alvará e conciliar"}
           </Button>

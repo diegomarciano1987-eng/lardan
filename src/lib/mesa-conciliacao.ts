@@ -80,6 +80,9 @@ export type AlvaraMesa = { acordo_id: string; party_id: string; party_nome: stri
 export const alvarasMesa = (line: string, busca: string) => rpc<AlvaraMesa[]>("fin_mesa_alvaras", { _line: line, _busca: busca || null });
 export const conciliarAlvaraMesa = (line: string, acordo: string, numero: number, jurosConfirmados: number) =>
   rpc<{ id: string; settlement_id: string; repetido: boolean }>("fin_mesa_alvara_conciliar", { _line: line, _acordo: acordo, _numero: numero, _juros_confirmados: jurosConfirmados });
+/** 0475: um alvará recebido em duas ou mais entradas do extrato (ex.: 2 TEDs do mesmo processo) — uma baixa só, todas as linhas ligadas a ela. */
+export const conciliarAlvaraLote = (lines: string[], acordo: string, numero: number, jurosConfirmados: number) =>
+  rpc<{ id: string; settlement_id: string; repetido: boolean }>("fin_mesa_alvara_conciliar_lote", { _lines: lines, _acordo: acordo, _numero: numero, _juros_confirmados: jurosConfirmados });
 
 /**
  * 0368: Pix com CPF/CNPJ no histórico (OFX Santander) → a pessoa (só com UM cadastro) e a distribuição

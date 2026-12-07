@@ -4,8 +4,10 @@ import * as React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { LayoutPanelLeft, Upload, X } from "lucide-react";
-import { faltaConciliar } from "@/lib/mesa-conciliacao";
+import { LayoutPanelLeft, Scale, Upload, X } from "lucide-react";
+import { faltaConciliar, palpiteDaLinha } from "@/lib/mesa-conciliacao";
+import { AlvarasMesa } from "@/components/admin/financeiro/AlvarasMesa";
+import { supabase } from "@/integrations/supabase/client";
 import { MesaConciliacao } from "@/components/admin/financeiro/MesaConciliacao";
 import { TransferenciasExtrato } from "@/components/admin/financeiro/TransferenciasExtrato";
 import {
@@ -384,6 +386,31 @@ function PainelLote({
 
   const soma = linhas.reduce((t, l) => t + ((l.valor_cents ?? 0) - l.conciliado_cents), 0);
 
+  // 0475: alvará judicial pago em 2+ entradas (ex.: 2 TEDs do mesmo processo) — mesma opção da mesa, somando as linhas
+  const caps = useCapabilities();
+  const soEntradas = linhas.every((l) => l.kind === "entrada" && l.conciliado_cents === 0 && (l.status === "pendente" || l.status === "divergente"));
+  const podeBaixar = caps.includes("finance.reconcile") && caps.includes("finance.settlement.create");
+  const permissaoAlvara = useQuery({
+    queryKey: ["mesa-permissao-alvara"],
+    queryFn: async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return false;
+      const { data, error } = await supabase.rpc("cob_pode", { _u: user.id });
+      if (error) throw error;
+      return data === true;
+    },
+    enabled: soEntradas && podeBaixar,
+  });
+  const podeAlvara = soEntradas && podeBaixar && permissaoAlvara.data === true;
+  const palpites = useQuery({
+    queryKey: ["mesa-palpite-lote", linhas.map((l) => l.id).sort()],
+    queryFn: () => Promise.all(linhas.map((l) => palpiteDaLinha(l.id))),
+    enabled: podeAlvara,
+  });
+  const judicialSugerido = (palpites.data ?? []).map((p) => p.judicial).find((j) => !!j) ?? null;
+  const [caminho, setCaminho] = React.useState<"parcelas" | "judicial" | null>(null);
+  const modo = !podeAlvara ? "parcelas" : (caminho ?? (judicialSugerido ? "judicial" : "parcelas"));
+
   const sugestoes = useQuery({
     queryKey: ["fin-sugestoes-lote", linhas.map((l) => l.id).sort()],
     queryFn: async () => {
@@ -449,7 +476,26 @@ function PainelLote({
         ))}
       </ul>
 
-      <div className="space-y-3">
+      {podeAlvara && (
+        <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Caminho da conciliação das linhas selecionadas">
+          {([["parcelas", "Parcelas em aberto", "Títulos e parcelas parecidos"], ["judicial", "Acordo judicial / alvará", "Um alvará pago em várias entradas"]] as const).map(([v, r, d]) => (
+            <button key={v} type="button" role="radio" aria-checked={modo === v} onClick={() => setCaminho(v)}
+              className={`rounded-[10px] border p-3 text-left text-sm transition ${modo === v ? "border-primary bg-primary/10 text-ledger-text" : "border-line-soft text-ledger-muted hover:text-ledger-text"}`}>
+              <span className="flex items-center gap-2 font-semibold">{v === "judicial" && <Scale aria-hidden className="size-4" />}{r}</span>
+              <span className="mt-0.5 block text-xs">{d}</span>
+            </button>
+          ))}
+        </div>
+      )}
+
+      {modo === "judicial" && (
+        <div className="-mx-5 -mb-5 border-t border-line-soft">
+          <AlvarasMesa key={linhas.map((l) => l.id).sort().join(",")} linhas={linhas} pode={podeAlvara}
+            nomeSugerido={judicialSugerido?.party_nome ?? null} onFeito={() => { onMudou(); onFechar(); }} />
+        </div>
+      )}
+
+      <div className={modo === "judicial" ? "hidden" : "space-y-3"}>
         <p className="ledger-eyebrow">Parcelas candidatas</p>
         {sugestoes.isLoading && <Skeleton className="h-20 w-full" />}
         {sugestoes.data && sugestoes.data.length === 0 && (

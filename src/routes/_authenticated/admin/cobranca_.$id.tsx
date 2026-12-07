@@ -17,6 +17,7 @@ import { TituloSheet } from "@/components/admin/financeiro/TituloSheet";
 import { EspelhoAsaasCadastro } from "@/components/admin/cobranca/EspelhoAsaasCadastro";
 import { AvisoSomenteLeitura } from "@/components/admin/cobranca/AvisoSomenteLeitura";
 import { useCobrancaSomenteLeitura } from "@/lib/cobranca-leitura";
+import { useCobrancaPessoa } from "@/components/admin/cobranca/CobrancaConsultora";
 import {
   devedor, registrar, moverEtapa, criarPromessa, cancelarPromessa, criarTarefa, concluirTarefa,
   brl, dataBR, hojeSP, suspensao, suspender, ETAPAS, rotuloEtapa, ROTULO_TIPO, ROTULO_PROMESSA, type Etapa,
@@ -34,6 +35,7 @@ function Cockpit() {
   const qc = useQueryClient();
   const leitura = useCobrancaSomenteLeitura();
   const q = useQuery({ queryKey: ["cob", "devedor", id], queryFn: () => devedor(id) });
+  const numeroCob = useCobrancaPessoa(id);
   const [aba, setAba] = React.useState<Aba>("resumo");
   const [acao, setAcao] = React.useState<null | "ligacao" | "negociacao" | "promessa" | "desconto_solicitado" | "retorno" | "negativacao_encaminhada">(null);
   const [sel, setSel] = React.useState<string[]>([]);
@@ -120,6 +122,7 @@ function Cockpit() {
       <Link to="/admin/cobranca" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="h-4 w-4" /> Voltar à carteira</Link>
       <header className="flex flex-wrap items-start justify-between gap-4 rounded-2xl border border-border bg-card p-6">
         <div>
+          {numeroCob.data?.codigo ? <p className="font-mono text-xs font-semibold text-muted-foreground" data-testid="cobranca-numero-topo">Cobrança {numeroCob.data.codigo}</p> : null}
           <h1 className="font-display text-3xl">{pessoa.nome}</h1>
           <p className="text-sm text-muted-foreground">{pessoa.documento ?? "Documento não informado"} · {[d.endereco?.cidade, d.endereco?.uf].filter(Boolean).join("/") || "Região não informada"}</p>
           <p className="mt-1 text-sm">Responsável: {d.caso?.responsavel_nome ?? "Não informado"}{d.caso?.pausa_ate && ` · Régua pausada até ${dataBR(d.caso.pausa_ate)} (${d.caso.pausa_motivo})`}</p>
@@ -192,7 +195,7 @@ function Cockpit() {
       {aba === "acordos" && !ehJudicial && <SimuladorAcordo partyId={id} parcelas={d.parcelas} />}
       {aba === "hist" && <HistoricoJFlexPessoa partyId={id} />}
       {aba === "maletas" && <MaletasDaConsultora partyId={id} />}
-      {aba === "financeiro" && <CockpitFinanceiroConsultora partyId={id} />}
+      {aba === "financeiro" && <CockpitFinanceiroConsultora partyId={id} naCobranca />}
       {aba === "resumo" && (
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           <Card r="Total em aberto" v={brl(vencido + aVencer)} />

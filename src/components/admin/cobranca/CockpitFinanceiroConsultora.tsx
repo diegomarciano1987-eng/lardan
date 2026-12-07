@@ -10,8 +10,9 @@ import { FinanceiroSmallData, ResumoSmallData, useFinanceiroSmallData } from "./
 import { useCobrancaSomenteLeitura } from "@/lib/cobranca-leitura";
 import { CobrancasAsaasConsultora, useCobrancasAsaas } from "./CobrancasAsaasConsultora";
 import { DividaRepetidaAviso } from "./DividaRepetidaAviso";
+import { CobrancaConsultora, useCobrancaPessoa } from "./CobrancaConsultora";
 
-type Aba = "abertas" | "asaas" | "recebimentos" | "comissoes" | "maletas" | "fechamentos" | "notas" | "smalldata";
+type Aba = "abertas" | "cobranca" | "asaas" | "recebimentos" | "comissoes" | "maletas" | "fechamentos" | "notas" | "smalldata";
 const TIPO_NF: Record<string, string> = { remessa: "Remessa", devolucao: "Devolução", venda: "Venda", perda: "Perda", retorno: "Retorno", acrescimo: "Acréscimo", devolucao_simbolica: "Devolução simbólica" };
 const SIT_FECH: Record<string, string> = { fechada: "Fechada", aberta: "Na rua", perdida: "Perdida", encerrada: "Acerto encerrado", pendencia: "Com pendência",
   aguardando_pagamento: "Fechada · falta pagar", aguardando_conferencia: "Paga · falta conferir", aberta_app: "Lançando", operacao: "Na rua", recebida: "Na rua", acerto: "Em acerto", expedida: "Enviada", transito: "Em trânsito" };
@@ -19,12 +20,14 @@ const SIT_NF: Record<string, string> = { autorizada: "Autorizada", autorizado: "
 const SIT: Record<string, string> = { nao_liquidado: "Em aberto", parcial: "Parcial", liquidado: "Pago", excedente: "Pago a mais" };
 
 /** Rastro financeiro completo da consultora: débitos, fiado (lastro da planilha), pagamentos, comissões e maletas. */
-export function CockpitFinanceiroConsultora({ partyId }: { partyId: string }) {
+/** naCobranca: já está dentro da tela de cobrança (esconde o atalho para ela mesma). */
+export function CockpitFinanceiroConsultora({ partyId, naCobranca }: { partyId: string; naCobranca?: boolean }) {
   const leitura = useCobrancaSomenteLeitura();
   const q = useQuery({ queryKey: ["cob", "cockpit-fin", partyId], queryFn: () => cockpitFinanceiro(partyId) });
   const sd = useFinanceiroSmallData(partyId);
   const nf = useQuery({ queryKey: ["cob", "notas-fechamentos", partyId], queryFn: () => notasEFechamentos(partyId) });
   const asaas = useCobrancasAsaas(partyId);
+  const cobranca = useCobrancaPessoa(partyId);
   const [aba, setAba] = React.useState<Aba | null>(null);
   // 0301: todo título do cockpit abre a ficha oficial (parcelas, baixas, Asaas e histórico)
   const [tituloAberto, setTituloAberto] = React.useState<{ id: string; parcela?: string | null | undefined } | null>(null);
@@ -90,10 +93,10 @@ export function CockpitFinanceiroConsultora({ partyId }: { partyId: string }) {
       {sd.data && (sd.data.acertos.length > 0 || Number(sd.data.resumo.fiado_aberto_cents) > 0 || Number(sd.data.resumo.venda_bruta_cents) > 0) && <ResumoSmallData d={sd.data} />}
       <p className="text-xs text-muted-foreground">
         Praça: <b>{r.praca ? `${r.praca.codigo} · ${r.praca.nome}` : "Não informada"}</b> · Representante: <b>{r.representante ?? "Não informado"}</b> · Código do cliente: <b>{r.codigo_legado ?? "Não informado"}</b>
-        {r.etapa_cobranca && <> · Cobrança: <b>{rotuloEtapa(r.etapa_cobranca)}</b></>}
+        {cobranca.data?.tem ? <> · Cobrança: <button type="button" onClick={() => setAba("cobranca")} className="font-semibold text-primary underline-offset-2 hover:underline">{cobranca.data.codigo ?? "ver"}{r.etapa_cobranca ? ` · ${rotuloEtapa(r.etapa_cobranca)}` : ""}</button></> : r.etapa_cobranca ? <> · Cobrança: <b>{rotuloEtapa(r.etapa_cobranca)}</b></> : null}
       </p>
       <div className="flex flex-wrap gap-1 border-b border-border">
-        {([["abertas", `Débitos e fiados (${d.parcelas.length})`], ["asaas", `Cobranças Asaas (${asaas.data ? asaas.data.filter((c) => c.aberta).length : "…"})`], ["recebimentos", `Pagamentos (${d.recebimentos.length})`], ["comissoes", `Comissões (${d.comissoes.length})`], ["maletas", `Maletas (${d.maletas.length})`], ["fechamentos", `Fechamentos (${nf.data ? nf.data.fechamentos.length : "…"})`], ["notas", `Notas fiscais (${nf.data ? nf.data.notas.length : "…"})`], ["smalldata", `SmallData (${sd.data ? sd.data.acertos.length + sd.data.fiados.length : "…"})`]] as const).map(([k, t]) => (
+        {([["abertas", `Débitos e fiados (${d.parcelas.length})`], ...(cobranca.data?.tem ? [["cobranca", `Cobrança (${cobranca.data.codigo ?? "sem número"})`] as const] : []), ["asaas", `Cobranças Asaas (${asaas.data ? asaas.data.filter((c) => c.aberta).length : "…"})`], ["recebimentos", `Pagamentos (${d.recebimentos.length})`], ["comissoes", `Comissões (${d.comissoes.length})`], ["maletas", `Maletas (${d.maletas.length})`], ["fechamentos", `Fechamentos (${nf.data ? nf.data.fechamentos.length : "…"})`], ["notas", `Notas fiscais (${nf.data ? nf.data.notas.length : "…"})`], ["smalldata", `SmallData (${sd.data ? sd.data.acertos.length + sd.data.fiados.length : "…"})`]] as const).map(([k, t]) => (
           <button key={k} onClick={() => setAba(k)} data-testid={`aba-${k}`} className={`border-b-2 px-4 py-2 text-sm ${k === "asaas" ? (abaAtual === k ? "rounded-t-[8px] border-asaas bg-asaas font-semibold text-asaas-foreground" : "border-transparent font-semibold text-asaas") : abaAtual === k ? "border-primary text-foreground" : "border-transparent text-muted-foreground"}`}>{t}</button>
         ))}
       </div>
@@ -120,6 +123,7 @@ export function CockpitFinanceiroConsultora({ partyId }: { partyId: string }) {
             <span className="font-mono tabular-nums">{brl(Number(f.valor_cents))}</span>, SIT[f.situacao_titulo ?? ""] ?? "—"])} /></div>
         </details>
       )}
+      {abaAtual === "cobranca" && <CobrancaConsultora partyId={partyId} parcelasAbertas={d.parcelas.length} naCobranca={naCobranca} leitura={leitura} onAbrirTitulo={(id) => setTituloAberto({ id })} />}
       {abaAtual === "asaas" && <CobrancasAsaasConsultora partyId={partyId} leitura={leitura} onAbrirTitulo={(id, parcela) => setTituloAberto({ id, parcela })} />}
       {abaAtual === "recebimentos" && (d.recebimentos.length ? <Tabela cab={["Data", "Título", "Referência", "Valor"]} linhas={d.recebimentos.map((x) => [
         dataBR(x.data), <AbrirTitulo id={x.title_id} numero={x.titulo} />, x.referencia ?? "—",
@@ -164,7 +168,7 @@ export function CockpitFinanceiroConsultora({ partyId }: { partyId: string }) {
         dataBR(m.recebida), dataBR(m.fechada)])} /> : vazio("Sem maletas."))}
       <LiquidarDividaDialog alvo={liquidando} onOpenChange={(v) => !v && setLiquidando(null)} onFeito={() => void q.refetch()} />
       <TituloSheet id={tituloAberto?.id ?? null} parcelaInicial={tituloAberto?.parcela ?? null}
-        onOpenChange={(v) => { if (!v) { setTituloAberto(null); void q.refetch(); void asaas.refetch(); } }} />
+        onOpenChange={(v) => { if (!v) { setTituloAberto(null); void q.refetch(); void asaas.refetch(); void cobranca.refetch(); } }} />
     </div>
   );
 }

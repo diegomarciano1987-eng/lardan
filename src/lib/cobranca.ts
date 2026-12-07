@@ -147,6 +147,19 @@ export interface CobrancaAsaasPessoa {
 }
 export const cobrancasAsaasDaPessoa = (party: string) => call<CobrancaAsaasPessoa[]>("consultora_cobrancas_asaas", { _party: party });
 
+/** 0476: cobrança da pessoa (número, etapa e tudo o que a equipe já fez). Somente leitura. */
+export interface CobrancaPessoa {
+  tem: boolean; numero: number | null; codigo: string | null; pode_abrir: boolean; judicial: boolean;
+  caso: { etapa: string; responsavel: string | null; pausa_ate: string | null; pausa_motivo: string | null; suspensa: boolean; suspensa_motivo: string | null; desde: string; atualizado_em: string } | null;
+  interacoes: { id: string; tipo: string; resultado: string | null; observacao: string | null; autor: string | null; created_at: string }[];
+  tarefas: { id: string; titulo: string; vence_em: string; status: string; origem: string; motivo_fim: string | null }[];
+  promessas: { id: string; valor_cents: number; data_prometida: string; status: string; observacao: string | null; cancel_motivo: string | null; created_at: string }[];
+  acordos: { id: string; status: string; origem: string; total_cents: number; parcelas: number; entrada_cents: number; created_at: string; motivo: string | null }[];
+  titulos_cancelados: { title_id: string; numero: string | null; descricao: string | null; valor_cents: number; origem: string | null; vencimento: string | null; cancelado_em: string | null; motivo: string | null }[];
+  asaas_apagadas: { id: string; external_id: string; valor_cents: number; vencimento: string | null; apagada_em: string; title_id: string | null; titulo: string | null }[];
+}
+export const cobrancaDaPessoa = (party: string) => call<CobrancaPessoa>("consultora_cobranca_ficha", { _party: party });
+
 /** 0149: histórico financeiro do SmallData da consultora (acertos, fiados, pagamentos). Somente leitura. */
 export interface FinanceiroSmallData {
   codigos: number[];

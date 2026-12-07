@@ -5267,6 +5267,47 @@ export type Database = {
           },
         ]
       }
+      cob_numeros: {
+        Row: {
+          created_at: string
+          numero: number
+          party_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          numero?: number
+          party_id: string
+        }
+        Update: {
+          created_at?: string
+          numero?: number
+          party_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cob_numeros_party_id_fkey"
+            columns: ["party_id"]
+            isOneToOne: true
+            referencedRelation: "colab_v_parties"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cob_numeros_party_id_fkey"
+            columns: ["party_id"]
+            isOneToOne: true
+            referencedRelation: "parties"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cob_numeros_party_id_fkey"
+            columns: ["party_id"]
+            isOneToOne: true
+            referencedRelation: "v_network_consultants"
+            referencedColumns: ["party_id"]
+          },
+        ]
+      }
       cob_pracas: {
         Row: {
           ativo: boolean
@@ -25468,6 +25509,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      consultora_cobranca_ficha: { Args: { _party: string }; Returns: Json }
       consultora_cobranca_troca_concluir: {
         Args: { _forma: string; _order: string }
         Returns: Json

@@ -1,5 +1,9 @@
 # Roadmap — correções imediatas 17/11
 
+## 07/12 — Aba Cobrança com número no financeiro da consultora (0476)
+
+- [x] Número fixo COB-NNNNN por pessoa e aba "Cobrança" no financeiro (só para quem tem), com atalho para a tela de cobrança; 4 testes isolados e prova na ficha da Eliane (cód. 8142).
+
 ## 07/12 — Maletas individuais com os botões da remessa e alvará em vários TEDs (0475)
 - [x] Maletas individuais: Pedido, Promissória, Etiqueta, nota fiscal/DANFE, Correios, Confirmar entrega e Transferir em cada linha.
 - [x] Alvará pago em 2+ entradas do extrato: opção "Acordo judicial / alvará" na seleção múltipla (rotina 0475), 5 testes isolados.

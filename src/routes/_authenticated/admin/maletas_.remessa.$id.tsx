@@ -282,6 +282,39 @@ function RemessaPage() {
     onSuccess: () => { toast.success("Maleta voltou para a custódia do representante."); recarregarRem(); },
     onError: (e) => toast.error(traduzir(e)),
   });
+  // 0477: remessa aberta sem representante (não Correios) — a equipe informa depois, com motivo
+  const semRepresentante = podeMontar && !!r && !r.representante && envio.isSuccess && !peloCorreio && r.status !== "cancelada" && escopo.isSuccess && !escopo.data?.carteira;
+  const [novoRep, setNovoRep] = React.useState("");
+  const [buscaRep, setBuscaRep] = React.useState("");
+  const [motivoRep, setMotivoRep] = React.useState("");
+  const repOpcoes = useQuery({
+    queryKey: ["remessas", "definir-rep", r?.praca_id, buscaRep],
+    enabled: semRepresentante,
+    queryFn: async () => {
+      const [sug, lista] = await Promise.all([
+        supabase.rpc("remessa_rep_sugerido", { _praca: r!.praca_id }),
+        supabase.rpc("list_parties", { _limit: 40, _offset: 0, _role: "representante", ...(buscaRep.trim() ? { _search: buscaRep.trim() } : {}) } as never),
+      ]);
+      if (lista.error) throw lista.error;
+      const sugeridos = buscaRep.trim() ? [] : ((sug.data ?? []) as { party_id: string; nome: string; consultoras: number }[])
+        .map((p) => ({ value: p.party_id, label: p.nome, hint: `Atende ${p.consultoras} consultoras desta praça` }));
+      const resto = ((lista.data ?? []) as unknown as { id: string; display_name: string }[])
+        .filter((p) => !sugeridos.some((s) => s.value === p.id)).map((p) => ({ value: p.id, label: p.display_name }));
+      return [...sugeridos, ...resto];
+    },
+  });
+  const definirRep = useMutation({
+    mutationFn: async () => {
+      const { data, error } = await supabase.rpc("remessa_representante_definir", { _remessa: id, _representante: novoRep, _motivo: motivoRep.trim() });
+      if (error) throw new Error(error.message);
+      return data as { representante?: string; maletas?: number; ja_entregues?: number };
+    },
+    onSuccess: (d) => {
+      toast.success(`Representante ${d.representante ?? ""} definido. ${d.maletas ?? 0} maleta(s) passam a sair por ele${d.ja_entregues ? `; ${d.ja_entregues} já entregue(s) ficam como estão` : ""}.`);
+      setNovoRep(""); setMotivoRep(""); recarregarRem();
+    },
+    onError: (e) => toast.error(traduzir(e)),
+  });
   const [motivoReabrir, setMotivoReabrir] = React.useState("");
   const finalizar = useMutation({
     mutationFn: () => finalizarRemessa(id, Number(confirmaNumero)),
@@ -428,8 +461,37 @@ function RemessaPage() {
         <Card rotulo="Valor consignado" valor={brl(Number(r.valor_cents))} />
       </div>
 
-      {podeMontar && r.status !== "fechada" && r.status !== "cancelada" && (
-        <Panel title="Abrir maleta nesta remessa">
+      {semRepresentante && (
+        <Panel title="Remessa sem representante">
+          <p className="mb-4 text-sm text-ledger-muted">
+            Esta remessa foi aberta sem representante: as maletas não aparecem no aplicativo dele para entregar. Se a praça {r.praca} é atendida por um representante, informe aqui.
+            As maletas que ainda estão na empresa passam a sair por ele; as que já foram entregues ficam como estão.
+          </p>
+          <div className="flex flex-wrap items-end gap-3">
+            <label className="grid min-w-72 flex-1 gap-1.5 text-sm">
+              <span className="ledger-eyebrow">Representante</span>
+              <SmartSelect value={novoRep} onChange={setNovoRep} options={repOpcoes.data ?? []} onSearch={setBuscaRep} loading={repOpcoes.isFetching}
+                searchPlaceholder="Buscar representante" placeholder="Escolher representante" emptyLabel="Nenhum representante encontrado" />
+            </label>
+            <label className="grid min-w-72 flex-1 gap-1.5 text-sm">
+              <span className="ledger-eyebrow">Motivo (fica registrado)</span>
+              <input className="admin-input" value={motivoRep} onChange={(e) => setMotivoRep(e.target.value)} placeholder="Ex.: remessa aberta sem o representante da praça" />
+            </label>
+            <button type="button" className="admin-btn admin-btn-primary" disabled={!novoRep || motivoRep.trim().length < 5 || definirRep.isPending} onClick={() => definirRep.mutate()}>
+              <UserRound aria-hidden className="size-4" /> {definirRep.isPending ? "Gravando…" : "Definir representante"}
+            </button>
+          </div>
+        </Panel>
+      )}
+
+      {podeMontar && r.status !== "cancelada" && (
+        <Panel title={r.status === "fechada" ? "Incluir maleta nesta remessa finalizada" : "Abrir maleta nesta remessa"}>
+          {r.status === "fechada" && (
+            <p className="mb-4 rounded-lg border border-line-soft bg-muted/40 px-3 py-2 text-sm text-ledger-muted">
+              <Lock aria-hidden className="mr-1.5 inline size-3.5 align-[-2px]" />
+              Remessa finalizada · a maleta de última hora entra aqui sem reabrir a remessa. Ela é montada, conferida e entregue normalmente.
+            </p>
+          )}
           {r.representante && (
             <div className="mb-4 grid gap-2" role="radiogroup" aria-label="Para quem é a maleta">
               <span className="ledger-eyebrow">Para quem é a maleta</span>
@@ -523,7 +585,7 @@ function RemessaPage() {
         </Panel>
       )}
 
-      {podeMontar && escopo.data?.carteira && r.status !== "fechada" && r.status !== "cancelada" && (
+      {podeMontar && escopo.data?.carteira && r.status !== "cancelada" && (
         <Panel title="Consultora não aparece na lista?">
           <div className="flex flex-wrap items-end gap-3">
             <label className="grid min-w-80 flex-1 gap-1.5 text-sm">
@@ -633,7 +695,7 @@ function RemessaPage() {
         <Panel title={r.status === "fechada" ? "Remessa finalizada" : "Finalizar remessa"}>
           {r.status === "fechada" ? (
             <div className="space-y-3 text-sm">
-              <p className="text-ledger-muted">Remessa {r.numero} está finalizada: não abre novas maletas nem muda o envio. As maletas seguem normalmente (expedição, acerto).</p>
+              <p className="text-ledger-muted">Remessa {r.numero} está finalizada: o envio não muda mais e as maletas seguem normalmente (expedição, acerto). Consultora de última hora? Inclua a maleta dela no quadro "Incluir maleta nesta remessa finalizada", sem reabrir.</p>
               {master && (
                 <div className="flex flex-wrap items-center gap-2">
                   <input className="admin-input flex-1" placeholder="Motivo para reabrir (fica na auditoria)" value={motivoReabrir} onChange={(e) => setMotivoReabrir(e.target.value)} />
@@ -644,7 +706,7 @@ function RemessaPage() {
           ) : (
             <div className="space-y-3 text-sm">
               <p className="text-ledger-muted">
-                Quando todas as maletas estiverem conferidas, finalize: a remessa {r.numero} fica fechada de vez, sem novas maletas.
+                Quando todas as maletas estiverem conferidas, finalize: a remessa {r.numero} fica finalizada. Depois disso ainda dá para incluir maleta de última hora, sem reabrir.
                 {emMontagem > 0 && <strong className="text-ledger-text"> Ainda há {emMontagem} maleta(s) em montagem.</strong>}
                 {pendInfo > 0 && <strong className="text-ledger-text"> {pendInfo} consultora(s) da praça sem maleta e sem motivo anotado acima{master ? " (o Master pode finalizar assim mesmo)" : ""}.</strong>}
               </p>

@@ -5,7 +5,7 @@
  *  - consultora não lê; período invertido ou maior que 3 meses é recusado.
  */
 import { beforeAll, describe, expect, test } from "bun:test";
-import { adm, criarConta, criarDeposito, criarVariante, ler, porEstoque, rpc, type Conta } from "./base";
+import { adm, criarConta, criarDeposito, criarVariante, expedirPeloRepresentante, ler, porEstoque, rpc, type Conta } from "./base";
 
 const um = async <T>(sql: string, p: unknown[] = []) => ((await adm.unsafe(sql, p)) as T[])[0]!;
 const marca = `${Date.now().toString(36)}${Math.floor(Math.random() * 1e4)}`;
@@ -36,8 +36,7 @@ beforeAll(async () => {
   ciclo = mm.dados.cycle_id;
   await rpc(master, "kit_item_upsert", { _cycle: ciclo, _variant: v, _qty: 3 });
   await rpc(master, "kit_conferir", { _cycle: ciclo, _note: null });
-  const e = await rpc(master, "kit_expedir", { _cycle: ciclo, _payload: { rota: "direta" } });
-  if (e.erro) throw new Error(e.erro);
+  await expedirPeloRepresentante(master, rep, ciclo); // 0477: maleta com representante sai por ele
   // SmallData: uma maleta na rua (acerto em 5 dias) e uma já devolvida
   await adm.unsafe(`insert into public.legado_consultoras (codcli, nome, celular, cidade, uf) values ($1,$2,'43988887777','Ibiporã','PR')`, [codcli, `RA SmallData ${marca}`]);
   await adm.unsafe(`insert into public.legado_remessas (numero, emissao, vencimento, status, praca, representante) values ($1,$2,$3,'aberta',777,7777),($4,$2,$3,'aberta',777,7777)`, [remSd, dia(-30), dia(5), remSd + 1]);

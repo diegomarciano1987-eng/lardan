@@ -20,6 +20,7 @@ import {
   rpc,
   saldo,
   VISITANTE,
+  expedirPeloRepresentante,
 } from "./base";
 
 interface Linha {
@@ -79,12 +80,11 @@ async function abrirCiclo(consultora: Conta, representante: Conta, origem: strin
 }
 
 /** Expede, entrega e aceita — deixa a maleta em operação com a consultora. */
-async function expedirEAceitar(ciclo: string, consultora: Conta, variante: string, qtd: number) {
+async function expedirEAceitar(ciclo: string, consultora: Conta, variante: string, qtd: number, representante: Conta = rep) {
   await rpc(matriz, "kit_item_upsert", { _cycle: ciclo, _variant: variante, _qty: qtd });
   await rpc(matriz, "kit_conferir", { _cycle: ciclo, _note: null });
-  const exp = await rpc(matriz, "kit_expedir", { _cycle: ciclo, _payload: { rota: "direta" } });
-  if (!exp.ok) throw new Error(`falha ao expedir: ${exp.erro}`);
-  const transfer = await primeiraTransferencia(ciclo);
+  // 0477: maleta com representante sai por ele
+  const transfer = await expedirPeloRepresentante(matriz, representante, ciclo);
   const ent = await rpc(consultora, "kit_transfer_confirm", { _transfer: transfer, _payload: {} });
   if (!ent.ok) throw new Error(`falha na entrega: ${ent.erro}`);
   const ace = await rpc(consultora, "kit_aceitar", {
@@ -322,7 +322,7 @@ describe("Chave de repetição", () => {
   });
 
   it("10. mesma chave em outra maleta é recusada e não devolve o movimento alheio", async () => {
-    await expedirEAceitar(ciclo2, outra, vParcial, 30);
+    await expedirEAceitar(ciclo2, outra, vParcial, 30, repOutro);
     const r = await rpc<{ movement_id?: string }>(matriz, "kit_acrescimo", {
       _cycle: ciclo2,
       _payload: {

@@ -8,7 +8,7 @@
  * Cada etapa confere o reflexo nas outras telas.
  */
 import { beforeAll, describe, expect, test } from "bun:test";
-import { adm, criarConta, criarDeposito, criarVariante, ler, porEstoque, rpc, type Conta } from "./base";
+import { adm, criarConta, criarDeposito, criarVariante, expedirPeloRepresentante, ler, porEstoque, rpc, type Conta } from "./base";
 import { montarNfe } from "../../src/lib/focus/nfe";
 
 const um = async <T>(sql: string, p: unknown[] = []) => ((await adm.unsafe(sql, p)) as T[])[0]!;
@@ -134,12 +134,14 @@ describe("2. remessa → maleta → montagem → expedição → aceite", () => 
     expect((await rpc(master, "kit_item_upsert", { _cycle: ciclo, _variant: vA, _qty: 3 })).erro).toBeNull();
     expect((await rpc(master, "kit_item_upsert", { _cycle: ciclo, _variant: vB, _qty: 2 })).erro).toBeNull();
     expect((await rpc(master, "kit_conferir", { _cycle: ciclo, _note: null })).erro).toBeNull();
-    expect((await rpc(master, "kit_expedir", { _cycle: ciclo, _payload: { rota: "direta" } })).erro).toBeNull();
+    // 0477: remessa com representante — a equipe não entrega direto; sai por ele
+    expect((await rpc(master, "kit_expedir", { _cycle: ciclo, _payload: { rota: "direta" } })).erro).toContain("entregue pelo representante");
+    const entrega = await expedirPeloRepresentante(master, rep, ciclo);
     const dep = await um<{ q: number }>(`select quantity q from public.stock_balances where variant_id=$1 and location_id=$2`, [vA, deposito]);
     expect(dep.q).toBe(17);
-    const outra = await rpc(consOutra, "kit_transfer_confirm", { _transfer: await primeiraTransferencia(ciclo), _payload: {} });
+    const outra = await rpc(consOutra, "kit_transfer_confirm", { _transfer: entrega, _payload: {} });
     expect(outra.ok).toBe(false);
-    expect((await rpc(cons, "kit_transfer_confirm", { _transfer: await primeiraTransferencia(ciclo), _payload: {} })).erro).toBeNull();
+    expect((await rpc(cons, "kit_transfer_confirm", { _transfer: entrega, _payload: {} })).erro).toBeNull();
     const ace = await rpc(cons, "kit_aceitar", {
       _cycle: ciclo,
       _itens: [{ variant_id: vA, qty_accepted: 3, qty_divergent: 0 }, { variant_id: vB, qty_accepted: 2, qty_divergent: 0 }],

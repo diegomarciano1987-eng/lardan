@@ -20,6 +20,7 @@ import { SugestaoMontagem } from "@/components/admin/historico/SugestaoMontagem"
 import { HistoricoJFlexPessoa } from "@/components/admin/historico/HistoricoPessoa";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
 import { EtiquetaMaleta } from "@/components/admin/maletas/EtiquetaMaleta";
 import {
   EmptyState,
@@ -78,6 +79,17 @@ function MaletaFicha() {
   const [peca, setPeca] = React.useState<VariantOption | null>(null);
   const [qtd, setQtd] = React.useState(1);
   const [rota, setRota] = React.useState<"direta" | "representante">("direta");
+  // 0477: maleta de remessa com representante (não Correios) sai por ele — a equipe não entrega direto
+  const pelaRep = useQuery({
+    queryKey: ["maletas", "entrega-pelo-representante", id],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("kit_entrega_pelo_representante", { _cycle: id });
+      if (error) throw error;
+      return data === true;
+    },
+  });
+  const viaRep = pelaRep.data === true;
+  React.useEffect(() => { if (viaRep) setRota("representante"); }, [viaRep]);
   const [transporte, setTransporte] = React.useState("");
   const [rastreio, setRastreio] = React.useState("");
   const [leitor, setLeitor] = React.useState(false);
@@ -401,6 +413,8 @@ function MaletaFicha() {
                     <button
                       type="button"
                       className={`admin-btn flex-1 ${rota === "direta" ? "admin-btn-primary" : ""}`}
+                      disabled={viaRep || pelaRep.isPending}
+                      title={viaRep ? "Maleta de remessa com representante: sai por ele." : undefined}
                       onClick={() => setRota("direta")}
                     >
                       Entrega direta
@@ -503,14 +517,14 @@ function MaletaFicha() {
                 </div>
               ))
             )}
-            {emTransito.length === 0 && d.ciclo.status === "transito" && podeMontar && (
+            {!viaRep && emTransito.length === 0 && d.ciclo.status === "transito" && podeMontar && (
               <div className="px-6 py-4">
                 <button type="button" className="admin-btn" onClick={() => encaminharM.mutate()}>
                   Encaminhar à consultora
                 </button>
               </div>
             )}
-            {d.custodia && d.ciclo.status === "transito" && d.ciclo.custodian_party_id !== d.ciclo.consultora_party_id && (
+            {!viaRep && d.custodia && d.ciclo.status === "transito" && d.ciclo.custodian_party_id !== d.ciclo.consultora_party_id && (
               <div className="px-6 py-4">
                 <button type="button" className="admin-btn" onClick={() => encaminharM.mutate()}>
                   Encaminhar à consultora
@@ -525,6 +539,16 @@ function MaletaFicha() {
               {d.ciclo.status === "recebida" ? (
                 <p className="text-sm text-ledger-muted">
                   Entregue. Aguardando a consultora conferir e aceitar a maleta no app dela.
+                </p>
+              ) : viaRep || pelaRep.isPending ? (
+                <p className="text-sm text-ledger-muted">
+                  {pelaRep.isPending ? "Conferindo a rota de entrega…" : (
+                    <>
+                      <strong className="text-ledger-text">Esta maleta é entregue pelo representante.</strong>{" "}
+                      A equipe entrega a maleta ao representante (botão "Entregar ao representante" na remessa, ou "Via representante" aqui em Operação).
+                      Ele confirma no aplicativo que recebeu, entrega em mãos e a consultora confere e aceita. A entrega direta fica desligada para não tirar a maleta da lista dele.
+                    </>
+                  )}
                 </p>
               ) : (
                 <>

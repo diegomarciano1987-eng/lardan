@@ -3,7 +3,7 @@
  * Dados sintéticos; a Clicksign não é chamada (os avisos são simulados aqui, só na bancada).
  */
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
-import { adm, Conta, criarConta, criarDeposito, criarVariante, porEstoque, rpc, rpcServico } from "./base";
+import { adm, Conta, criarConta, criarDeposito, criarVariante, expedirPeloRepresentante, porEstoque, rpc, rpcServico } from "./base";
 
 const ex = Date.now().toString(36);
 const chave = (s: string) => `cs-${ex}-${s}`;
@@ -21,10 +21,8 @@ async function cicloRecebido(consultora: Conta) {
   await rpc(matriz, "kit_item_upsert", { _cycle: id, _variant: v1, _qty: 10 });
   await rpc(matriz, "kit_item_upsert", { _cycle: id, _variant: v2, _qty: 5 });
   await rpc(matriz, "kit_conferir", { _cycle: id, _note: null });
-  const e = await rpc(matriz, "kit_expedir", { _cycle: id, _payload: { rota: "direta" } });
-  if (!e.ok) throw new Error(e.erro);
-  const t = (await adm.unsafe(`select id from public.kit_transfers where cycle_id=$1 order by seq limit 1`, [id])) as { id: string }[];
-  const r = await rpc(consultora, "kit_transfer_confirm", { _transfer: t[0]!.id, _payload: {} });
+  // 0477: maleta com representante sai por ele
+  const r = await rpc(consultora, "kit_transfer_confirm", { _transfer: await expedirPeloRepresentante(matriz, rep, id), _payload: {} });
   if (!r.ok) throw new Error(r.erro);
   return id;
 }

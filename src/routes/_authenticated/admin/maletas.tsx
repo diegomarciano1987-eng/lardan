@@ -108,6 +108,11 @@ function NovaRemessa({ aoCriar }: { aoCriar: (id: string) => void }) {
     mutationFn: async () => {
       if (!praca) throw new Error("Escolha a praça da remessa.");
       if (!acerto) throw new Error("Informe a data de acerto: ela é obrigatória.");
+      // 0477: remessa em mãos sem representante não aparece no aplicativo de nenhum representante
+      const repEscolhido = escopo.data?.carteira ? escopo.data.representante ?? "" : representante;
+      if (!repEscolhido && envio === "pessoal" && !window.confirm("Esta remessa está sem representante: as maletas serão entregues direto pela equipe e não aparecem no aplicativo de nenhum representante.\n\nSe a praça tem representante, cancele e escolha o nome dele.\n\nAbrir a remessa mesmo assim?")) {
+        throw new Error("Escolha o representante da praça.");
+      }
       const r = await criarRemessa({
         praca,
         numero: numero.trim() ? Number(numero) : null,

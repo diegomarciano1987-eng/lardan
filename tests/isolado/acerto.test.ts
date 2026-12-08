@@ -8,7 +8,7 @@
  *   bash tests/isolado/subir.sh && bun test tests/isolado
  */
 import { beforeAll, describe, expect, it } from "bun:test";
-import { adm, Conta, criarConta, criarDeposito, criarVariante, porEstoque, rpc } from "./base";
+import { adm, Conta, criarConta, criarDeposito, criarVariante, expedirPeloRepresentante, porEstoque, rpc } from "./base";
 
 let matriz: Conta, rep: Conta, cons: Conta, outra: Conta;
 let dep = "";
@@ -50,8 +50,8 @@ beforeAll(async () => {
 
   await rpc(matriz, "kit_item_upsert", { _cycle: ciclo, _variant: variante, _qty: 50 });
   await rpc(matriz, "kit_conferir", { _cycle: ciclo, _note: null });
-  await rpc(matriz, "kit_expedir", { _cycle: ciclo, _payload: { rota: "direta" } });
-  await rpc(cons, "kit_transfer_confirm", { _transfer: await primeiraTransferencia(ciclo), _payload: {} });
+  // 0477: maleta com representante sai por ele
+  await rpc(cons, "kit_transfer_confirm", { _transfer: await expedirPeloRepresentante(matriz, rep, ciclo), _payload: {} });
   await rpc(cons, "kit_aceitar", {
     _cycle: ciclo,
     _itens: [{ variant_id: variante, qty_accepted: 50, qty_divergent: 0 }],

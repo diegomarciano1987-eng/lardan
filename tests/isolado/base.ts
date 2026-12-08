@@ -287,3 +287,21 @@ export async function enviarDocumentosCandidata(lead: string): Promise<{ ja_envi
 export async function isentarDaCaptacao(lead: string) {
   await adm.unsafe(`insert into public.captacao_gate_isentas (lead_id, motivo) values ($1,'cenário de teste: aprovada fora da captação') on conflict do nothing`, [lead]);
 }
+
+/**
+ * 0477: maleta com representante sai por ele (a equipe não entrega direto). Expede para o representante,
+ * ele confirma que recebeu e entrega em mãos; devolve a entrega à consultora, ainda em trânsito,
+ * para ela confirmar o recebimento.
+ */
+export async function expedirPeloRepresentante(equipe: Conta, representante: Conta, ciclo: string): Promise<string> {
+  const passo = async (conta: Conta, fn: string, args: Record<string, unknown>) => {
+    const r = await rpc(conta, fn, args);
+    if (r.erro) throw new Error(`${fn}: ${r.erro}`);
+  };
+  const emTransito = async () =>
+    ((await adm.unsafe(`select id from public.kit_transfers where cycle_id=$1 and status='transito' order by seq desc limit 1`, [ciclo])) as { id: string }[])[0]!.id;
+  await passo(equipe, "kit_expedir", { _cycle: ciclo, _payload: { rota: "representante" } });
+  await passo(representante, "kit_transfer_confirm", { _transfer: await emTransito(), _payload: {} });
+  await passo(representante, "kit_transfer_forward", { _cycle: ciclo, _payload: { note: "Entregue em mãos pelo representante" } });
+  return emTransito();
+}

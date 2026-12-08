@@ -3,7 +3,7 @@
  * Banco ISOLADO, dados sintéticos.
  */
 import { beforeAll, describe, expect, test } from "bun:test";
-import { adm, criarConta, criarDeposito, criarVariante, ler, porEstoque, rpc, type Conta, isentarDaCaptacao } from "./base";
+import { adm, criarConta, criarDeposito, criarVariante, ler, porEstoque, rpc, type Conta, isentarDaCaptacao, expedirPeloRepresentante } from "./base";
 
 const um = async <T>(sql: string, p: unknown[] = []) => ((await adm.unsafe(sql, p)) as T[])[0]!;
 const base = 900000 + Math.floor(Math.random() * 90000);
@@ -88,8 +88,8 @@ describe("2. maleta do Lardan: baixa como perdida", () => {
     ciclo = (await rpc<{ cycle_id: string }>(master, "remessa_abrir_maleta", { _remessa: remessa, _consultora: cons.partyId })).dados.cycle_id;
     await rpc(master, "kit_item_upsert", { _cycle: ciclo, _variant: vA, _qty: 4 });
     await rpc(master, "kit_conferir", { _cycle: ciclo, _note: null });
-    await rpc(master, "kit_expedir", { _cycle: ciclo, _payload: { rota: "direta" } });
-    await rpc(cons, "kit_transfer_confirm", { _transfer: await primeiraTransferencia(ciclo), _payload: {} });
+    // 0477: maleta com representante sai por ele
+    await rpc(cons, "kit_transfer_confirm", { _transfer: await expedirPeloRepresentante(master, rep, ciclo), _payload: {} });
     const a = await rpc(cons, "kit_aceitar", { _cycle: ciclo, _itens: [{ variant_id: vA, qty_accepted: 4, qty_divergent: 0 }], _idempotency_key: chave("aceite") });
     if (!a.ok) throw new Error(a.erro!);
   });

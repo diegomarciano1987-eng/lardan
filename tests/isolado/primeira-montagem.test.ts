@@ -8,7 +8,7 @@
  * Também: login por código endurecido e porta da Operação só para equipe/colaboradora.
  */
 import { beforeAll, describe, expect, test } from "bun:test";
-import { adm, criarConta, criarDeposito, ler, porEstoque, rpc, rpcServico, type Conta } from "./base";
+import { adm, criarConta, criarDeposito, expedirPeloRepresentante, ler, porEstoque, rpc, rpcServico, type Conta } from "./base";
 import { portaLiberada } from "../../src/lib/portas";
 import { COLAB_MODULOS, PACOTE_MONTAGEM, capsDeEscolha } from "../../src/lib/colab-modulos";
 
@@ -23,6 +23,7 @@ const codColab = String(10000000 + base).slice(-8);
 const codColab2 = String(20000000 + base).slice(-8);
 
 let master: Conta, colab: Conta, rep: Conta, diretora: Conta, consultoraLogin: Conta;
+let entregaAna = "";
 let praca = "", deposito = "", ana = "", remessa = "", ciclo = "", vBracelete = "", vBrinco = "";
 
 async function importar(tipo: string, linhas: Record<string, unknown>[]) {
@@ -194,7 +195,10 @@ describe("2. colaboradora por código monta a maleta", () => {
     expect((await rpc(colab, "kit_item_upsert", { _cycle: ciclo, _variant: vBracelete, _qty: 6 })).erro).toBeNull();
     expect((await rpc(colab, "kit_item_upsert", { _cycle: ciclo, _variant: vBrinco, _qty: 20 })).erro).toBeNull();
     expect((await rpc(colab, "kit_conferir", { _cycle: ciclo, _note: null })).erro).toBeNull();
-    expect((await rpc(colab, "kit_expedir", { _cycle: ciclo, _payload: { rota: "direta" } })).erro).toBeNull();
+    // 0477: remessa com representante — a equipe não entrega direto; a maleta sai pelo representante
+    expect((await rpc(colab, "kit_expedir", { _cycle: ciclo, _payload: { rota: "direta" } })).erro).toContain("entregue pelo representante");
+    expect((await rpc(colab, "kit_liberar_consultora", { _cycle: ciclo })).erro).toContain("entregue pelo representante");
+    entregaAna = await expedirPeloRepresentante(colab, rep, ciclo);
     expect((await um<{ q: number }>(`select quantity q from public.stock_balances where variant_id=$1 and location_id=$2`, [vBracelete, deposito])).q).toBe(24);
   });
 });
@@ -207,10 +211,8 @@ describe("3. consultora recebe; cockpit e representante enxergam", () => {
       await tx.unsafe(`update public.profiles set party_id=$2 where id=$1`, [consultoraLogin.uid, ana]);
     });
     consultoraLogin = { ...consultoraLogin, partyId: ana };
-    // 0193: a equipe confirma a entrega em 1 clique, mas NUNCA aceita no lugar dela.
-    const lib = await rpc<{ situacao: string; aguarda_aceite: boolean }>(colab, "kit_liberar_consultora", { _cycle: ciclo });
-    expect(lib.erro).toBeNull();
-    expect(lib.dados.situacao).toBe("recebida");
+    // 0477: o representante entregou em mãos; ela confirma o recebimento. Ninguém aceita no lugar dela.
+    expect((await rpc(consultoraLogin, "kit_transfer_confirm", { _transfer: entregaAna, _payload: {} })).erro).toBeNull();
     expect((await um<{ n: number }>(`select count(*)::int n from public.kit_acceptances where cycle_id=$1`, [ciclo])).n).toBe(0);
     expect((await um<{ s: string }>(`select status::text s from public.kit_cycles where id=$1`, [ciclo])).s).toBe("recebida");
     expect((await rpc<{ repetida: boolean }>(colab, "kit_liberar_consultora", { _cycle: ciclo })).dados.repetida).toBe(true);

@@ -27142,6 +27142,10 @@ export type Database = {
       kit_entrada_detalhe: { Args: { _entrada: string }; Returns: Json }
       kit_entrada_exigir: { Args: Record<PropertyKey, never>; Returns: string }
       kit_entradas_listar: { Args: { _limit?: number }; Returns: Json }
+      kit_entrega_pelo_representante: {
+        Args: { _cycle: string }
+        Returns: boolean
+      }
       kit_etiqueta_maleta_dados: { Args: { _cycle: string }; Returns: Json }
       kit_exige_pre_baixa_checar: {
         Args: { _consultora: string; _cycle: string; _remessa: string }
@@ -29183,6 +29187,10 @@ export type Database = {
           nome: string
           party_id: string
         }[]
+      }
+      remessa_representante_definir: {
+        Args: { _motivo: string; _remessa: string; _representante: string }
+        Returns: Json
       }
       remessa_tipo_envio_definir: {
         Args: { _remessa: string; _tipo: string }

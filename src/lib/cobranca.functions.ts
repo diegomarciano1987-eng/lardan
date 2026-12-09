@@ -53,7 +53,7 @@ export const abrirComprovante = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: row } = await supabaseAdmin.from("cob_comprovantes").select("storage_path").eq("id", data.id).maybeSingle();
     if (!row) throw new Error("Comprovante não encontrado.");
-    const s = await supabaseAdmin.storage.from(BUCKET).createSignedUrl(row.storage_path, 300);
+    const s = await supabaseAdmin.storage.from(BUCKET).createSignedUrl(row.storage_path, 60);
     if (s.error) throw new Error(s.error.message);
     return { url: s.data.signedUrl };
   });
@@ -92,7 +92,7 @@ export const abrirDocJudicial = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: row } = await supabaseAdmin.from("cob_judicial_docs").select("storage_path").eq("id", data.id).maybeSingle();
     if (!row) throw new Error("Documento não encontrado.");
-    const s = await supabaseAdmin.storage.from(BUCKET).createSignedUrl(row.storage_path, 300);
+    const s = await supabaseAdmin.storage.from(BUCKET).createSignedUrl(row.storage_path, 60);
     if (s.error) throw new Error(s.error.message);
     return { url: s.data.signedUrl };
   });

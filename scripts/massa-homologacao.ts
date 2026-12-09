@@ -500,7 +500,9 @@ async function criar() {
 /* ---------------------------------------------- operador sintético ----- */
 
 const EMAIL_OPERADOR = "homolog.massa@lardan.test";
-const SENHA_OPERADOR = "Homolog#2026!Lardan";
+// Senha do operador de teste: nunca fica no código.
+const SENHA_OPERADOR = process.env["LARDAN_HOMOLOG_SENHA"] ?? "";
+if (SENHA_OPERADOR.length < 16) throw new Error("Defina LARDAN_HOMOLOG_SENHA (16+ caracteres) para rodar a massa de homologação.");
 
 async function tokenOperador() {
   const cab = {

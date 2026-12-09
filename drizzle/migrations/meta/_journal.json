@@ -3354,6 +3354,13 @@
       "when": 1796819613390,
       "tag": "0478_preco_bipagem_herda_produto_0478",
       "breakpoints": true
+    },
+    {
+      "idx": 479,
+      "version": "7",
+      "when": 1796838268773,
+      "tag": "0479_seguranca_0479",
+      "breakpoints": true
     }
   ]
 }

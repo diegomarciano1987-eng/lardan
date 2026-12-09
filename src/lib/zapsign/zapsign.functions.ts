@@ -69,7 +69,7 @@ export const zapsignArquivo = createServerFn({ method: "POST" })
     if (!pode) throw new Error("Sem permissão.");
     if (x.arquivo_path) {
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-      const s = await supabaseAdmin.storage.from("assinaturas").createSignedUrl(x.arquivo_path, 300);
+      const s = await supabaseAdmin.storage.from("assinaturas").createSignedUrl(x.arquivo_path, 60);
       if (s.error) throw new Error("Arquivo indisponível.");
       return { url: s.data.signedUrl, status: "signed" };
     }
@@ -78,7 +78,7 @@ export const zapsignArquivo = createServerFn({ method: "POST" })
     const y = await rpcServidor<{ arquivo_path: string | null } | null>("assinatura_ler", { _id: data.id });
     if (y?.arquivo_path) {
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-      const s = await supabaseAdmin.storage.from("assinaturas").createSignedUrl(y.arquivo_path, 300);
+      const s = await supabaseAdmin.storage.from("assinaturas").createSignedUrl(y.arquivo_path, 60);
       if (!s.error) return { url: s.data.signedUrl, status: "signed" };
     }
     const { detalharDocumento } = await import("./api.server");
@@ -136,7 +136,7 @@ export const documentoAssinadoLink = createServerFn({ method: "POST" })
       if (!(await rpcUsuario<boolean>(c, "documentos_pode_ver", { _party: r.consultora_party_id }))) throw new Error("Sem permissão.");
       const caminho = r.signed_path;
       if (!caminho) throw new Error("Arquivo indisponível.");
-      const s = await supabaseAdmin.storage.from("termos-maleta").createSignedUrl(caminho, 300);
+      const s = await supabaseAdmin.storage.from("termos-maleta").createSignedUrl(caminho, 60);
       if (s.error) throw new Error("Arquivo indisponível.");
       return { url: s.data.signedUrl };
     }
@@ -149,7 +149,7 @@ export const documentoAssinadoLink = createServerFn({ method: "POST" })
       caminho = await guardarCopia(x.doc_token, x.party_id).catch(() => null);
     }
     if (caminho) {
-      const s = await supabaseAdmin.storage.from("assinaturas").createSignedUrl(caminho, 300);
+      const s = await supabaseAdmin.storage.from("assinaturas").createSignedUrl(caminho, 60);
       if (!s.error) return { url: s.data.signedUrl };
     }
     if (!x.doc_token) throw new Error("Arquivo indisponível.");

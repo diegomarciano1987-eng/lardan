@@ -80,6 +80,12 @@ export const documentoEnvioConfirmar = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     await limitar(data.token);
     const sb = await admin();
+    // O link é conferido ANTES de olhar o Storage: só vale um caminho da própria candidata dona do link.
+    const m = /^([0-9a-f-]{36})\/(documento|comprovante|selfie|fachada)\/[a-f0-9]{32}\.(jpg|png|webp|heic|pdf)$/.exec(data.caminho);
+    if (!m || m[2] !== data.tipo) throw new Error("A foto não chegou. Tente enviar de novo.");
+    const dono = await sb.rpc("candidatura_documento_caminho", { _token: data.token, _tipo: data.tipo, _ext: m[3] });
+    if (dono.error) throw new Error(frase(dono.error.message));
+    if (!String(dono.data ?? "").startsWith(`${m[1]}/${data.tipo}/`)) throw new Error("A foto não chegou. Tente enviar de novo.");
     const barra = data.caminho.lastIndexOf("/");
     const pasta = data.caminho.slice(0, barra);
     const nome = data.caminho.slice(barra + 1);

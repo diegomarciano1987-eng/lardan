@@ -136,7 +136,7 @@ export const zapsignAcordoJudicialArquivo = createServerFn({ method: "POST" })
       caminho = await guardarCopia(x.doc_token, x.party_id).catch(() => null);
     }
     if (caminho) {
-      const s = await supabaseAdmin.storage.from("assinaturas").createSignedUrl(caminho, 300);
+      const s = await supabaseAdmin.storage.from("assinaturas").createSignedUrl(caminho, 60);
       if (!s.error) return { url: s.data.signedUrl, assinado: true };
     }
     const { detalharDocumento } = await import("./api.server");

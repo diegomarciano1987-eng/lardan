@@ -23,7 +23,12 @@ const ANON =
 const SERVICE = process.env["SUPABASE_SERVICE_ROLE_KEY"]!;
 
 export const TEST_DOMAIN = "@lardan.test";
-export const TEST_PASSWORD = "Homolog#2026!Lardan";
+/** Senha das contas de teste: nunca fica no código. Informe LARDAN_HOMOLOG_SENHA (16+ caracteres) ao rodar a bancada. */
+export const TEST_PASSWORD = (() => {
+  const s = process.env["LARDAN_HOMOLOG_SENHA"] ?? "";
+  if (s.length < 16) throw new Error("Defina LARDAN_HOMOLOG_SENHA (16+ caracteres) para rodar a bancada de homologação.");
+  return s;
+})();
 /** Prefixo obrigatório de todo dado sintético criado por esta bancada. */
 export const TEST_PREFIX = "HOMOLOG";
 

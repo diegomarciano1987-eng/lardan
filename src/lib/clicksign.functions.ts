@@ -106,7 +106,7 @@ export const linkTermo = createServerFn({ method: "POST" })
     const caminho = data.tipo === "assinado" ? r?.signed_path : r?.pdf_path;
     if (!caminho) return { ok: false as const, erro: "Arquivo indisponível." };
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const s = await supabaseAdmin.storage.from("termos-maleta").createSignedUrl(caminho, 300);
+    const s = await supabaseAdmin.storage.from("termos-maleta").createSignedUrl(caminho, 60);
     if (s.error) return { ok: false as const, erro: "Arquivo indisponível." };
     return { ok: true as const, url: s.data.signedUrl };
   });

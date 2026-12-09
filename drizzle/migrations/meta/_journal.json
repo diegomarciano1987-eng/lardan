@@ -3347,6 +3347,13 @@
       "when": 1796749992677,
       "tag": "0477_entrega_representante_remessa_finalizada_0477",
       "breakpoints": true
+    },
+    {
+      "idx": 478,
+      "version": "7",
+      "when": 1796819613390,
+      "tag": "0478_preco_bipagem_herda_produto_0478",
+      "breakpoints": true
     }
   ]
 }

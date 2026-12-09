@@ -3410,6 +3410,27 @@
       "when": 1796848153610,
       "tag": "0486_0486_public_identity_and_statement_files",
       "breakpoints": true
+    },
+    {
+      "idx": 487,
+      "version": "7",
+      "when": 1796849815656,
+      "tag": "0487_0487_security_registered_invite_contacts_and_readonly_checkout",
+      "breakpoints": true
+    },
+    {
+      "idx": 488,
+      "version": "7",
+      "when": 1796849948625,
+      "tag": "0488_0488_security_unpaid_storefront_customer_triggers",
+      "breakpoints": true
+    },
+    {
+      "idx": 489,
+      "version": "7",
+      "when": 1796849991223,
+      "tag": "0489_0489_security_customer_link_after_verified_payment",
+      "breakpoints": true
     }
   ]
 }

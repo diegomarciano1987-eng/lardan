@@ -34,6 +34,7 @@ async function novaPessoa(sufixo: string) {
 }
 
 async function convidar(party: string, email: string, ator: Conta = master) {
+  await adm.unsafe("insert into public.contact_points(party_id,kind,value) values ($1,'email',$2) on conflict do nothing", [party, email]);
   return rpc<{ ok: boolean; id?: string; email?: string }>(ator, "access_invite_create", {
     _party: party, _email: email, _roles: ["consultora"], _token_hash: hash(),
   });

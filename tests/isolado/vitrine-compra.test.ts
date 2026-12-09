@@ -17,9 +17,10 @@ const novoCpf = () => cpf(String(100000000 + Math.floor(Math.random() * 79999999
 const ddd = String(11 + Math.floor(Math.random() * 80));
 const meio = String(Date.now()).slice(-4);
 const tel = (n: string) => `${ddd}9${meio}${n}`;
-let master: Conta, cons: Conta, outra: Conta, deposito = "", praca = "", vA = "", vB = "", fin = "", ciclo = "";
+let master: Conta, cons: Conta, outra: Conta, deposito = "", praca = "", vA = "", vB = "", vC = "", fin = "", ciclo = "";
 let cobrancaAntes: Record<string, unknown>[] = [];
 let pedido1 = "", token1 = "", parcela1 = "";
+let pedidoPreservado = "", clientePreservada = "";
 const cliente = (fone: string, doc = novoCpf()) => ({ nome: "Carla Compradora", telefone: fone, cpf: doc, email: "carla@exemplo.com" });
 
 type Compra = { order_id: string; codigo: string; token: string; total_cents: number; installment_id: string; forma: string; repetido?: boolean };
@@ -39,7 +40,8 @@ beforeAll(async () => {
   await adm.unsafe(`insert into public.consultant_profiles (party_id, praca_id) values ($1,$2) on conflict (party_id) do update set praca_id=excluded.praca_id`, [cons.partyId, praca]);
   vA = await criarVariante(`vt-a-${marca}`, 10000);
   vB = await criarVariante(`vt-b-${marca}`, 5000);
-  for (const v of [vA, vB]) await porEstoque(v, deposito, 20);
+  vC = await criarVariante(`vt-c-${marca}`, 5000);
+  for (const v of [vA, vB, vC]) await porEstoque(v, deposito, 20);
   fin = (await um<{ id: string }>(`insert into public.financial_accounts (nome, kind) values ($1,'provedor') returning id`, [`VT ${marca}`])).id;
   const emp = (await um<{ id: string }>(`insert into public.business_entities (legal_name, trade_name) values ($1,$1) returning id`, [`VT Emp ${marca}`])).id;
   cobrancaAntes = (await adm.unsafe(`select * from public.consultora_cobranca_config`)) as Record<string, unknown>[];
@@ -47,12 +49,12 @@ beforeAll(async () => {
   await adm.unsafe(`insert into public.consultora_cobranca_config (id, ator_user_id, business_entity_id, financial_account_id) values (true,$1,$2,$3)`, [master.uid, emp, fin]);
   const rem = (await rpc<{ id: string }>(master, "remessa_criar", { _praca: praca, _deposito: deposito, _data_acerto: new Date(Date.now() + 20 * 864e5).toISOString().slice(0, 10) })).dados.id;
   ciclo = (await rpc<{ cycle_id: string }>(master, "remessa_abrir_maleta", { _remessa: rem, _consultora: cons.partyId })).dados.cycle_id;
-  for (const [v, q] of [[vA, 1], [vB, 3]] as const) await rpc(master, "kit_item_upsert", { _cycle: ciclo, _variant: v, _qty: q });
+  for (const [v, q] of [[vA, 1], [vB, 3], [vC, 1]] as const) await rpc(master, "kit_item_upsert", { _cycle: ciclo, _variant: v, _qty: q });
   await rpc(master, "kit_conferir", { _cycle: ciclo, _note: null });
   await rpc(master, "kit_expedir", { _cycle: ciclo, _payload: { rota: "direta" } });
   const t = (await um<{ id: string }>(`select id from public.kit_transfers where cycle_id=$1 order by seq limit 1`, [ciclo])).id;
   await rpc(cons, "kit_transfer_confirm", { _transfer: t, _payload: {} });
-  const a = await rpc(cons, "kit_aceitar", { _cycle: ciclo, _idempotency_key: `vt-${ciclo}`, _itens: [{ variant_id: vA, qty_accepted: 1, qty_divergent: 0 }, { variant_id: vB, qty_accepted: 3, qty_divergent: 0 }] });
+  const a = await rpc(cons, "kit_aceitar", { _cycle: ciclo, _idempotency_key: `vt-${ciclo}`, _itens: [{ variant_id: vA, qty_accepted: 1, qty_divergent: 0 }, { variant_id: vB, qty_accepted: 3, qty_divergent: 0 }, { variant_id: vC, qty_accepted: 1, qty_divergent: 0 }] });
   if (a.erro) throw new Error(a.erro);
   await adm.unsafe(`insert into public.consultant_showcases (party_id, slug, is_public, design_published) values ($1,$2,true,'{}'::jsonb)
     on conflict (party_id) do update set slug=excluded.slug, is_public=true, design_published='{}'::jsonb`, [cons.partyId, slug]);
@@ -157,6 +159,34 @@ describe("compra na vitrine", () => {
     const certa = await compra(original, `cpf-certo-${marca}-abcdefgh`);
     expect(certa.erro).toBeNull();
     expect((await um<{ p: string }>("select pay_party_id::text p from public.sales_orders where id=$1", [certa.dados.order_id])).p).toBe(p!.id);
+  });
+  test("0487: compra pública reutiliza a cliente sem alterar nenhum campo do cadastro", async () => {
+    const fone = tel("6666");
+    const rows = await adm.unsafe("insert into public.consultant_clients(consultora_party_id,nome,telefone,email,origem,ultima_interacao) values ($1,'Nome preservado',$2,null,'manual','2026-01-01') returning id", [cons.partyId, fone]) as { id: string }[];
+    const registro = rows[0];
+    if (!registro) throw new Error("Cliente de teste não criada");
+    const snapshot = () => adm.unsafe("select to_jsonb(c)::text j from public.consultant_clients c where id=$1", [registro.id]);
+    const antes = await snapshot();
+    const r = await rpcServico<Compra>("vitrine_comprar", { _slug: slug, _cliente: cliente(fone), _itens: [{ variant_id: vC, quantidade: 1 }], _forma: "pix", _chave: `cadastro-preservado-${marca}` });
+    expect(r.erro).toBeNull();
+    pedidoPreservado = r.dados.order_id; clientePreservada = registro.id;
+    const pedido = await um<{ client_id: string; customer_email: string }>("select client_id,customer_email from public.sales_orders where id=$1", [r.dados.order_id]);
+    expect(pedido.client_id).toBe(registro.id);
+    expect(pedido.customer_email).toBe("carla@exemplo.com");
+    expect(await snapshot()).toEqual(antes);
+  });
+  test("0488: pedido público ainda não pago não liga uma identidade a uma cliente existente", async () => {
+    await adm.unsafe("update public.consultant_clients set party_id=null where id=$1", [clientePreservada]);
+    await adm.unsafe("update public.sales_orders set pay_party_id=pay_party_id where id=$1", [pedidoPreservado]);
+    const c = await um<{ party_id: string | null; etapa: string }>("select party_id,etapa from public.consultant_clients where id=$1", [clientePreservada]);
+    expect(c).toMatchObject({ party_id: null, etapa: "nova" });
+  });
+  test("0489: pagamento confirmado continua ligando a cliente e atualizando a etapa", async () => {
+    const o = await um<{ pay_party_id: string }>("select pay_party_id from public.sales_orders where id=$1", [pedidoPreservado]);
+    await adm.unsafe("update public.sales_orders set payment_status='pago' where id=$1", [pedidoPreservado]);
+    await adm.unsafe("update public.sales_orders set status='concluido' where id=$1", [pedidoPreservado]);
+    const c = await um<{ party_id: string | null; etapa: string }>("select party_id,etapa from public.consultant_clients where id=$1", [clientePreservada]);
+    expect(c).toMatchObject({ party_id: o.pay_party_id, etapa: "cliente" });
   });
 });
 

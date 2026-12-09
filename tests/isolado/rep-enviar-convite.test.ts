@@ -15,6 +15,8 @@ beforeAll(async () => {
   minha = await criarConta({ nome: `rc-minha-${marca}`, papeis: ["consultora"], comParty: true });
   outra = await criarConta({ nome: `rc-outra-${marca}`, papeis: ["consultora"], comParty: true });
   semConta = ((await adm.unsafe(`insert into public.parties (display_name, kind) values ($1,'pessoa') returning id`, [`rc-nova-${marca}`])) as { id: string }[])[0]!.id;
+  await adm.unsafe("insert into public.contact_points(party_id,kind,value) values ($1,'email',$2),($3,'email',$4)",
+    [semConta, `nova-${marca}@teste.dev`, outra.partyId, `m-${marca}@teste.dev`]);
   for (const [p, r] of [[minha.partyId!, rep], [semConta, rep], [outra.partyId!, rep2]] as [string, Conta][]) {
     await adm.unsafe(`insert into public.party_roles (party_id, role, status) values ($1,'consultora','ativo') on conflict (party_id, role) do update set status='ativo'`, [p]);
     await adm.unsafe(`insert into public.consultant_profiles (party_id, representative_party_id) values ($1,$2)

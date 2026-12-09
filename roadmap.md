@@ -2,6 +2,7 @@
 
 ## 09/12 — Apontamentos de segurança selecionados
 
+- [x] Nova revisão 20:55: compra pública não altera cliente existente, inclusive pelos gatilhos; pagamento confirmado preserva os vínculos. Criação e reenvio de convites exigem e-mail do cadastro. Rotinas instaladas conferidas; testes na bancada isolada.
 - [x] Convites: envio usa o endereço gravado no convite e criação tem limites contra abuso (40 por pessoa autorizada/dia; 3 por destinatário/dia).
 - [x] Situação e alteração dos autenticadores exigem segundo fator também no banco.
 - [x] Login da equipe deixa de revelar código e nome de acesso antes da senha.

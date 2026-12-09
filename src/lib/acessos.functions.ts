@@ -72,13 +72,13 @@ export const criarConvite = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
     const res = r as unknown as { ok: boolean; id?: string; conflito?: string; email?: string };
     if (!res.ok) return { ok: false as const, conflito: res.conflito ?? "Conflito." };
-    if (!res.email) throw new Error("O convite não informou um destinatário autorizado.");
+    if (!res.email || !res.id) throw new Error("O convite não informou um destinatário autorizado.");
     const { data: p } = await context.supabase.from("parties").select("display_name").eq("id", data.party_id).maybeSingle();
     const link = `${origemSegura(data.origem)}/convite/${token}`;
     // 0485: o envio usa o endereço que a rotina autorizada gravou, nunca diretamente o texto da chamada.
     const env = await enviar(res.email, (p as { display_name?: string } | null)?.display_name ?? "", link, `convite-${res.id}-1`);
     await context.supabase.rpc("access_invite_envio" as never, { _id: res.id, _ok: env.ok, _erro: env.erro } as never);
-    return { ok: true as const, id: res.id!, link, enviado: env.ok, erro: env.erro };
+    return { ok: true as const, id: res.id, link, enviado: env.ok, erro: env.erro };
   });
 
 export const reenviarConvite = createServerFn({ method: "POST" })
@@ -193,7 +193,7 @@ export const convidarConsultora = createServerFn({ method: "POST" })
     let reenviar = Boolean(pendente && pendente.email === data.email);
     if (pendente && reenviar) {
       const { token, hash } = await novoToken();
-      const { error } = await sb.rpc("access_invite_resend" as never, { _id: pendente.id, _token_hash: hash } as never);
+      const { data: reenvio, error } = await sb.rpc("access_invite_resend" as never, { _id: pendente.id, _token_hash: hash } as never);
       if (error && /Aguarde um minuto/i.test(error.message)) {
         return { ok: false as const, erro: "Um link acabou de ser enviado. Aguarde um minuto para gerar outro." };
       }
@@ -202,9 +202,11 @@ export const convidarConsultora = createServerFn({ method: "POST" })
       } else if (error) {
         throw new Error(error.message);
       } else {
+        const autorizado = reenvio as unknown as { email?: string } | null;
+        if (!autorizado?.email) throw new Error("O convite não informou um destinatário autorizado.");
         const { data: inv } = await sb.from("access_invites" as never).select("envios").eq("id", pendente.id).maybeSingle();
         const link = `${origemSegura(data.origem)}/convite/${token}`;
-        const env = await enviar(pendente.email, s.nome, link, `convite-${pendente.id}-${((inv as { envios?: number } | null)?.envios ?? 0) + 1}`);
+        const env = await enviar(autorizado.email, s.nome, link, `convite-${pendente.id}-${((inv as { envios?: number } | null)?.envios ?? 0) + 1}`);
         await sb.rpc("access_invite_envio" as never, { _id: pendente.id, _ok: env.ok, _erro: env.erro } as never);
         return { ok: true as const, party_id: party, link, enviado: env.ok, erro: env.erro, reenvio: true };
       }

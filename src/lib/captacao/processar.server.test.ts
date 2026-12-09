@@ -65,13 +65,20 @@ describe("0407 — decisão imediatamente após o teste", () => {
     mocks.rpc.mockImplementation(async (name: string) => ({ data: name === "captacao_decidir" ? { decisao: "revisao" } : null, error: null }));
     await processarLeadAoConcluir("lead-1");
     expect(mocks.consultar).toHaveBeenCalledTimes(1);
-    expect(mocks.rpc.mock.calls.map(([name]) => name)).toEqual(["captacao_decidir", "captacao_fila_concluir"]);
+    expect(mocks.rpc.mock.calls.map(([name]) => name)).toEqual(["captacao_consulta_liberada", "captacao_decidir", "captacao_fila_concluir"]);
     expect(mocks.rpc).toHaveBeenCalledWith("captacao_fila_concluir", { _lead: "lead-1", _erro: null });
   });
   it("CPF inválido vai para revisão humana, nunca para recusa", async () => {
     mocks.consultar.mockRejectedValue(new Error("Sem CPF válido"));
     await processarLeadAoConcluir("lead-1");
-    expect(mocks.rpc.mock.calls.map(([name]) => name)).toEqual(["captacao_revisar", "captacao_fila_concluir"]);
+    expect(mocks.rpc.mock.calls.map(([name]) => name)).toEqual(["captacao_consulta_liberada", "captacao_revisar", "captacao_fila_concluir"]);
     expect(mocks.rpc).toHaveBeenCalledWith("captacao_revisar", { _lead: "lead-1", _motivo: "Sem CPF válido" });
+  });
+  it("0484: sem contato comprovado não consulta e deixa a espera escrita na fila", async () => {
+    mocks.rpc.mockImplementation(async (name: string) => ({ data: name === "captacao_consulta_liberada" ? false : null, error: null }));
+    await processarLeadAoConcluir("lead-1");
+    expect(mocks.consultar).not.toHaveBeenCalled();
+    expect(mocks.rpc).toHaveBeenCalledWith("captacao_fila_concluir", { _lead: "lead-1", _erro: expect.stringContaining("Aguardando a candidata responder no WhatsApp") });
+    expect(mocks.rpc).not.toHaveBeenCalledWith("captacao_decidir", expect.anything());
   });
 });

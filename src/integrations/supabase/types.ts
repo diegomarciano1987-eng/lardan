@@ -24794,6 +24794,7 @@ export type Database = {
         }
         Returns: string
       }
+      captacao_consulta_liberada: { Args: { _lead: string }; Returns: boolean }
       captacao_contrato_dados: { Args: { _lead: string }; Returns: Json }
       captacao_convite_criar: {
         Args: { _lead: string; _token_hash: string }

@@ -3389,6 +3389,13 @@
       "when": 1796844377751,
       "tag": "0483_seguranca_0483",
       "breakpoints": true
+    },
+    {
+      "idx": 484,
+      "version": "7",
+      "when": 1796844696122,
+      "tag": "0484_consulta_credito_confirmada_0484",
+      "breakpoints": true
     }
   ]
 }

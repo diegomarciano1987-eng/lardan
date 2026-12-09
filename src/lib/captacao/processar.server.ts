@@ -7,9 +7,17 @@
 type Admin = { rpc: (f: string, a: Record<string, unknown>) => PromiseLike<{ data: unknown; error: { message: string } | null }> };
 const admin = async () => (await import("@/integrations/supabase/client.server")).supabaseAdmin as unknown as Admin;
 
+/** O gatilho captacao_fila_ao_responder procura este começo de texto: não mudar sem mudar lá. */
+export const AGUARDA_WHATSAPP = "Aguardando a candidata responder no WhatsApp para a consulta de crédito sair sozinha. A equipe pode consultar pela ficha.";
+
 export async function processarLead(lead: string): Promise<{ lead: string; decisao?: string; erro?: string }> {
   const sb = await admin();
   try {
+    // 0484: com a trava ligada, a consulta paga só sai sozinha para quem já comprovou o contato (resposta no WhatsApp,
+    // teste aberto pela equipe/representante). Quem ainda não respondeu espera na fila; a resposta dela reabre na hora.
+    const liberada = await sb.rpc("captacao_consulta_liberada", { _lead: lead });
+    if (liberada.error) throw new Error(liberada.error.message);
+    if (liberada.data === false) throw new Error(AGUARDA_WHATSAPP);
     const { consultarCreditoDaCandidata } = await import("@/lib/credito/credito.functions");
     const r = await consultarCreditoDaCandidata(lead, "automatica", null, false);
     if (!r.reaproveitada && r.situacao === "erro") throw new Error("A consulta de crédito falhou; tenta de novo em alguns minutos.");

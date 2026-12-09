@@ -25,7 +25,7 @@ const OPCOES: { id: Forma; titulo: string; dica: string; icone: typeof QrCode }[
   { id: "pix", titulo: "Pix agora", dica: "QR code e copia e cola da Lardan", icone: QrCode },
   { id: "cartao", titulo: "Cartão de crédito", dica: "Link seguro para a cliente pagar", icone: CreditCard },
   { id: "dinheiro", titulo: "Cliente pagou em dinheiro", dica: "Você recebeu na mão: o valor entra no seu acerto", icone: Banknote },
-  { id: "depois", titulo: "Receber depois", dica: "Fica nos seus pedidos e a Lardan te lembra no dia", icone: Clock },
+  { id: "depois", titulo: "Receber depois", dica: "Venda no fiado: já conta como vendida e a Lardan te lembra no dia", icone: Clock },
 ];
 
 export function PagamentoLardan({ pedido, total, cliente, telefone, parcelasIniciais }: { pedido: string; total: number; cliente: string; telefone: string; parcelasIniciais?: number }) {
@@ -92,7 +92,7 @@ export function PagamentoLardan({ pedido, total, cliente, telefone, parcelasInic
       <div className="rounded-3xl border border-primary/40 bg-card p-6 text-center">
         <span className="mx-auto mb-3 grid size-14 place-items-center rounded-full bg-primary/10 text-primary"><CalendarClock className="size-7" aria-hidden /></span>
         <p className="text-lg font-semibold">Combinado para {dataBR(lembrete)}</p>
-        <p className="mt-1 text-[0.98rem] text-muted-foreground">O pedido fica em Pedidos. Um dia antes e no dia, a Lardan te avisa na tela inicial.</p>
+        <p className="mt-1 text-[0.98rem] text-muted-foreground">A venda já conta no seu total e o pedido fica em Pedidos, aguardando pagamento. Um dia antes e no dia, a Lardan te avisa na tela inicial.</p>
       </div>
     );
   }

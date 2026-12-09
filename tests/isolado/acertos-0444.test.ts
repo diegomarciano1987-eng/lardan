@@ -133,7 +133,7 @@ describe("0444 — acerto em grupo pelo representante", () => {
   test("leitura errada é recusada: peça paga no app, a mais, de fora; consultora e outro representante não leem", async () => {
     // vA: 3 enviadas, 1 paga no app → no máximo 2 podem voltar
     const r1 = await rpc(rep, "acerto_devolucao", { _cycle: m1, _leituras: [{ variant_id: vA, qtd: 3 }] });
-    expect(r1.erro).toContain("paga(s) pelo app");
+    expect(r1.erro).toContain("feita(s) pelo app"); // 0491: paga ou fiado
     const r2 = await rpc(rep, "acerto_devolucao", { _cycle: m1, _leituras: [{ variant_id: vC, qtd: 5 }] });
     expect(r2.erro).toContain("mas foram 4");
     const fora = await criarVariante(`ac-fora-${marca}`, 1000);

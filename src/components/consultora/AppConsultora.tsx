@@ -995,7 +995,7 @@ export function NovoPedido({ clienteInicial, ir }: { clienteInicial?: string | u
             <p className="text-xl font-semibold">Pedido {resultado.codigo} criado</p>
             <p className="mt-1 text-[1.05rem]">{cl?.nome} · {brl(resultado.total_cents)}</p>
             {combinadoTexto && <p className="mt-2 text-[1rem]">Pagamento combinado: <strong>{combinadoTexto}</strong></p>}
-            <p className="mt-2 text-[0.98rem] text-muted-foreground">Situação: em atendimento. As peças não foram reservadas.</p>
+            <p className="mt-2 text-[0.98rem] text-muted-foreground">{forma === "a_prazo" ? "Venda no fiado registrada: fica aguardando pagamento e já conta nas suas vendas." : "Situação: em atendimento. As peças não foram reservadas."}</p>
           </div>
           {cl && <PagamentoLardan pedido={resultado.order_id} total={resultado.total_cents} cliente={cl.nome} telefone={cl.telefone} parcelasIniciais={forma === "credito" ? Number(parcelas) : 1} />}
           {cl && linkWhats(cl.telefone) && (

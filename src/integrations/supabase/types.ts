@@ -20842,9 +20842,10 @@ export type Database = {
           status: Database["public"]["Enums"]["sales_order_status"]
           subtotal_cents: number
           updated_at: string
+          pedido_venda_feita: boolean | null
           venda_forma: string | null
         }
-        ComputedFields: "venda_forma"
+        ComputedFields: "pedido_venda_feita" | "venda_forma"
         Insert: {
           cancel_reason?: string | null
           cancelled_at?: string | null
@@ -28376,6 +28377,15 @@ export type Database = {
       pedido_pix_asaas_ler: { Args: Record<PropertyKey, never>; Returns: Json }
       pedido_publico: { Args: { _token: string }; Returns: Json }
       pedido_token: { Args: { _order: string }; Returns: string }
+      pedido_venda_feita: {
+        Args: {
+          _o: Omit<
+            Database["public"]["Tables"]["sales_orders"]["Row"],
+            Database["public"]["Tables"]["sales_orders"]["ComputedFields"]
+          >
+        }
+        Returns: boolean
+      }
       pedidos_abertos_qtd: {
         Args: { _cycle: string; _exceto?: string; _variant: string }
         Returns: number

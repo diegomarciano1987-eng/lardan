@@ -1,5 +1,15 @@
 # Roadmap — correções imediatas 17/11
 
+## 09/12 noite — Pedido do Diego: fiado, estoque comercial e peças extras pelos Correios
+
+- [x] Auditoria do "Receber depois": só pedido pago ou concluído contava como vendido (total dela, faixa, acerto); a peça continuava nas disponíveis do início do app; a tela da maleta na Lardan não lia as vendas do app.
+- [x] 0491: venda no fiado conta como venda feita (total, faixa de comissão, acerto), "A prazo" já deixa o pedido aguardando pagamento, peça em pedido sai das disponíveis, tela da maleta mostra "Vendidas pelo app".
+- [x] 0491: 7 testes novos do fiado + baterias de pré-baixa, acertos, app da consultora, vitrine e maletas sem falha no banco isolado. Falta a prova visual no app dela.
+- [x] 140 pedidos antigos "A prazo" alinhados para aguardando pagamento, com registro no histórico (213 vendas no fiado, 67 consultoras, R$ 33.799,90 passaram a contar).
+- [ ] Estoque comercial (sacolas, embalagens, brindes): cadastro, entrada, saldo, adicionar à maleta depois da montagem (direta ou remessa), aba "Consumo comercial" no cockpit da consultora.
+- [ ] Peças extras: bloco separado da primeira leva (Lardan Cloud e app dela), com o caminho (representante, retirou na Lardan, Correios) e auditoria.
+- [ ] Peças extras pelos Correios: pré-postagem, etiqueta e rastreio pela API, por botões, como a maleta.
+
 ## 09/12 — Apontamentos de segurança selecionados
 
 - [x] 0490: situação da Clicksign só para a Matriz; madrinha só pelo link ou correção auditada da Matriz; duplicidade com contato diferente não grava submissão/histórico. Todos os caminhos de escrita auditados; 55 testes sem falha. Consulta automática de crédito preservada pela decisão do Diego.

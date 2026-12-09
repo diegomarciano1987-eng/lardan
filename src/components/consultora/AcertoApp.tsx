@@ -136,7 +136,7 @@ export function AcertoApp({ cycleId, podeComecar = true }: { cycleId: string; po
                   <li key={`${i.cycle_id}:${i.variant_id}`} className="flex items-center gap-3 p-3">
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-[0.98rem] font-medium">{comReferencia(refs.data?.get(i.variant_id), i.produto)}{i.variante && !["U", "UN"].includes(i.variante) ? ` · ${i.variante}` : ""}</p>
-                      <p className="text-xs text-muted-foreground">{i.sku ?? ""} · {brl(i.preco_cents)} · recebeu {i.enviada}{i.app ? ` · ${i.app} paga(s) pelo app` : ""}{d.grupo && i.maleta ? ` · ${i.maleta}` : ""}</p>
+                      <p className="text-xs text-muted-foreground">{i.sku ?? ""} · {brl(i.preco_cents)} · recebeu {i.enviada}{i.app ? ` · ${i.app} vendida(s) pelo app` : ""}{d.grupo && i.maleta ? ` · ${i.maleta}` : ""}</p>
                     </div>
                     <div className="flex items-center gap-1">
                       <button type="button" aria-label="Uma a menos" className="grid size-10 place-items-center rounded-full border border-border disabled:opacity-40"

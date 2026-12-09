@@ -248,7 +248,7 @@ describe("Cenário obrigatório 50 + 5 − 20", () => {
     expect(l.retornado).toBe(20);
     expect(l.a_explicar).toBe(35);
     expect(l.vendido).toBe(0);
-    expect(c.dados.vendas_disponiveis).toBe(false);
+    expect(c.dados.vendas_disponiveis).toBe(true); // 0491: a conferência lê as vendas do app
 
     // a tela precisa separar remessa inicial, acréscimo em trânsito e acréscimo recebido
     expect(c.dados.totais.enviado).toBe(50);
@@ -451,7 +451,7 @@ describe("Retorno declarado diferente do recebido", () => {
     expect(l.retornado).toBe(18);
     expect(l.vendido).toBe(0);
     expect(l.a_explicar).toBe(12); // 30 saíram, 18 voltaram
-    expect(c.dados.vendas_disponiveis).toBe(false);
+    expect(c.dados.vendas_disponiveis).toBe(true); // 0491: a conferência lê as vendas do app
   });
 
   it("16. confirmação repetida e simultânea não duplica estoque", async () => {

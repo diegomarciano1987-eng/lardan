@@ -64,7 +64,7 @@ export function AcertoTela({ cycle, onClose }: { cycle: string | null; onClose: 
     const max = p.enviada - p.app;
     if (atual >= max) {
       toast.error(p.app > 0 && atual >= max && atual < p.enviada
-        ? `${p.produto}: ${p.app} já foi(ram) vendida(s) e paga(s) pelo app. Confira com a consultora.`
+        ? `${p.produto}: ${p.app} já foi(ram) vendida(s) pelo app (paga ou fiado). Confira com a consultora.`
         : `Já bipou as ${p.enviada} unidade(s) de ${p.produto}.`);
       return;
     }

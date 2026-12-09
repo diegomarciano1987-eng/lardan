@@ -195,7 +195,7 @@ export function PainelIncentivo({ d, aberto, fechar, ir }: { d: ComMaleta; abert
               <button type="button" onClick={() => ir({ aba: "vendas" })} className="admin-btn min-h-13 justify-center text-base"><ChartColumnBig className="size-5" aria-hidden /> Meu histórico de vendas</button>
               <button type="button" onClick={() => setTabela(true)} className="admin-btn min-h-13 justify-center text-base"><Percent className="size-5" aria-hidden /> Minha tabela de comissão</button>
             </div>
-            <p className="pb-2 text-[0.92rem] text-muted-foreground">Estimativa com as vendas pagas no app. O valor oficial sai no acerto feito pela LARDAN.</p>
+            <p className="pb-2 text-[0.92rem] text-muted-foreground">Estimativa com as vendas feitas no app (pagas ou no fiado). O valor oficial sai no acerto feito pela LARDAN.</p>
           </div>
         </div>
         <div className="border-t border-border bg-card px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 sm:px-8">

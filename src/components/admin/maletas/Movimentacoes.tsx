@@ -88,6 +88,7 @@ function Conferencia({
     { chave: "mantida", rotulo: "Mantidas" },
     { chave: "perda", rotulo: "Perdas" },
     { chave: "vendido", rotulo: "Vendas comprovadas" },
+    { chave: "vendido_app", rotulo: "Vendidas pelo app (paga ou fiado)" },
   ];
 
   return (

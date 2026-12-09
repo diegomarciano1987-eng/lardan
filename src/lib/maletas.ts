@@ -364,6 +364,8 @@ export interface LinhaConciliacao {
   perda: number;
   mantida: number;
   vendido: number;
+  /** 0491: vendidas pelo app (pagas ou no fiado), ainda não comprovadas no acerto */
+  vendido_app?: number;
   a_caminho: number;
   sob_responsabilidade: number;
   a_explicar: number;

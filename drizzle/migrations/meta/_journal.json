@@ -3361,6 +3361,13 @@
       "when": 1796838268773,
       "tag": "0479_seguranca_0479",
       "breakpoints": true
+    },
+    {
+      "idx": 480,
+      "version": "7",
+      "when": 1796838488424,
+      "tag": "0480_vitrine_cpf_confere_telefone_0480",
+      "breakpoints": true
     }
   ]
 }

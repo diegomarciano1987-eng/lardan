@@ -24,6 +24,12 @@ async function rpcServidor<T>(fn: string, args: Record<string, unknown> = {}): P
   if (error) throw new Error(error.message);
   return data as T;
 }
+/** Devolve o advogado como está no cadastro (papel Jurídico, ativo); recusa qualquer outro e-mail. */
+async function advogadoCadastrado(pedido: { nome: string; email: string }): Promise<{ nome: string; email: string }> {
+  const achado = await rpcServidor<{ email: string; nome: string | null } | null>("cob_judicial_advogado_por_email", { _email: pedido.email });
+  if (!achado?.email) throw new Error("Este e-mail não é de um advogado cadastrado no sistema (perfil Jurídico). Peça ao Master para cadastrar o advogado antes de incluí-lo como assinante.");
+  return { nome: achado.nome ?? pedido.nome, email: achado.email };
+}
 async function exigirCobranca(c: Ctx) {
   const ok = await rpcUsuario<boolean>(c, "cob_pode", { _u: c.userId }).catch(() => false);
   if (!ok) throw new Error("Sem permissão de cobrança.");
@@ -52,6 +58,8 @@ export const zapsignAcordoJudicial = createServerFn({ method: "POST" })
     const dados = await rpcUsuario<DadosJud>(c, "cob_judicial_assinatura_dados", { _acordo: data.acordoId, _doc: data.docId });
     if (dados.pendente && !data.reenviar) return { id: dados.pendente.id, signUrl: dados.pendente.sign_url, advogadoUrl: null, jaExistia: true, whatsapp: false, email: false };
     if (dados.pendencias.length) throw new Error(`Complete o cadastro antes de enviar: ${dados.pendencias.join(", ")}.`);
+    // 0482 — o advogado assinante é sempre um usuário Jurídico cadastrado; nunca um e-mail livre vindo da tela.
+    const advogado = data.advogado ? await advogadoCadastrado(data.advogado) : null;
 
     const { configZapsign, criarDocumentoPdf } = await import("./api.server");
     const { telefoneZapsign } = await import("./modelo");
@@ -81,8 +89,8 @@ export const zapsignAcordoJudicial = createServerFn({ method: "POST" })
       lock_name: true, lock_phone: !!fone, lock_email: !!email, external_id: dados.party_id,
       custom_message: "Olá! Segue o acordo do seu processo com a TSM / LARDAN para você assinar. Tenha seu documento em mãos: vamos pedir um código, uma selfie e a foto do documento.",
     }];
-    if (data.advogado) signers.push({
-      name: data.advogado.nome, email: data.advogado.email, auth_mode: "assinaturaTela-tokenEmail", qualification: "Advogado da exequente",
+    if (advogado) signers.push({
+      name: advogado.nome, email: advogado.email, auth_mode: "assinaturaTela-tokenEmail", qualification: "Advogado da exequente",
       send_automatic_whatsapp: false, send_automatic_email: true, lock_name: true, lock_phone: false, lock_email: true, external_id: `adv-${data.acordoId.slice(0, 8)}`,
     });
     const doc = await criarDocumentoPdf({
@@ -90,7 +98,7 @@ export const zapsignAcordoJudicial = createServerFn({ method: "POST" })
       lang: "pt-br", brand_name: "LARDAN Semijoias", signers,
     });
     const devedora = doc.signers?.find((s) => s.name === dados.signer.nome) ?? doc.signers?.[0];
-    const adv = data.advogado ? doc.signers?.find((s) => s.token !== devedora?.token) : undefined;
+    const adv = advogado ? doc.signers?.find((s) => s.token !== devedora?.token) : undefined;
     const reg = await rpcServidor<{ id: string }>("assinatura_registrar", { _d: {
       ambiente: cfg.ambiente, tipo: "acordo_judicial", party_id: dados.party_id, cycle_id: "", rep: "", simulacao_id: "",
       judicial_acordo_id: data.acordoId, judicial_doc_id: data.docId,
@@ -98,7 +106,7 @@ export const zapsignAcordoJudicial = createServerFn({ method: "POST" })
       titulo, texto_hash: hash, valor_cents: String(dados.total_cents), whatsapp: !!fone, ator: c.userId, substitui: dados.pendente?.id ?? "",
       assinantes: [
         { papel: "devedora", nome: dados.signer.nome, whatsapp: !!fone, email: !!email },
-        ...(data.advogado ? [{ papel: "advogado", nome: data.advogado.nome, email: true, sign_url: adv?.sign_url ?? null }] : []),
+        ...(advogado ? [{ papel: "advogado", nome: advogado.nome, email: true, sign_url: adv?.sign_url ?? null }] : []),
       ],
     } });
     return { id: reg.id, signUrl: devedora?.sign_url ?? null, advogadoUrl: adv?.sign_url ?? null, jaExistia: false, whatsapp: !!fone, email: !!email };

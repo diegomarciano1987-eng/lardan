@@ -25110,6 +25110,10 @@ export type Database = {
         Args: { _id: string; _motivo: string; _status: string }
         Returns: undefined
       }
+      cob_judicial_advogado_por_email: {
+        Args: { _email: string }
+        Returns: Json
+      }
       cob_judicial_alvara_liberar: {
         Args: {
           _acordo: string

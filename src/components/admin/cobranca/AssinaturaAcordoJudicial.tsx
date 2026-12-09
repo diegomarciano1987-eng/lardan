@@ -109,7 +109,7 @@ export function AssinaturaAcordoJudicial({ partyId, acordo, docs, assinaturas, a
           <label className="flex items-center gap-2 text-xs font-medium text-ledger-text"><input type="checkbox" checked={comAdv} onChange={(e) => setComAdv(e.target.checked)} />Incluir o advogado como assinante (por e-mail)</label>
           {comAdv && <div className="grid gap-3 md:grid-cols-2">
             <label className="text-xs font-medium text-ledger-muted">Nome do advogado<input value={advNome} onChange={(e) => setAdvNome(e.target.value)} className={`${inp} mt-1`} /></label>
-            <label className="text-xs font-medium text-ledger-muted">E-mail do advogado<input type="email" value={advEmail} onChange={(e) => setAdvEmail(e.target.value)} className={`${inp} mt-1`} /></label>
+            <label className="text-xs font-medium text-ledger-muted">E-mail do advogado (cadastrado no sistema com o perfil Jurídico)<input type="email" value={advEmail} onChange={(e) => setAdvEmail(e.target.value)} className={`${inp} mt-1`} /></label>
           </div>}
           <button data-testid={`jud-zapsign-enviar-${acordo.id}`} disabled={ocupado || !docId} onClick={() => void mandar(false)} className="inline-flex h-10 items-center gap-2 rounded-lg bg-bronze px-5 text-sm font-semibold text-primary-foreground disabled:opacity-50"><FileSignature className="size-4" />{ocupado ? "Enviando…" : "Enviar para assinatura (ZapSign)"}</button>
         </div>

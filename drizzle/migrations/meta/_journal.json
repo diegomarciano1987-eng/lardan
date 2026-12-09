@@ -3375,6 +3375,13 @@
       "when": 1796842591952,
       "tag": "0481_representante_autonomia_total_0481",
       "breakpoints": true
+    },
+    {
+      "idx": 482,
+      "version": "7",
+      "when": 1796844035432,
+      "tag": "0482_advogado_assinante_cadastrado_0482",
+      "breakpoints": true
     }
   ]
 }

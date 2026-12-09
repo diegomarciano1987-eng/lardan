@@ -4,17 +4,20 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { SmartSelect } from "@/components/premium/SmartSelect";
+import { useAdminRoles } from "@/components/admin/AdminShell";
 
 type Madrinha = { madrinha_id: string | null; madrinha: string | null; origem: string | null; em: string | null; texto_formulario: string | null };
 
 export function MadrinhaConsultora({ partyId, podeEditar }: { partyId: string; podeEditar: boolean }) {
   const qc = useQueryClient();
+  // 0490: correção manual é exclusiva da Matriz; os demais gerentes só leem.
+  const podeCorrigir = podeEditar && useAdminRoles().includes("master");
   const q = useQuery({ queryKey: ["madrinha", partyId], queryFn: async () => {
     const { data, error } = await supabase.rpc("consultora_madrinha_ler" as never, { _party: partyId } as never); if (error) throw error; return data as unknown as Madrinha | null;
   } });
   const [busca, setBusca] = React.useState("");
   const [nova, setNova] = React.useState("");
-  const opcoes = useQuery({ queryKey: ["madrinha-busca", busca], enabled: podeEditar && busca.trim().length >= 2, queryFn: async () => {
+  const opcoes = useQuery({ queryKey: ["madrinha-busca", busca], enabled: podeCorrigir && busca.trim().length >= 2, queryFn: async () => {
     const { data, error } = await supabase.rpc("list_parties", { _search: busca, _role: "consultora", _limit: 20 } as never);
     if (error) throw error;
     return ((data ?? []) as unknown as { id: string; display_name: string; code: string | null }[]).filter((p) => p.id !== partyId)
@@ -34,7 +37,7 @@ export function MadrinhaConsultora({ partyId, podeEditar }: { partyId: string; p
         {d?.origem ? <span className="text-ledger-muted"> · {d.origem === "link" ? "pelo link de indicação" : d.origem === "manual" ? "ajustada na ficha" : d.origem}</span> : null}
         {d?.texto_formulario ? <span className="block text-ledger-muted">No formulário ela escreveu: “{d.texto_formulario}”</span> : null}
       </p>
-      {podeEditar && (
+      {podeCorrigir && (
         <div className="flex flex-wrap items-center gap-2">
           <div className="min-w-64 flex-1">
             <SmartSelect options={opcoes.data ?? []} value={nova} onChange={setNova} onSearch={setBusca} placeholder="Buscar a consultora que indicou" emptyLabel="Digite 2 letras do nome" />

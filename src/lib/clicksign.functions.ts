@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { exigirMasterClicksign } from "./clicksign/acesso";
 
 const itemSchema = z.object({
   variant_id: z.string().uuid(),
@@ -116,6 +117,7 @@ export const situacaoClicksign = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { data: master } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "master" });
+    exigirMasterClicksign(master);
     const { data: s } = await context.supabase.from("clicksign_settings").select("modo, termo_versao, termo_aprovado, autenticacao").eq("id", 1).single();
     const { avaliarConfig } = await import("./clicksign/api.server");
     const modo = (s?.modo ?? "desligado") as "desligado" | "sandbox" | "producao";

@@ -2,6 +2,8 @@
 
 ## 09/12 — Apontamentos de segurança selecionados
 
+- [x] 0490: situação da Clicksign só para a Matriz; madrinha só pelo link ou correção auditada da Matriz; duplicidade com contato diferente não grava submissão/histórico. Todos os caminhos de escrita auditados; 55 testes sem falha. Consulta automática de crédito preservada pela decisão do Diego.
+
 - [x] Nova revisão 20:55: compra pública não altera cliente existente, inclusive pelos gatilhos; pagamento confirmado preserva os vínculos. Criação e reenvio de convites exigem e-mail do cadastro. Rotinas instaladas conferidas; testes na bancada isolada.
 - [x] Convites: envio usa o endereço gravado no convite e criação tem limites contra abuso (40 por pessoa autorizada/dia; 3 por destinatário/dia).
 - [x] Situação e alteração dos autenticadores exigem segundo fator também no banco.

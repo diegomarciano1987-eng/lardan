@@ -43,7 +43,7 @@ function Integracoes() {
   const qc = useQueryClient();
   const ler = useServerFn(situacaoClicksign);
   const reproc = useServerFn(reprocessarAssinados);
-  const q = useQuery({ queryKey: ["clicksign-situacao"], queryFn: () => ler() });
+  const q = useQuery({ queryKey: ["clicksign-situacao"], queryFn: () => ler(), enabled: souMaster });
   const mudar = useMutation({
     mutationFn: async (modo: string) => {
       const { error } = await supabase.rpc("clicksign_modo_definir", { _modo: modo });
@@ -61,6 +61,11 @@ function Integracoes() {
   });
   const urlAviso = typeof window !== "undefined" ? `${window.location.origin}/api/public/clicksign/webhook` : "";
   const s = q.data;
+  const botaoReprocessar = can(caps, "kit.manage") ? (
+    <button type="button" className="admin-btn min-h-10" disabled={repro.isPending} onClick={() => repro.mutate()}>
+      Reprocessar termos assinados pendentes
+    </button>
+  ) : null;
 
   return (
     <div className="space-y-6">
@@ -72,7 +77,12 @@ function Integracoes() {
       {can(caps, "finance.view") && <TrocasFiscaisAutomaticas />}
       {can(caps, "finance.view") && <FocusHomologacao />}
       <Panel title="Clicksign — termo de recebimento da maleta">
-        {!s ? (
+        {!souMaster ? (
+          <div className="space-y-4 text-sm">
+            <p className="text-ledger-muted">A configuração da integração é visível somente para a Matriz.</p>
+            {botaoReprocessar}
+          </div>
+        ) : !s ? (
           <p className="text-sm text-ledger-muted">Carregando…</p>
         ) : (
           <div className="space-y-5 text-sm">
@@ -125,9 +135,7 @@ function Integracoes() {
                 ))}
               </div>
             )}
-            <button type="button" className="admin-btn min-h-10" disabled={repro.isPending} onClick={() => repro.mutate()}>
-              Reprocessar termos assinados pendentes
-            </button>
+            {botaoReprocessar}
           </div>
         )}
       </Panel>

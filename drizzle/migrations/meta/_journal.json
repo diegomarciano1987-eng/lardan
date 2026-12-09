@@ -3431,6 +3431,13 @@
       "when": 1796849991223,
       "tag": "0489_0489_security_customer_link_after_verified_payment",
       "breakpoints": true
+    },
+    {
+      "idx": 490,
+      "version": "7",
+      "when": 1796858297577,
+      "tag": "0490_0490_security_referrals_and_duplicate_applications",
+      "breakpoints": true
     }
   ]
 }

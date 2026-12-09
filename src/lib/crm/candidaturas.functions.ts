@@ -154,27 +154,30 @@ export const enviarCandidatura = createServerFn({ method: "POST" })
     }
 
     // Avisos internos: nunca derrubam o envio da candidata se falharem.
-    try {
-      const { avisarNovaCandidatura } = await import("./avisos.server");
-      const avisos = avisarNovaCandidatura({
-        protocolo: r.protocol,
-        nome: `${data.payload.first_name} ${data.payload.last_name}`.trim(),
-        cidade: data.payload.city,
-        uf: data.payload.uf,
-        whatsapp: data.payload.whatsapp,
-        email: data.payload.email ?? null,
-        reenvio: r.duplicate,
-      }).catch((falha) => console.error("[candidatura] aviso interno falhou:", falha));
-      // A candidata não espera os avisos além de 2,5 s.
-      await Promise.race([avisos, new Promise((ok) => setTimeout(ok, 2500))]);
-    } catch (falha) {
-      console.error("[candidatura] aviso interno falhou:", falha);
+    // 0490: duplicidade com outro contato não gera aviso nem trabalho para a equipe.
+    if (podeGravar) {
+      try {
+        const { avisarNovaCandidatura } = await import("./avisos.server");
+        const avisos = avisarNovaCandidatura({
+          protocolo: r.protocol,
+          nome: `${data.payload.first_name} ${data.payload.last_name}`.trim(),
+          cidade: data.payload.city,
+          uf: data.payload.uf,
+          whatsapp: data.payload.whatsapp,
+          email: data.payload.email ?? null,
+          reenvio: r.duplicate,
+        }).catch((falha) => console.error("[candidatura] aviso interno falhou:", falha));
+        // A candidata não espera os avisos além de 2,5 s.
+        await Promise.race([avisos, new Promise((ok) => setTimeout(ok, 2500))]);
+      } catch (falha) {
+        console.error("[candidatura] aviso interno falhou:", falha);
+      }
     }
 
     // 0428: reenvio (mesmo CPF). Quem não foi aprovada volta para a fila: lead reaberto, nome e contato novos,
     // testes antigos arquivados. Lead em andamento só é atualizado quando WhatsApp ou e-mail batem (mesma pessoa).
     let segueFluxo = !r.duplicate;
-    if (r.duplicate) {
+    if (r.duplicate && podeGravar) {
       try {
         const reenvio = await (cliente as unknown as { rpc: (f: string, a: object) => PromiseLike<{ data: { aberta?: boolean; mesmo_contato?: boolean; teste_concluido?: boolean } | null; error: { message: string } | null }> })
           .rpc("captacao_reenvio", { _protocolo: r.protocol, _payload: payloadCadastro });

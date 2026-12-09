@@ -67,6 +67,7 @@ export function PainelSegundoFator() {
   const remover = useServerFn(removerAutenticador);
   const dados = useQuery({
     queryKey: ["mfa-situacao"],
+    retry: false,
     queryFn: async () => {
       const [s, c] = await Promise.all([
         supabase.rpc("access_mfa_situacao" as never),
@@ -97,6 +98,17 @@ export function PainelSegundoFator() {
       toast.success("Autenticador removido e registrado na auditoria. A pessoa deve cadastrar um novo.");
       void qc.invalidateQueries({ queryKey: ["mfa-situacao"] });
     } catch (e) { toast.error(e instanceof Error ? e.message : "Falha"); }
+  }
+
+  if (dados.isError) {
+    return (
+      <section className="mt-8 rounded-2xl border border-border bg-card p-5 sm:p-6">
+        <h2 className="text-xl text-foreground">Segundo fator dos administradores</h2>
+        <p className="mt-2 text-sm text-muted-foreground">
+          {dados.error instanceof Error ? dados.error.message : "Entre com seu autenticador para ver e alterar estas proteções."}
+        </p>
+      </section>
+    );
   }
 
   return (

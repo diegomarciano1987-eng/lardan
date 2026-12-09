@@ -193,7 +193,7 @@ async function guardarRotulo(envioId: string, cycleId: string, idPre: string): P
   const up = await supabaseAdmin.storage.from("correios").upload(caminho, pdf, { contentType: "application/pdf", upsert: true });
   if (up.error) throw new Error(up.error.message);
   await servidor("correios_envio_rotulo", { _id: envioId, _path: caminho });
-  const s = await supabaseAdmin.storage.from("correios").createSignedUrl(caminho, 600);
+  const s = await supabaseAdmin.storage.from("correios").createSignedUrl(caminho, 60);
   return s.data?.signedUrl ?? "";
 }
 
@@ -209,7 +209,7 @@ export const correiosEtiqueta = createServerFn({ method: "POST" })
     const env = e as { id: string; cycle_id: string; prepostagem_id: string | null; rotulo_path: string | null; status: string } | null;
     if (!env?.prepostagem_id) throw new Error("Envio sem pré-postagem.");
     if (env.rotulo_path) {
-      const s = await supabaseAdmin.storage.from("correios").createSignedUrl(env.rotulo_path, 600);
+      const s = await supabaseAdmin.storage.from("correios").createSignedUrl(env.rotulo_path, 60);
       if (s.data?.signedUrl) return { url: s.data.signedUrl };
     }
     return { url: await guardarRotulo(env.id, env.cycle_id, env.prepostagem_id) };

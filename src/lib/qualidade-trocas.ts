@@ -141,7 +141,7 @@ export async function enviarFotosTroca(arquivos: File[], chave: string): Promise
 export async function urlsFotosTroca(paths: string[]): Promise<string[]> {
   const out: string[] = [];
   for (const p of paths) {
-    const { data, error } = await supabase.storage.from(BUCKET_QUALIDADE).createSignedUrl(p, 600);
+    const { data, error } = await supabase.storage.from(BUCKET_QUALIDADE).createSignedUrl(p, 60);
     if (!error && data) out.push(data.signedUrl);
   }
   return out;

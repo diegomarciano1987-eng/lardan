@@ -7,9 +7,10 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { endpointPushValido } from "./endpoint";
 
 const Inscricao = z.object({
-  endpoint: z.string().url().max(600),
+  endpoint: z.string().url().max(600).refine(endpointPushValido, "Endereço de aviso não reconhecido. Ative o aviso novamente pelo navegador."),
   p256dh: z.string().min(10).max(200),
   auth: z.string().min(5).max(100),
   user_agent: z.string().max(300).optional(),

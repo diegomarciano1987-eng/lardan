@@ -18,7 +18,7 @@ export function FotosDivergencia({ cycleId, variantId, produto }: { cycleId: str
     queryFn: async () => {
       const { data, error } = await supabase.from("kit_divergencia_fotos").select("path").eq("cycle_id", cycleId).eq("variant_id", variantId).order("created_at");
       if (error) throw error;
-      const urls = await Promise.all((data ?? []).map(async (f) => (await supabase.storage.from(BUCKET).createSignedUrl(f.path, 600)).data?.signedUrl ?? null));
+      const urls = await Promise.all((data ?? []).map(async (f) => (await supabase.storage.from(BUCKET).createSignedUrl(f.path, 60)).data?.signedUrl ?? null));
       return urls.filter((u): u is string => !!u);
     },
   });

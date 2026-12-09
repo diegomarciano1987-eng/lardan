@@ -132,7 +132,7 @@ export const documentosDaCandidata = createServerFn({ method: "POST" })
     const v = r.data as Omit<DocumentosEquipe, "itens"> & { itens: (Omit<DocumentoEquipe, "url"> & { path: string })[] };
     let urls = new Map<string, string>();
     if (v.itens.length) {
-      const s = await (await admin()).storage.from(BUCKET_DOCUMENTOS).createSignedUrls(v.itens.map((i) => i.path), 600);
+      const s = await (await admin()).storage.from(BUCKET_DOCUMENTOS).createSignedUrls(v.itens.map((i) => i.path), 60);
       urls = new Map((s.data ?? []).filter((x) => x.path).map((x) => [x.path!, x.signedUrl]));
     }
     return {

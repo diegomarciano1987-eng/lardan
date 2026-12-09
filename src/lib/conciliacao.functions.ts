@@ -220,6 +220,17 @@ export const processarExtrato = createServerFn({ method: "POST" })
     }) => input,
   )
   .handler(async ({ data, context }) => {
+    // 0486: permissão e dono do caminho são conferidos antes de qualquer leitura privilegiada.
+    const { data: pode, error: pe } = await context.supabase.rpc("has_capability", {
+      _user_id: context.userId, _cap: "finance.statement.import",
+    });
+    if (pe) throw new Error(pe.message);
+    if (pode !== true) throw new Error("Sem permissão para importar extratos.");
+    const uuid = /^[0-9a-f-]{36}$/i;
+    if (!uuid.test(data.financial_account_id) || data.storage_path.length > 500
+      || !data.storage_path.startsWith(`${data.financial_account_id}/`) || data.storage_path.includes("..")) {
+      throw new Error("Arquivo fora da conta selecionada.");
+    }
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const baixado = await supabaseAdmin.storage.from("extratos-bancarios").download(data.storage_path);
     if (baixado.error || !baixado.data) throw new Error("Não foi possível ler o arquivo enviado.");

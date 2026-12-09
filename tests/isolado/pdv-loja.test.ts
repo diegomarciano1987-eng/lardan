@@ -219,6 +219,7 @@ describe("PDV Loja", async () => {
     const dv = (a: number[]) => { const r = (a.reduce((s, n, i) => s + n * (a.length + 1 - i), 0) * 10) % 11; return r === 10 ? 0 : r; };
     b.push(dv(b)); b.push(dv(b)); const cpf = b.join("");
     const [alheia] = (await adm.unsafe("insert into public.parties(kind,display_name,legal_name,doc,doc_digits,status) values ('pessoa','Cliente Alheia','Cliente Alheia',$1,$1,'ativo') returning id", [cpf])) as { id: string }[];
+    await adm.unsafe("insert into public.contact_points(party_id,kind,value) values ($1,'whatsapp','44988887777')", [alheia!.id]);
     const dados = { nome: "Qualquer Nome", doc: cpf, telefone: "44988887777", email: "operadora@loja.com", nascimento: "1980-01-01", cep: "87000000", cidade: "Maringá", uf: "PR", instagram: "@alheia" };
     for (const extra of [{}, { party_id: alheia!.id }]) { // segunda chamada: já ligada à loja, continua sem alterar
       const g = await rpcServico<{ party_id: string }>("pdv_cliente_salvar", { _token_hash: tok, _c: { ...dados, ...extra } });
@@ -228,8 +229,19 @@ describe("PDV Loja", async () => {
         (select count(*)::int from public.party_roles where party_id=$1) papeis,
         (select birth_date from public.parties where id=$1) nasc,
         (select count(*)::int from public.pdv_clientes where party_id=$1 and unidade_id=$2) ligada`, [alheia!.id, unidade])) as { contatos: number; enderecos: number; papeis: number; nasc: string | null; ligada: number }[];
-      expect(n).toEqual({ contatos: 0, enderecos: 0, papeis: 0, nasc: null, ligada: 1 });
+      expect(n).toEqual({ contatos: 1, enderecos: 0, papeis: 0, nasc: null, ligada: 1 });
     }
+  });
+
+  test("0486: CPF de outra pessoa sem o WhatsApp dela não revela o nome nem entra na lista da loja", async () => {
+    const b = Array.from({ length: 9 }, () => Math.floor(Math.random() * 10));
+    const dv = (a: number[]) => { const r = (a.reduce((s, n, i) => s + n * (a.length + 1 - i), 0) * 10) % 11; return r === 10 ? 0 : r; };
+    b.push(dv(b)); b.push(dv(b)); const cpf = b.join("");
+    const [alheia] = await adm.unsafe("insert into public.parties(kind,display_name,doc,doc_digits,status) values ('pessoa','Nome Privado',$1,$1,'ativo') returning id", [cpf]) as { id: string }[];
+    const r = await rpcServico("pdv_cliente_salvar", { _token_hash: tok, _c: { nome: "Nome Privado", doc: cpf, telefone: "44911112222" } });
+    expect(r.erro).toContain("mesmo WhatsApp");
+    const [v] = await adm.unsafe("select count(*)::int n from public.pdv_clientes where party_id=$1", [alheia!.id]) as { n: number }[];
+    expect(v!.n).toBe(0);
   });
 
   test("trocar a senha desliga aparelhos conectados", async () => {

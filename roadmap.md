@@ -1,5 +1,21 @@
 # Roadmap — correções imediatas 17/11
 
+## 09/12 — Apontamentos de segurança selecionados
+
+- [x] Convites: envio usa o endereço gravado no convite e criação tem limites contra abuso (40 por pessoa autorizada/dia; 3 por destinatário/dia).
+- [x] Situação e alteração dos autenticadores exigem segundo fator também no banco.
+- [x] Login da equipe deixa de revelar código e nome de acesso antes da senha.
+- [x] Promissórias neutralizam HTML/script vindo dos cadastros; demais geradores de documentos conferidos já escapam os campos.
+- [x] Avisos push aceitam somente serviços conhecidos, não seguem redirecionamento e não devolvem respostas externas.
+- [x] 33 testes isolados + 21 testes de documentos/endereços, typecheck e provas no navegador; varredura básica limpa. Decisão de não exigir WhatsApp antes da consulta preservada.
+- [x] Varredura profunda concluída; ela retirou PDV antigo e planilha e apresentou 8 casos adicionais.
+- [x] Reabertura de candidatura encerrada exige o mesmo WhatsApp/e-mail; vitrine com CPF existente exige o telefone cadastrado.
+- [x] PDV só vincula CPF externo com o WhatsApp da cliente ou vínculo anterior da loja.
+- [x] Extrato: permissão e caminho da conta antes do download e também no registro do banco.
+- [x] Links privados de candidatas, etiquetas e fotos de divergência/troca reduzidos de 10 minutos para 60 segundos.
+- [x] 50 testes isolados dos casos novos e anteriores, 21 testes de documentos/endereços, typecheck, build e provas no navegador.
+- [x] Varredura profunda final concluída; 17 apontamentos marcados como corrigidos após os testes. Só resta aberto o apontamento da consulta de crédito, pela decisão do Diego de manter a trava de WhatsApp desligada.
+
 ## 07/12 — Aba Cobrança com número no financeiro da consultora (0476)
 
 - [x] Número fixo COB-NNNNN por pessoa e aba "Cobrança" no financeiro (só para quem tem), com atalho para a tela de cobrança; 4 testes isolados e prova na ficha da Eliane (cód. 8142).

@@ -5,6 +5,7 @@
  * registro nunca acumular lixo.
  */
 import { buildPushPayload, type PushSubscription } from "@block65/webcrypto-web-push";
+import { endpointPushValido } from "./endpoint";
 
 export interface AvisoPush {
   titulo: string;
@@ -16,7 +17,8 @@ export interface AvisoPush {
 export interface ResultadoEnvio {
   enviados: number;
   removidos: number;
-  falhas: { endpoint: string; status: number; corpo: string }[];
+  /** Não devolve endereço, conteúdo ou erro do serviço externo para o navegador. */
+  falhas: { status: number; motivo: string }[];
 }
 
 interface LinhaInscricao {
@@ -50,52 +52,56 @@ export async function enviarAvisoPush(
   const resultado: ResultadoEnvio = { enviados: 0, removidos: 0, falhas: [] };
   const expirados: string[] = [];
 
-  await Promise.all(
-    inscricoes.map(async (linha) => {
-      const assinatura: PushSubscription = {
-        endpoint: linha.endpoint,
-        expirationTime: null,
-        keys: { p256dh: linha.p256dh, auth: linha.auth },
-      };
-      try {
-        const payload = await buildPushPayload(
-          {
-            data: {
-              titulo: aviso.titulo,
-              corpo: aviso.corpo,
-              url: aviso.url ?? "/admin/candidaturas",
-              tag: aviso.tag ?? "lardan-candidatura",
-            },
-            options: { ttl: 86400, urgency: "high" },
-          } as never,
-          assinatura,
-          vapid,
-        );
-        const headers = new Headers(payload.headers as HeadersInit);
-        headers.set("Urgency", "high");
-        if (!headers.has("TTL")) headers.set("TTL", "86400");
-        const resposta = await fetch(linha.endpoint, {
-          method: payload.method,
-          headers,
-          body: payload.body as BodyInit,
-          signal: AbortSignal.timeout(6000),
-        });
-        if (resposta.ok) {
-          resultado.enviados += 1;
-          return;
-        }
-        const corpo = (await resposta.text()).slice(0, 300);
-        if (resposta.status === 404 || resposta.status === 410) expirados.push(linha.id);
-        else resultado.falhas.push({ endpoint: linha.endpoint, status: resposta.status, corpo });
-      } catch (erro) {
-        resultado.falhas.push({
-          endpoint: linha.endpoint,
-          status: 0,
-          corpo: erro instanceof Error ? erro.message : String(erro),
-        });
+  const enviar = async (linha: LinhaInscricao) => {
+    // Também confere registros antigos: a validação da tela não é a única barreira.
+    if (!endpointPushValido(linha.endpoint)) {
+      resultado.falhas.push({ status: 0, motivo: "Endereço de aviso não reconhecido." });
+      return;
+    }
+    const assinatura: PushSubscription = {
+      endpoint: linha.endpoint,
+      expirationTime: null,
+      keys: { p256dh: linha.p256dh, auth: linha.auth },
+    };
+    try {
+      const payload = await buildPushPayload(
+        {
+          data: {
+            titulo: aviso.titulo,
+            corpo: aviso.corpo,
+            url: aviso.url ?? "/admin/candidaturas",
+            tag: aviso.tag ?? "lardan-candidatura",
+          },
+          options: { ttl: 86400, urgency: "high" },
+        } as never,
+        assinatura,
+        vapid,
+      );
+      const headers = new Headers(payload.headers as HeadersInit);
+      headers.set("Urgency", "high");
+      if (!headers.has("TTL")) headers.set("TTL", "86400");
+      const resposta = await fetch(linha.endpoint, {
+        method: payload.method,
+        headers,
+        body: payload.body as BodyInit,
+        redirect: "manual",
+        signal: AbortSignal.timeout(6000),
+      });
+      if (resposta.ok) {
+        resultado.enviados += 1;
+        return;
       }
-    }),
-  );
+      if (resposta.status === 404 || resposta.status === 410) expirados.push(linha.id);
+      else resultado.falhas.push({ status: resposta.status, motivo: "O serviço de avisos recusou o envio." });
+    } catch {
+      resultado.falhas.push({ status: 0, motivo: "Não foi possível alcançar o serviço de avisos." });
+    }
+  };
+
+  // O ambiente publicado admite até 6 conexões externas simultâneas por execução.
+  for (let i = 0; i < inscricoes.length; i += 6) {
+    await Promise.all(inscricoes.slice(i, i + 6).map(enviar));
+  }
 
   if (expirados.length > 0) {
     await supabaseAdmin.from("push_subscriptions").delete().in("id", expirados);

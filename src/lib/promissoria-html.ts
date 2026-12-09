@@ -31,13 +31,21 @@ const CREDOR = "TSM COMÉRCIO DE SEMIJOIAS LTDA";
 const CNPJ = "43.319.208/0001-80";
 const PRACA_PAGAMENTO = "Ibiporã - PR";
 
+/** Texto de cadastro nunca vira tag, evento ou script no documento de impressão. */
+function textoHtml(valor: unknown): string {
+  return String(valor ?? "").replace(/[&<>"']/g, (c) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  })[c]!);
+}
+
 export function htmlPromissoria(doc: DocConsultora, valorCents: number, codigoMaleta: string) {
   const hoje = new Date();
   const venc = doc.vencimento ? new Date(doc.vencimento) : new Date(hoje.getTime() + 10 * 864e5);
   const extenso = valorPorExtenso(valorCents);
+  const nome = textoHtml(doc.nome ?? "________________________________________");
   return `
   <h1>NOTA PROMISSÓRIA</h1>
-  <h2>Referente à maleta ${codigoMaleta}</h2>
+  <h2>Referente à maleta ${textoHtml(codigoMaleta)}</h2>
   <div class="caixa" style="position:relative">
     <p class="r" style="margin:0 0 10px;font-size:20px;font-weight:700">VENCIMENTO: ${venc.toLocaleDateString("pt-BR")}</p>
     <p class="valor r">${brl(valorCents)} &nbsp;·&nbsp; ${extenso}</p>
@@ -45,12 +53,12 @@ export function htmlPromissoria(doc: DocConsultora, valorCents: number, codigoMa
     <strong>${CREDOR}</strong> inscrita no CNPJ/MF sob nº <strong>${CNPJ}</strong>, ou a sua ordem,
     a quantia de <strong>(${extenso})</strong> em moeda corrente deste país.</p>
     <p>Pagável em <strong>${PRACA_PAGAMENTO}</strong>.</p>
-    <p style="margin-top:18px">Emitente (DEVEDOR): <strong>${doc.nome ?? "________________________________________"}</strong></p>
-    <p>Endereço: ${doc.endereco ?? "________________________"}${doc.bairro ? ` - ${doc.bairro}` : ""}</p>
-    <p>Cidade/UF: ${doc.cidade ?? "__________"} &nbsp; CEP: ${doc.cep ?? "________"}</p>
-    <p>CPF/MF: ${doc.doc ?? "____________________"}${doc.abertura ? " &nbsp; RG: ____________________ &nbsp; WhatsApp: ____________________" : ""}</p>
+    <p style="margin-top:18px">Emitente (DEVEDOR): <strong>${nome}</strong></p>
+    <p>Endereço: ${textoHtml(doc.endereco ?? "________________________")}${doc.bairro ? ` - ${textoHtml(doc.bairro)}` : ""}</p>
+    <p>Cidade/UF: ${textoHtml(doc.cidade ?? "__________")} &nbsp; CEP: ${textoHtml(doc.cep ?? "________")}</p>
+    <p>CPF/MF: ${textoHtml(doc.doc ?? "____________________")}${doc.abertura ? " &nbsp; RG: ____________________ &nbsp; WhatsApp: ____________________" : ""}</p>
     <p class="r">IBIPORÃ/PR, ${dataPorExtenso(hoje)}</p>
-    <div class="assinatura">Assinatura: ${doc.nome ?? ""}</div>
+    <div class="assinatura">Assinatura: ${textoHtml(doc.nome ?? "")}</div>
   </div>`;
 }
 
@@ -64,7 +72,7 @@ export function imprimirA4(titulo: string, corpo: string): boolean {
   const d = frame.contentDocument, w = frame.contentWindow;
   if (!d || !w) { frame.remove(); return false; }
   d.open();
-  d.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>${titulo}</title>
+  d.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data: https:"><title>${textoHtml(titulo)}</title>
 <style>
   @page{size:A4 portrait;margin:12mm}
   body{font-family:Arial,Helvetica,sans-serif;color:#111;margin:32px;font-size:13px}

@@ -35,9 +35,10 @@ beforeAll(async () => {
 afterAll(async () => { await ligar(false); });
 
 describe("0428: reenvio com o mesmo CPF", () => {
-  test("lead de teste arquivado: reabre em Nova candidatura, nome e WhatsApp novos, teste antigo arquivado, link novo e Lara começa", async () => {
+  test("lead arquivado com o mesmo WhatsApp: reabre em Nova candidatura, arquiva o teste antigo, cria link novo e chama a Lara", async () => {
     const doc = cpf();
-    const antigo = await enviar(payload({ doc, whatsapp: zap(), nome: "TESTE", sobrenome: "SMALLDATA DO MÊS" }));
+    const whatsappOriginal = zap();
+    const antigo = await enviar(payload({ doc, whatsapp: whatsappOriginal, nome: "TESTE", sobrenome: "SMALLDATA DO MÊS" }));
     const p = antigo.dados!.protocol;
     const l0 = await lead(p);
     // teste antigo concluído e lead arquivado (como o caso real)
@@ -45,7 +46,7 @@ describe("0428: reenvio com o mesmo CPF", () => {
                       values ($1, md5(random()::text)||md5(random()::text), 'site', now()+interval '10 days', now(), '{}'::jsonb)`, [l0.id]);
     await adm.unsafe(`update public.leads set archived_at = now() - interval '16 days' where id=$1`, [l0.id]);
 
-    const novoZap = zap();
+    const novoZap = whatsappOriginal;
     const r = await enviar(payload({ doc, whatsapp: novoZap }));
     expect(r.dados).toMatchObject({ protocol: p, duplicate: true });
     const re = await rpcServico<{ aberta: boolean; reaberta: boolean; mesmo_contato: boolean; teste_concluido: boolean }>(
@@ -132,12 +133,29 @@ describe("0483: mesmo CPF com outro contato não mexe na candidatura em andament
     expect(dona.dados.pode_atualizar).toBe(true);
     expect((await foto(p1.dados.protocol)).n).toBe(antes.n + 1);
   });
-  test("candidatura arquivada: o envio novo continua podendo reabrir", async () => {
-    const doc = cpf();
-    const p1 = await enviar(payload({ doc, whatsapp: zap() }));
+  test("candidatura arquivada: o envio com o mesmo contato continua podendo reabrir", async () => {
+    const doc = cpf(); const original = zap();
+    const p1 = await enviar(payload({ doc, whatsapp: original }));
     await adm.unsafe(`update public.leads set archived_at = now() where protocol=$1`, [p1.dados.protocol]);
-    const de_novo = await rpcServico<{ pode_atualizar: boolean }>("submit_candidatura", { _payload: payload({ doc, whatsapp: zap() }), _tracking: {} });
+    const de_novo = await rpcServico<{ pode_atualizar: boolean }>("submit_candidatura", { _payload: payload({ doc, whatsapp: original }), _tracking: {} });
     expect(de_novo.dados.pode_atualizar).toBe(true);
+    const re = await rpcServico<{ aberta: boolean; reaberta: boolean; mesmo_contato: boolean }>(
+      "captacao_reenvio", { _protocolo: p1.dados.protocol, _payload: payload({ doc, whatsapp: original }) });
+    expect(re.dados).toMatchObject({ aberta: true, reaberta: true, mesmo_contato: true });
+  });
+
+  test("0486: candidatura arquivada com outro WhatsApp e e-mail não muda nem reabre", async () => {
+    const doc = cpf(); const original = zap();
+    const p1 = await enviar(payload({ doc, whatsapp: original, email: `dona-${marca}@ex.com`, nome: "Ana", sobrenome: "Original" }));
+    await adm.unsafe("update public.leads set archived_at=now() where protocol=$1", [p1.dados.protocol]);
+    const antes = await lead(p1.dados.protocol);
+    const intruso = payload({ doc, whatsapp: zap(), email: `intruso-${marca}@ex.com`, nome: "Outra", sobrenome: "Pessoa" });
+    const sub = await rpcServico<{ pode_atualizar: boolean }>("submit_candidatura", { _payload: intruso, _tracking: {} });
+    expect(sub.dados.pode_atualizar).toBe(false);
+    const re = await rpcServico<{ aberta: boolean; reaberta: boolean; mesmo_contato: boolean }>(
+      "captacao_reenvio", { _protocolo: p1.dados.protocol, _payload: intruso });
+    expect(re.dados).toMatchObject({ aberta: false, reaberta: false, mesmo_contato: false });
+    expect(await lead(p1.dados.protocol)).toEqual(antes);
   });
 });
 

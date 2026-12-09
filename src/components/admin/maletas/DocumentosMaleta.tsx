@@ -40,7 +40,7 @@ async function abrirImpressao(titulo: string, corpo: string) {
   const d = frame.contentDocument, w = frame.contentWindow;
   if (!d || !w) { frame.remove(); toast.error("Não foi possível preparar a impressão."); return; }
   d.open();
-  d.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>${titulo}</title>
+  d.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data: https:"><title>${titulo.replace(/[&<>"']/g, "")}</title>
 <style>
   @page{size:A4 portrait;margin:12mm}
   body{font-family:Arial,Helvetica,sans-serif;color:#111;margin:32px;font-size:13px}

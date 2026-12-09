@@ -63,22 +63,6 @@ export const entrarPorCodigo = createServerFn({ method: "POST" })
     return { access_token: s.session.access_token, refresh_token: s.session.refresh_token };
   });
 
-/** 0372: mostra o par código <-> nome de acesso enquanto ela digita (sem nome, sem situação da conta). */
-export const colabLoginPar = createServerFn({ method: "POST" })
-  .inputValidator((i: { t: string }) => {
-    if (!loginOk(i?.t)) return { t: "" };
-    return { t: i.t.trim().toLowerCase() };
-  })
-  .handler(async ({ data }): Promise<{ codigo: string; usuario: string | null } | null> => {
-    if (!data.t) return null;
-    const { ipCliente, exigirLimites } = await import("./seguranca/limite.server");
-    const ip = ipCliente();
-    await exigirLimites([[ip ? `login-colab-par:ip:${ip}` : null, 120, 900]], "Aguarde um pouco e tente de novo.");
-    const sb = await admin();
-    const { data: r } = await sb.rpc("colab_login_par" as never, { _t: data.t } as never);
-    return (r as unknown as { codigo: string; usuario: string | null } | null) ?? null;
-  });
-
 export type ColabAcesso = {
   ehColaboradora: boolean;
   proximo: string;

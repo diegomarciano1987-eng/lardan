@@ -3396,6 +3396,20 @@
       "when": 1796844696122,
       "tag": "0484_consulta_credito_confirmada_0484",
       "breakpoints": true
+    },
+    {
+      "idx": 485,
+      "version": "7",
+      "when": 1796847635030,
+      "tag": "0485_0485_security_invites_mfa_push",
+      "breakpoints": true
+    },
+    {
+      "idx": 486,
+      "version": "7",
+      "when": 1796848153610,
+      "tag": "0486_0486_public_identity_and_statement_files",
+      "breakpoints": true
     }
   ]
 }

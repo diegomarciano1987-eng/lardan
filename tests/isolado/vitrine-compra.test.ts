@@ -144,6 +144,20 @@ describe("compra na vitrine", () => {
     const ainda = (await adm.unsafe(`select order_id::text from public.pedidos_cobranca_para_cancelar() where order_id in (select id from public.sales_orders where consultora_party_id=$1)`, [cons.partyId])) as { order_id: string }[];
     expect(ainda.map((x) => x.order_id)).toEqual([lista[0]!.order_id]);         // tenta de novo na próxima volta
   });
+  test("0486: CPF já cadastrado só compra de novo com o telefone do cadastro", async () => {
+    const doc = novoCpf(); const original = tel("7777");
+    const [p] = await adm.unsafe("insert into public.parties(kind,display_name,legal_name,doc,doc_digits,status) values ('pessoa','Carla Compradora','Carla Compradora',$1,$1,'ativo') returning id", [doc]) as { id: string }[];
+    await adm.unsafe("insert into public.contact_points(party_id,kind,value) values ($1,'whatsapp',$2)", [p!.id, original]);
+    const compra = (telefone: string, chave: string) => rpcServico<Compra>("vitrine_comprar", {
+      _slug: slug, _cliente: cliente(telefone, doc), _itens: [{ variant_id: vB, quantidade: 1 }], _forma: "pix", _chave: chave,
+    });
+    const errada = await compra(tel("8888"), `cpf-errado-${marca}-abcdefgh`);
+    expect(errada.erro).toContain("outro telefone");
+    expect((await um<{ n: number }>("select count(*)::int n from public.sales_orders where idempotency_key=$1", [`vitrine:cpf-errado-${marca}-abcdefgh`])).n).toBe(0);
+    const certa = await compra(original, `cpf-certo-${marca}-abcdefgh`);
+    expect(certa.erro).toBeNull();
+    expect((await um<{ p: string }>("select pay_party_id::text p from public.sales_orders where id=$1", [certa.dados.order_id])).p).toBe(p!.id);
+  });
 });
 
 describe("0213 — forma combinada na Nova venda", () => {

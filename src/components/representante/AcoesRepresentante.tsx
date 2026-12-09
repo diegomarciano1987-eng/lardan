@@ -314,7 +314,7 @@ export function NovaCandidata({ rep }: { rep: string }) {
       <button type="button" onClick={() => setAberto(true)} className="flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground"><UserPlus className="size-4" /> Nova candidata</button>
       <Dialog open={aberto} onOpenChange={setAberto}>
         <DialogContent className="max-w-md">
-          <DialogHeader><DialogTitle>Nova candidata</DialogTitle><DialogDescription>Entra no seu funil. Você pede os documentos e aprova quando as 4 fotos chegarem.</DialogDescription></DialogHeader>
+          <DialogHeader><DialogTitle>Nova candidata</DialogTitle><DialogDescription>Entra no seu funil. A aprovação é sua: teste, consulta e fotos dos documentos são opcionais.</DialogDescription></DialogHeader>
           <div className="space-y-3">
             {inp("nome", "Nome completo", { autoFocus: true })}
             {inp("whatsapp", "WhatsApp", { inputMode: "tel", placeholder: "(43) 99999-9999" }, fone)}

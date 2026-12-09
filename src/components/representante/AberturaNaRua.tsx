@@ -18,9 +18,9 @@
  *   Captação vem do servidor, então não depende do aparelho.
  *
  * 0398 + 0440 (Diego 01/12): a etapa "Aprovação" fica entre o perfil e a maleta e quem decide é o próprio
- *   representante, na hora. O teste de perfil (8 grupos) e a consulta na Assertiva aparecem, mas são opcionais;
- *   só as 4 fotos dos documentos são obrigatórias. Nada passa pelo Daniel. A maleta só libera com a aprovação;
- *   o servidor também trava (rep_maleta_repassar) e registra o que foi pulado.
+ *   representante, na hora. O teste de perfil (8 grupos), a consulta na Assertiva e as 4 fotos dos documentos
+ *   aparecem, mas são opcionais (0481, Diego 09/12). Nada passa pelo Daniel. O servidor aprova no nome dele
+ *   também na entrega da maleta (rep_maleta_repassar) e registra o que foi pulado; só a reprovada não recebe.
  */
 import * as React from "react";
 import { createPortal } from "react-dom";
@@ -464,7 +464,7 @@ function Fluxo({ rep, chave, onFechar, inicial }: { rep: string; chave: string; 
 
           {passo === 1 && (
             <Bloco titulo={`Sua opinião sobre ${primeiroNome(f.nome)}`}>
-              <p className="-mt-1 text-sm text-muted-foreground">Responda pelo que você viu na conversa. Isto ainda não é o teste dela: o teste DISC vem no próximo passo, logo depois de salvar.</p>
+              <p className="-mt-1 text-sm text-muted-foreground">Responda pelo que você viu na conversa. Isto ainda não é o teste dela: o teste DISC, que é opcional, vem no próximo passo.</p>
               {PERGUNTAS.map((p, i) => (
                 <div key={p.id} className="rounded-2xl border border-border p-4">
                   <p className="text-sm font-medium"><span className="text-muted-foreground">{i + 1}.</span> {p.t}</p>
@@ -495,7 +495,7 @@ function Fluxo({ rep, chave, onFechar, inicial }: { rep: string; chave: string; 
             )}
             {passo === 1 && (
               <button type="button" disabled={!ok2 || cadastrar.isPending} onClick={() => cadastrar.mutate()} className="min-h-12 w-full rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-50">
-                {cadastrar.isPending ? "Salvando…" : ok2 ? "Salvar e ir para o teste DISC" : "Responda as 4 perguntas"}
+                {cadastrar.isPending ? "Salvando…" : ok2 ? "Salvar e continuar" : "Responda as 4 perguntas"}
               </button>
             )}
           </div>
@@ -643,7 +643,7 @@ export function GateAprovacao({ rep, leadId, nome, whatsapp, onLiberada, onFecha
         {s.documentos_token && !s.documentos_enviados && (
           <div className="rounded-xl border border-border p-3 text-sm">
             <p className="font-medium">Documentos</p>
-            <p className="mt-1 text-muted-foreground">Faltam as 4 fotos: documento com foto, comprovante de residência, selfie com o documento e a frente da casa. Ela pode mandar agora pelo link.</p>
+            <p className="mt-1 text-muted-foreground">As 4 fotos ainda não chegaram: documento com foto, comprovante de residência, selfie com o documento e a frente da casa. Não trava a maleta; ela pode mandar agora ou depois pelo link.</p>
             <div className="mt-2 grid grid-cols-2 gap-2">
               <a href={waLink(whatsapp, `Olá, ${primeiro}! Seu cadastro na Lardan foi aprovado. Envie por este link as 4 fotos (documento com foto, comprovante de residência, selfie com o documento e a frente da sua casa): ${linkDocs(s.documentos_token)}`)}
                 target="_blank" rel="noreferrer" className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-border px-2 text-sm"><MessageCircle className="size-4" /> WhatsApp</a>
@@ -663,16 +663,16 @@ export function GateAprovacao({ rep, leadId, nome, whatsapp, onLiberada, onFecha
       </Bloco>
     );
   }
-  // 0440 (Diego, 01/12): autonomia total. DISC e Assertiva ficam na tela, mas só as 4 fotos são obrigatórias.
+  // 0440 + 0481 (Diego, 09/12): autonomia total. DISC, Assertiva e documentos ficam na tela, mas nada é obrigatório.
   const docs = s.documentos_token && !s.documentos_enviados ? s.documentos_token : null;
   const testeFeito = s.teste_feito ?? ["aguardando_decisao", "analise", "documentos"].includes(s.situacao);
   const credito = s.credito ?? s.resumo?.credito ?? "sem_consulta";
-  const pulos = [!testeFeito ? "o teste DISC" : null, credito === "sem_consulta" ? "a consulta na Assertiva" : null].filter((x): x is string => !!x);
+  const pulos = [!testeFeito ? "o teste DISC" : null, credito === "sem_consulta" ? "a consulta na Assertiva" : null, !s.documentos_enviados ? "as fotos dos documentos" : null].filter((x): x is string => !!x);
   const precisaConfirmar = pulos.length > 0 || credito === "fora";
   const selo = (texto: string, forte = false) => <span className={`shrink-0 rounded-full px-2 py-0.5 text-[0.7rem] font-semibold ${forte ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>{texto}</span>;
   return (
     <Bloco titulo="Aprovação: você decide" icone={<ClipboardCheck className="size-4" />}>
-      <p className="text-sm">Só as 4 fotos dos documentos de {primeiro} são obrigatórias. O teste DISC e a consulta na Assertiva ajudam a decidir, mas você pode pular. A aprovação é sua e sai na hora.</p>
+      <p className="text-sm">Nada aqui é obrigatório. O teste DISC, a consulta na Assertiva e as fotos dos documentos de {primeiro} ajudam a decidir, mas você pode pular e mandar depois. A aprovação é sua e sai na hora.</p>
 
       <section className="space-y-2 rounded-xl border border-border p-3" aria-label="Teste DISC">
         <div className="flex items-center justify-between gap-2"><p className="text-sm font-medium">1 · Teste DISC</p>{selo(testeFeito ? "Feito" : "Opcional")}</div>
@@ -723,13 +723,13 @@ export function GateAprovacao({ rep, leadId, nome, whatsapp, onLiberada, onFecha
         )}
       </section>
 
-      <section className="space-y-2 rounded-xl border border-primary/40 p-3" aria-label="Documentos">
-        <div className="flex items-center justify-between gap-2"><p className="text-sm font-medium">3 · Documentos (4 fotos)</p>{selo(s.documentos_enviados ? "Recebidos" : "Obrigatório", true)}</div>
+      <section className="space-y-2 rounded-xl border border-border p-3" aria-label="Documentos">
+        <div className="flex items-center justify-between gap-2"><p className="text-sm font-medium">3 · Documentos (4 fotos)</p>{selo(s.documentos_enviados ? "Recebidos" : "Opcional")}</div>
         {s.documentos_enviados ? (
           <p className="text-xs text-muted-foreground">As 4 fotos chegaram.</p>
         ) : (
           <>
-            <p className="text-xs text-muted-foreground">Documento com foto, comprovante de residência, selfie com o documento e a frente da casa.</p>
+            <p className="text-xs text-muted-foreground">Documento com foto, comprovante de residência, selfie com o documento e a frente da casa. Dá para mandar depois da maleta.</p>
             {docs ? (
               <div className="grid grid-cols-2 gap-2">
                 <a href={waLink(whatsapp, `Olá, ${primeiro}! Falta só um passo na Lardan: envie por este link as 4 fotos (documento com foto, comprovante de residência, selfie com o documento e a frente da sua casa): ${linkDocs(docs)}`)}
@@ -765,7 +765,7 @@ export function GateAprovacao({ rep, leadId, nome, whatsapp, onLiberada, onFecha
           <Button type="button" disabled={aprovar.isPending} onClick={() => aprovar.mutate()} className="min-h-12 w-full rounded-xl text-sm font-semibold">{aprovar.isPending ? "Aprovando…" : `Aprovar ${primeiro}`}</Button>
         )
       ) : (
-        <p role="status" className="rounded-xl bg-muted p-3 text-sm">Para aprovar {primeiro} faltam só as 4 fotos dos documentos.</p>
+        <p role="status" className="rounded-xl bg-muted p-3 text-sm">{s.falta && s.falta.length > 0 ? `Para aprovar ${primeiro} falta ${s.falta.join(", ")}.` : `A candidatura de ${primeiro} não está aberta para aprovação.`}</p>
       )}
       <p className="text-xs text-muted-foreground">Pode fechar: os dados ficam guardados e você continua de onde parou.</p>
       <button type="button" onClick={() => void q.refetch()} disabled={q.isFetching} className="min-h-11 w-full rounded-xl border border-border text-sm">{q.isFetching ? "Conferindo…" : "Conferir agora"}</button>

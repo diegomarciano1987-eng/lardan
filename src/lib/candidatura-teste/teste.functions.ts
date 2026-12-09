@@ -136,6 +136,9 @@ export const testeSalvar = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+/** Consultas de crédito automáticas aceitas do mesmo endereço de internet por dia; acima disso a equipe decide. */
+const LIMITE_CONSULTAS_POR_IP_DIA = 10;
+
 export const testeConcluir = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => z.object({ token: Token }).parse(d))
   .handler(async ({ data }) => {
@@ -157,8 +160,12 @@ export const testeConcluir = createServerFn({ method: "POST" })
     // O teste está salvo; uma falha na decisão não desfaz as respostas.
     if (!e2) {
       try {
-        const { processarLeadAoConcluir } = await import("@/lib/captacao/processar.server");
-        await processarLeadAoConcluir(t.lead_id);
+        const { processarLeadAoConcluir, segurarConsultaPorLimite } = await import("@/lib/captacao/processar.server");
+        // 0483: muitas conclusões do mesmo endereço no dia não disparam consulta paga sozinhas; vão para a revisão.
+        const { ipCliente, dentroDoLimite } = await import("@/lib/seguranca/limite.server");
+        const ip = ipCliente();
+        if (ip && !(await dentroDoLimite(`credito-auto:ip:${ip}`, LIMITE_CONSULTAS_POR_IP_DIA, 86400))) await segurarConsultaPorLimite(t.lead_id);
+        else await processarLeadAoConcluir(t.lead_id);
       } catch {
         console.error("[teste] decisão imediata indisponível; a rotina retoma pela fila.");
       }

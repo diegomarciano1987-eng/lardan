@@ -214,6 +214,24 @@ describe("PDV Loja", async () => {
     expect((await rpc(vend, "pdv_clientes_listar", { _token_hash: tok, _q: "" })).ok).toBe(false);
   });
 
+  test("0483: CPF de quem a loja não cadastrou só liga à lista; cadastro oficial não muda", async () => {
+    const b = Array.from({ length: 9 }, () => Math.floor(Math.random() * 10));
+    const dv = (a: number[]) => { const r = (a.reduce((s, n, i) => s + n * (a.length + 1 - i), 0) * 10) % 11; return r === 10 ? 0 : r; };
+    b.push(dv(b)); b.push(dv(b)); const cpf = b.join("");
+    const [alheia] = (await adm.unsafe("insert into public.parties(kind,display_name,legal_name,doc,doc_digits,status) values ('pessoa','Cliente Alheia','Cliente Alheia',$1,$1,'ativo') returning id", [cpf])) as { id: string }[];
+    const dados = { nome: "Qualquer Nome", doc: cpf, telefone: "44988887777", email: "operadora@loja.com", nascimento: "1980-01-01", cep: "87000000", cidade: "Maringá", uf: "PR", instagram: "@alheia" };
+    for (const extra of [{}, { party_id: alheia!.id }]) { // segunda chamada: já ligada à loja, continua sem alterar
+      const g = await rpcServico<{ party_id: string }>("pdv_cliente_salvar", { _token_hash: tok, _c: { ...dados, ...extra } });
+      expect(g.erro).toBeNull(); expect(g.dados.party_id).toBe(alheia!.id);
+      const [n] = (await adm.unsafe(`select (select count(*)::int from public.contact_points where party_id=$1) contatos,
+        (select count(*)::int from public.party_addresses where party_id=$1) enderecos,
+        (select count(*)::int from public.party_roles where party_id=$1) papeis,
+        (select birth_date from public.parties where id=$1) nasc,
+        (select count(*)::int from public.pdv_clientes where party_id=$1 and unidade_id=$2) ligada`, [alheia!.id, unidade])) as { contatos: number; enderecos: number; papeis: number; nasc: string | null; ligada: number }[];
+      expect(n).toEqual({ contatos: 0, enderecos: 0, papeis: 0, nasc: null, ligada: 1 });
+    }
+  });
+
   test("trocar a senha desliga aparelhos conectados", async () => {
     expect((await rpc(master, "pdv_unidade_acesso", { _unidade: unidade, _numero: numero, _senha: "novaSenha9" })).erro).toBeNull();
     expect((await rpcServico("pdv_estado", { _token_hash: tok })).erro).toContain("PDV_SESSAO_INVALIDA");

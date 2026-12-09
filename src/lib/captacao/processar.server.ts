@@ -71,3 +71,11 @@ export async function processarLeadAoConcluir(lead: string): Promise<void> {
   }
   // Se a requisição terminar antes da consulta, a reserva expira e a rotina retoma.
 }
+
+/** 0483 — Limite por endereço estourado: nenhuma consulta paga sai sozinha; a candidata vai para a revisão da equipe. */
+export async function segurarConsultaPorLimite(lead: string): Promise<void> {
+  const sb = await admin();
+  const r = await sb.rpc("captacao_revisar", { _lead: lead, _motivo: "Muitas candidaturas concluídas do mesmo endereço de internet hoje. A consulta de crédito não foi feita sozinha; confira a candidata e consulte pela ficha." });
+  if (r.error) throw new Error(r.error.message);
+  await sb.rpc("captacao_fila_concluir", { _lead: lead, _erro: null });
+}

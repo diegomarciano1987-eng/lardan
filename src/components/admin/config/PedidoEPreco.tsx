@@ -122,7 +122,8 @@ type Resumo = { variantes: number; mudam: number; antes_cents: number; depois_ce
   media_aumento_pct: number | null; virada_em: string | null; ultimo_lote: string | null };
 
 const csv = (linhas: Linha[]) => {
-  const c = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  // 0483: texto que começa com = + - @ (ou tab/enter) ganha um apóstrofo para a planilha não ler como fórmula.
+  const c = (v: unknown) => { const t = String(v ?? ""); return `"${(/^[=+\-@\t\r]/.test(t) ? `'${t}` : t).replace(/"/g, '""')}"`; };
   const r = (n: number) => (Number(n) / 100).toFixed(2).replace(".", ",");
   return "﻿" + ["SKU;Produto;Variante;Categoria;Preço antigo;Preço novo;Diferença;Peças na rua;Peças no estoque",
     ...linhas.map((l) => [c(l.sku), c(l.produto), c(l.variante), c(l.categoria), r(l.antes_cents), r(l.depois_cents), r(l.diferenca_cents), l.pecas_na_rua, l.pecas_estoque].join(";"))].join("\r\n");

@@ -114,6 +114,33 @@ describe("0428: reenvio com o mesmo CPF", () => {
   });
 });
 
+describe("0483: mesmo CPF com outro contato não mexe na candidatura em andamento", () => {
+  const foto = (protocolo: string) => um<{ n: number; rep: string | null; toque: string; nome: string }>(
+    `select submissions_count n, representante_party_id rep, last_touch::text toque, full_name nome from public.leads where protocol=$1`, [protocolo]);
+  test("outro WhatsApp e outro e-mail: nada muda e o servidor é avisado; mesmo WhatsApp: atualiza", async () => {
+    const doc = cpf(); const w = zap();
+    const p1 = await enviar(payload({ doc, whatsapp: w, email: `dona-${marca}@ex.com` }));
+    expect(p1.erro).toBeNull();
+    const antes = await foto(p1.dados.protocol);
+    const intr = await rpcServico<{ protocol: string; duplicate: boolean; pode_atualizar: boolean }>("submit_candidatura", {
+      _payload: payload({ doc, whatsapp: zap(), email: `outra-${marca}@ex.com`, nome: "Intrusa" }), _tracking: { landing_page: "/x" } });
+    expect(intr.erro).toBeNull();
+    expect({ dup: intr.dados.duplicate, pode: intr.dados.pode_atualizar, prot: intr.dados.protocol }).toEqual({ dup: true, pode: false, prot: p1.dados.protocol });
+    expect(await foto(p1.dados.protocol)).toEqual(antes);
+    const dona = await rpcServico<{ duplicate: boolean; pode_atualizar: boolean }>("submit_candidatura", {
+      _payload: payload({ doc, whatsapp: w, email: `qualquer-${marca}@ex.com` }), _tracking: {} });
+    expect(dona.dados.pode_atualizar).toBe(true);
+    expect((await foto(p1.dados.protocol)).n).toBe(antes.n + 1);
+  });
+  test("candidatura arquivada: o envio novo continua podendo reabrir", async () => {
+    const doc = cpf();
+    const p1 = await enviar(payload({ doc, whatsapp: zap() }));
+    await adm.unsafe(`update public.leads set archived_at = now() where protocol=$1`, [p1.dados.protocol]);
+    const de_novo = await rpcServico<{ pode_atualizar: boolean }>("submit_candidatura", { _payload: payload({ doc, whatsapp: zap() }), _tracking: {} });
+    expect(de_novo.dados.pode_atualizar).toBe(true);
+  });
+});
+
 describe("0428: busca e ordem", () => {
   test("'ana' não traz quem não tem 'ana'; nome sem acento e com duas palavras; CPF completo", async () => {
     const doc = cpf();

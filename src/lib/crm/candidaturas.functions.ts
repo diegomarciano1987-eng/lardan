@@ -130,10 +130,12 @@ export const enviarCandidatura = createServerFn({ method: "POST" })
             : "falha";
       return { status: "erro" as const, codigo };
     }
-    const r = resultado as { protocol: string; duplicate: boolean };
+    const r = resultado as { protocol: string; duplicate: boolean; pode_atualizar?: boolean };
+    // 0483: mesmo CPF com outro contato numa candidatura em andamento não grava nada na candidatura de quem veio antes.
+    const podeGravar = !r.duplicate || r.pode_atualizar === true;
 
     // 0394: grava a data de nascimento (nunca derruba o envio se falhar)
-    if (data_nascimento) {
+    if (data_nascimento && podeGravar) {
       try {
         const { data: lead } = await (cliente as unknown as { from: (t: string) => { select: (c: string) => { eq: (k: string, v: string) => { maybeSingle: () => PromiseLike<{ data: { id: string } | null }> } } } })
           .from("leads").select("id").eq("protocol", r.protocol).maybeSingle();

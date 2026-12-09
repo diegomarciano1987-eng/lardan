@@ -3382,6 +3382,13 @@
       "when": 1796844035432,
       "tag": "0482_advogado_assinante_cadastrado_0482",
       "breakpoints": true
+    },
+    {
+      "idx": 483,
+      "version": "7",
+      "when": 1796844377751,
+      "tag": "0483_seguranca_0483",
+      "breakpoints": true
     }
   ]
 }

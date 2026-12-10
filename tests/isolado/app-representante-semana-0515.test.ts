@@ -225,4 +225,23 @@ describe("0515 — app do representante por semana", () => {
     expect(abertas.some((r) => r.id === remessa)).toBe(false);
     expect(abertas.some((r) => r.id === remessaQ)).toBe(true);
   }, 60000);
+
+  test("0525 — remessas por praça: cada praça com as suas remessas e cada remessa com consultoras, maleta e dívida", async () => {
+    type Cons = { party_id: string | null; consultora: string | null; maleta: string; feito: boolean; divida_cents: number; vencido_cents: number };
+    type Praca = { praca_id: string; praca: string; remessas: { id: string; maletas: number; feitos: number; concluida: boolean; consultoras: Cons[] }[] };
+    const r = await rpc<Praca[]>(rep, "rep_pracas_remessas", { _rep: rep.partyId });
+    expect(r.erro).toBeNull();
+    const p = exigir(r.dados.find((x) => x.praca_id === pracaP)), q = exigir(r.dados.find((x) => x.praca_id === pracaQ));
+    const rem = exigir(p.remessas.find((x) => x.id === remessa));
+    expect(rem).toMatchObject({ concluida: true, maletas: 2, feitos: 2 });
+    expect(rem.consultoras.map((c) => c.party_id).sort()).toEqual([gra.partyId, bal.partyId].sort());
+    expect(rem.consultoras.every((c) => c.feito)).toBe(true);
+    const remQ = exigir(q.remessas.find((x) => x.id === remessaQ));
+    expect(p.remessas.some((x) => x.id === remessaQ)).toBe(false);
+    const o = exigir(remQ.consultoras.find((c) => c.party_id === out.partyId));
+    expect(o.feito).toBe(false);
+    expect(o.vencido_cents).toBeGreaterThanOrEqual(30000);
+    expect(o.divida_cents).toBeGreaterThanOrEqual(o.vencido_cents);
+    expect((await rpc(rep2, "rep_pracas_remessas", { _rep: rep.partyId })).ok).toBe(false);
+  }, 60000);
 });

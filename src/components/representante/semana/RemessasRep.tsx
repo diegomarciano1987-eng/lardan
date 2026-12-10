@@ -1,4 +1,6 @@
 /**
+ * 0525 (Diego, 10/12/2026) — a lista vem por praça, recolhida; a praça abre as remessas e cada remessa mostra as
+ * consultoras com a maleta e a dívida em aberto (mesma dívida da aba Cobrança). O resultado da remessa continua igual.
  * 0515 — Informações da remessa: todas as remessas do representante (abertas e concluídas); ao abrir uma,
  * o resultado do atendimento (bruto, líquido, recebido, comissão dele pela faixa do % recebido, gastos de
  * viagem e saldo), os gastos lançados com comprovante e os acertos de cada consultora.
@@ -10,43 +12,122 @@ import { toast } from "sonner";
 import { CheckCircle2, ChevronDown, Circle, Paperclip, Trash2 } from "lucide-react";
 import { fotoReduzida } from "@/lib/promissoria-html";
 import { repGastoComprovante, repGastoComprovanteVer } from "@/lib/rep-gastos.functions";
-import { brl, dm, dmy, pct, repGastoExcluir, repGastoLancar, repRemessaResultado, repRemessasTodas, tituloPraca, type RemessaRep } from "@/lib/rep-semana";
+import { brl, dm, dmy, pct, repGastoExcluir, repGastoLancar, repPracasRemessas, repRemessaResultado, tituloPraca, type RemessaDaPraca, type RemessaRep } from "@/lib/rep-semana";
+import { comCodigo } from "@/lib/busca-maletas";
+import { SITUACAO_MALETA } from "@/lib/maletas";
 import { Checklist } from "@/components/representante/AcertosRepresentante";
 import { Abas, Cabecalho, Selo, Vazio } from "./comum";
 
 export function RemessasRep({ rep }: { rep: string }) {
-  const q = useQuery({ queryKey: ["rep", rep, "remessas-todas"], queryFn: () => repRemessasTodas(rep, "todas") });
+  const q = useQuery({ queryKey: ["rep", rep, "pracas-remessas"], queryFn: () => repPracasRemessas(rep) });
   const [filtro, setFiltro] = React.useState<"todas" | "abertas" | "concluidas">("todas");
   const [aberta, setAberta] = React.useState<string | null>(null);
-  const lista = q.data ?? [];
-  const vis = lista.filter((r) => filtro === "todas" || (filtro === "abertas" ? !r.concluida : r.concluida));
+  const todas = (q.data ?? []).flatMap((p) => p.remessas);
+  const passa = (r: RemessaRep) => filtro === "todas" || (filtro === "abertas" ? !r.concluida : r.concluida);
+  const pracas = (q.data ?? []).map((p) => ({ ...p, remessas: p.remessas.filter(passa) })).filter((p) => p.remessas.length > 0);
   return (
     <div className="space-y-6">
-      <Cabecalho titulo="Informações da remessa" sub={<p className="text-sm text-muted-foreground">Todas as suas remessas, abertas e já feitas. Clique em uma remessa para ver o resultado do atendimento.</p>} />
-      <Abas op={[["todas", "Todas", lista.length], ["abertas", "Abertas", lista.filter((r) => !r.concluida).length], ["concluidas", "Concluídas", lista.filter((r) => r.concluida).length]]} valor={filtro} set={setFiltro} />
+      <Cabecalho titulo="Praças e remessas" sub={<p className="text-sm text-muted-foreground">Suas praças. Clique em uma praça para ver as remessas dela e, em cada remessa, as consultoras com a maleta e a dívida em aberto.</p>} />
+      <Abas op={[["todas", "Todas", todas.length], ["abertas", "Abertas", todas.filter((r) => !r.concluida).length], ["concluidas", "Concluídas", todas.filter((r) => r.concluida).length]]} valor={filtro} set={setFiltro} />
       {q.error && <p className="text-sm text-destructive">{(q.error as Error).message}</p>}
       {q.isLoading && <p className="text-sm text-muted-foreground">Carregando…</p>}
-      {!q.isLoading && vis.length === 0 && <Vazio>Nenhuma remessa neste filtro.</Vazio>}
+      {!q.isLoading && !q.error && pracas.length === 0 && <Vazio>Nenhuma remessa neste filtro.</Vazio>}
       <ul className="space-y-3">
-        {vis.map((r) => (
-          <li key={r.id} className="rounded-2xl border border-border bg-card">
-            <button type="button" onClick={() => setAberta(aberta === r.id ? null : r.id)} aria-expanded={aberta === r.id}
-              className="flex w-full items-center justify-between gap-3 p-4 text-left md:p-5">
-              <div className="min-w-0">
-                <p className="flex flex-wrap items-center gap-2 font-display text-xl">
-                  Remessa {r.numero} · {r.praca}
-                  {r.concluida ? <Selo tom="verde">Concluída</Selo> : <Selo tom="ouro">Aberta</Selo>}
-                </p>
-                <p className="mt-1 text-xs text-muted-foreground">Emissão {dmy(r.data_emissao)} · acerto {dmy(r.data_acerto)} · {r.maletas} maletas · {brl(r.valor_cents)}{r.em_meu_nome ? "" : " · da sua praça"}</p>
-                <p className={`mt-1 text-xs ${r.feitos >= r.maletas && r.maletas > 0 ? "text-success" : r.feitos > 0 ? "text-success" : "text-destructive"}`}>{r.feitos} de {r.maletas} acertos feitos</p>
-              </div>
-              <ChevronDown className={`size-5 shrink-0 text-muted-foreground transition-transform ${aberta === r.id ? "rotate-180" : ""}`} />
-            </button>
-            {aberta === r.id && <Resultado rep={rep} r={r} />}
-          </li>
-        ))}
+        {pracas.map((p) => {
+          const chave = p.praca_id ?? p.praca;
+          const t = totais(p.remessas);
+          const abertaAqui = aberta === chave;
+          return (
+            <li key={chave} data-testid="praca-remessas" className="rounded-2xl border border-border bg-card">
+              <button type="button" onClick={() => setAberta(abertaAqui ? null : chave)} aria-expanded={abertaAqui}
+                className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 p-4 text-left md:p-5">
+                <div className="min-w-0">
+                  <p className="font-display text-xl leading-tight md:text-2xl">{tituloPraca(p.praca)}</p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {p.remessas.length} {p.remessas.length === 1 ? "remessa" : "remessas"} · {t.maletas} {t.maletas === 1 ? "maleta" : "maletas"} · {brl(t.valor)}
+                  </p>
+                  <p className="mt-1 text-xs">
+                    <span className={t.feitos > 0 ? "text-success" : "text-muted-foreground"}>{t.feitos} de {t.maletas} acertos feitos</span>
+                    <span className="text-muted-foreground"> · </span>
+                    {t.divida > 0
+                      ? <span className="text-destructive">{brl(t.divida)} em dívida de {t.devedoras} {t.devedoras === 1 ? "consultora" : "consultoras"}</span>
+                      : <span className="text-muted-foreground">sem dívida em aberto</span>}
+                  </p>
+                </div>
+                <ChevronDown className={`size-5 shrink-0 text-muted-foreground transition-transform ${abertaAqui ? "rotate-180" : ""}`} />
+              </button>
+              {abertaAqui && (
+                <div className="space-y-4 border-t border-border p-3 md:p-5">
+                  {p.remessas.map((r) => <RemessaDaPracaBloco key={r.id} rep={rep} r={r} />)}
+                </div>
+              )}
+            </li>
+          );
+        })}
       </ul>
     </div>
+  );
+}
+
+/** Soma por praça ou remessa; a dívida conta cada consultora uma vez, mesmo com maleta em mais de uma remessa. */
+function totais(remessas: RemessaDaPraca[]) {
+  const dividas = new Map<string, number>();
+  for (const r of remessas) for (const c of r.consultoras) if (c.party_id && c.divida_cents > 0) dividas.set(c.party_id, c.divida_cents);
+  return {
+    maletas: remessas.reduce((n, r) => n + r.maletas, 0),
+    valor: remessas.reduce((n, r) => n + r.valor_cents, 0),
+    feitos: remessas.reduce((n, r) => n + r.feitos, 0),
+    divida: [...dividas.values()].reduce((a, b) => a + b, 0),
+    devedoras: dividas.size,
+  };
+}
+
+function RemessaDaPracaBloco({ rep, r }: { rep: string; r: RemessaDaPraca }) {
+  const [resultado, setResultado] = React.useState(false);
+  const t = totais([r]);
+  return (
+    <section data-testid="remessa-da-praca" className="rounded-xl border border-border">
+      <header className="p-3 md:p-4">
+        <p className="flex flex-wrap items-center gap-2 font-display text-lg">
+          Remessa {r.numero}
+          {r.concluida ? <Selo tom="verde">Concluída</Selo> : <Selo tom="ouro">Aberta</Selo>}
+        </p>
+        <p className="mt-1 text-xs text-muted-foreground">Emissão {dmy(r.data_emissao)} · acerto {dmy(r.data_acerto)} · {r.maletas} {r.maletas === 1 ? "maleta" : "maletas"} · {brl(r.valor_cents)}{r.em_meu_nome ? "" : " · da sua praça"}</p>
+        <p className="mt-1 text-xs">
+          <span className={r.feitos > 0 ? "text-success" : "text-muted-foreground"}>{r.feitos} de {r.maletas} acertos feitos</span>
+          {t.divida > 0 && <span className="text-destructive"> · {brl(t.divida)} em dívida</span>}
+        </p>
+      </header>
+      {r.consultoras.length === 0
+        ? <p className="border-t border-border p-3 text-sm text-muted-foreground md:p-4">Nenhuma maleta nesta remessa.</p>
+        : (
+          <ul className="divide-y divide-border border-t border-border">
+            {r.consultoras.map((c) => (
+              <li key={`${c.maleta}-${c.party_id ?? "sem"}`} data-testid="consultora-da-remessa" className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-3 py-3 md:px-4">
+                {c.feito ? <CheckCircle2 className="size-5 shrink-0 text-success" aria-label="acerto feito" /> : <Circle className="size-5 shrink-0 text-muted-foreground" aria-label="acerto a fazer" />}
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium">{c.party_id ? comCodigo(c.consultora, c.code) : "Sem consultora (abertura)"}</p>
+                  <p className="text-xs text-muted-foreground">{c.maleta} · {SITUACAO_MALETA[c.situacao]?.rotulo ?? c.situacao} · {brl(c.valor_cents)}</p>
+                </div>
+                <div className="shrink-0 text-right text-xs tabular-nums">
+                  {c.divida_cents > 0 ? (
+                    <>
+                      <p className="font-semibold text-destructive">{brl(c.divida_cents)}</p>
+                      <p className="text-muted-foreground">{c.vencido_cents > 0 ? `${brl(c.vencido_cents)} vencido` : "a vencer"}</p>
+                    </>
+                  ) : <p className="text-muted-foreground">sem dívida</p>}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      <div className="border-t border-border p-3 md:p-4">
+        <button type="button" onClick={() => setResultado((v) => !v)} aria-expanded={resultado} className="text-sm text-muted-foreground underline underline-offset-4">
+          {resultado ? "Esconder resultado do atendimento e gastos" : "Ver resultado do atendimento e gastos de viagem"}
+        </button>
+      </div>
+      {resultado && <Resultado rep={rep} r={r} />}
+    </section>
   );
 }
 

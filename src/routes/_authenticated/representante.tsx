@@ -32,7 +32,7 @@ import { FamiliaTrancada, FinanceiroFamilia } from "@/components/familia/Finance
 type Aba = "acertos" | "remessas" | "cobranca" | "maletas" | "captacao" | "painel" | "familia" | "convites";
 const ABAS: { id: Aba; rotulo: string; curto: string; icone: typeof Users }[] = [
   { id: "acertos", rotulo: "Acertos", curto: "Acertos", icone: ClipboardCheck },
-  { id: "remessas", rotulo: "Informações da remessa", curto: "Remessa", icone: ListChecks },
+  { id: "remessas", rotulo: "Praças e remessas", curto: "Praças", icone: ListChecks },
   { id: "cobranca", rotulo: "Cobrança", curto: "Cobrança", icone: HandCoins },
   { id: "maletas", rotulo: "Maletas", curto: "Maletas", icone: Briefcase },
   { id: "captacao", rotulo: "Captação", curto: "Captação", icone: Sparkles },

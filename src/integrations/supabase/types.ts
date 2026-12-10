@@ -30965,6 +30965,7 @@ export type Database = {
         Args: { _rep: string; _seg: string }
         Returns: Json
       }
+      rep_pracas_remessas: { Args: { _rep: string }; Returns: Json }
       rep_pracas_vinculo: {
         Args: { _consultora?: string; _rep: string }
         Returns: Json

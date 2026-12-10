@@ -43,6 +43,15 @@ export type RemessaRep = {
 export const repRemessasTodas = (rep: string, filtro: "todas" | "abertas" | "concluidas") =>
   chamar<RemessaRep[]>("rep_remessas_todas", { _rep: rep, _filtro: filtro });
 
+/** 0525 — remessas agrupadas por praça; em cada remessa, as consultoras com a maleta e a dívida em aberto. */
+export type ConsultoraRemessa = {
+  party_id: string | null; consultora: string | null; code: string | null; maleta: string; situacao: string;
+  valor_cents: number; feito: boolean; divida_cents: number; vencido_cents: number;
+};
+export type RemessaDaPraca = RemessaRep & { consultoras: ConsultoraRemessa[] };
+export type PracaRemessas = { praca_id: string | null; praca: string; remessas: RemessaDaPraca[] };
+export const repPracasRemessas = (rep: string) => chamar<PracaRemessas[]>("rep_pracas_remessas", { _rep: rep });
+
 export type ResultadoRemessa = {
   remessa: number; praca: string | null;
   resultado: { bruto_cents: number; liquido_cents: number; recebido_cents: number; pct_recebido: number | null; faixa: string | null;

@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
-import diamanteAsset from "@/assets/lardan-diamante.png.asset.json";
-import smalldataAsset from "@/assets/smalldata-logo.png.asset.json";
+import diamanteAsset from "@/assets/lardan-diamante.webp.asset.json";
+import smalldataAsset from "@/assets/smalldata-logo.webp.asset.json";
 import { SocialLinks } from "./SocialLinks";
 import { SelosSeguranca } from "./SelosSeguranca";
 import { EMPRESA, ENDERECO_LINHAS, MAPA_URL } from "@/lib/institucional";

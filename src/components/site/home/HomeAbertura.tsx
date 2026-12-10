@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { EMPRESA, REDE } from "@/lib/institucional";
 import { FOTO_ABERTURA, FOTO_ABERTURA_DETALHE, urlFotoHome } from "@/lib/home-vitrine";
-import editorialMulher from "@/assets/lardan-editorial-mulher.jpg.asset.json";
+import editorialMulher from "@/assets/lardan-editorial-mulher.webp.asset.json";
 import { gsap, ocultarQuadro, reduzMovimento, useMotion } from "./motion";
 
 /**

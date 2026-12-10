@@ -1,6 +1,6 @@
 import type { PaginaLocal } from "@/lib/revenda-local";
 import { Link } from "@tanstack/react-router";
-import heroAsset from "@/assets/lardan-mulher-caixa-seja.jpg.asset.json";
+import heroAsset from "@/assets/lardan-mulher-caixa-seja.webp.asset.json";
 import vidaRealAsset from "@/assets/lardan-consultora-vida-real.webp.asset.json";
 import ferramentasAsset from "@/assets/lardan-consultora-ferramentas.webp.asset.json";
 

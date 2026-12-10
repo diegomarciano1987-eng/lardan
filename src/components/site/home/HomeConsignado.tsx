@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { REDE } from "@/lib/institucional";
-import mulherCaixa from "@/assets/lardan-mulher-caixa-seja.jpg.asset.json";
+import mulherCaixa from "@/assets/lardan-mulher-caixa-seja.webp.asset.json";
 import vidaReal from "@/assets/lardan-consultora-vida-real.webp.asset.json";
 import ferramentas from "@/assets/lardan-consultora-ferramentas.webp.asset.json";
 import consultoraHero from "@/assets/lardan-consultora-hero.webp.asset.json";

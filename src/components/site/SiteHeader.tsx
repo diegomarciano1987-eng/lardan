@@ -4,7 +4,7 @@ import { Menu, X } from "lucide-react";
 import { HeaderAcoes } from "./HeaderAcoes";
 import { NAV_ITEMS } from "@/lib/brand";
 import { SocialLinks } from "./SocialLinks";
-import diamante from "@/assets/lardan-diamante.png.asset.json";
+import diamante from "@/assets/lardan-diamante.webp.asset.json";
 import { Button } from "@/components/ui/button";
 import { useEcossistemaLardan } from "./EcossistemaLardan";
 

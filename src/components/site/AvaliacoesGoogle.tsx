@@ -1,11 +1,11 @@
 import * as React from "react";
 import { ExternalLink, Quote, Star } from "lucide-react";
 import { cn } from "@/lib/utils";
-import mariaAsset from "@/assets/avaliacao-maria-fatima.png.asset.json";
-import nataliaAsset from "@/assets/avaliacao-natalia-pedroso.png.asset.json";
-import larissaAsset from "@/assets/avaliacao-larissa-persinato.png.asset.json";
-import saraAsset from "@/assets/avaliacao-sara-danielly.png.asset.json";
-import cristinaAsset from "@/assets/avaliacao-cristina-santos.png.asset.json";
+import mariaAsset from "@/assets/avaliacao-maria-fatima.webp.asset.json";
+import nataliaAsset from "@/assets/avaliacao-natalia-pedroso.webp.asset.json";
+import larissaAsset from "@/assets/avaliacao-larissa-persinato.webp.asset.json";
+import saraAsset from "@/assets/avaliacao-sara-danielly.webp.asset.json";
+import cristinaAsset from "@/assets/avaliacao-cristina-santos.webp.asset.json";
 
 const GOOGLE_REVIEWS_URL =
   "https://www.google.com/search?q=lardan#lrd=0x94eb4765591303db:0x6e4139909e180f1d,1";

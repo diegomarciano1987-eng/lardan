@@ -7509,6 +7509,107 @@ export type Database = {
           },
         ]
       }
+      extras_correios_envios: {
+        Row: {
+          ambiente: string
+          codigo_objeto: string | null
+          created_at: string
+          criado_por: string | null
+          cycle_id: string
+          entregue_em: string | null
+          erro: string | null
+          eventos: NonNullable<Json>
+          frete_cents: number | null
+          id: string
+          movement_id: string
+          payload: NonNullable<Json>
+          postado_em: string | null
+          prazo_dias: number | null
+          prepostagem_id: string | null
+          previsto_entrega: string | null
+          rastreado_em: string | null
+          resposta: Json | null
+          rotulo_path: string | null
+          servico: string
+          status: string
+          updated_at: string
+          valor_declarado_cents: number
+        }
+        ComputedFields: never
+        Insert: {
+          ambiente: string
+          codigo_objeto?: string | null
+          created_at?: string
+          criado_por?: string | null
+          cycle_id: string
+          entregue_em?: string | null
+          erro?: string | null
+          eventos?: NonNullable<Json>
+          frete_cents?: number | null
+          id?: string
+          movement_id: string
+          payload?: NonNullable<Json>
+          postado_em?: string | null
+          prazo_dias?: number | null
+          prepostagem_id?: string | null
+          previsto_entrega?: string | null
+          rastreado_em?: string | null
+          resposta?: Json | null
+          rotulo_path?: string | null
+          servico: string
+          status?: string
+          updated_at?: string
+          valor_declarado_cents?: number
+        }
+        Update: {
+          ambiente?: string
+          codigo_objeto?: string | null
+          created_at?: string
+          criado_por?: string | null
+          cycle_id?: string
+          entregue_em?: string | null
+          erro?: string | null
+          eventos?: NonNullable<Json>
+          frete_cents?: number | null
+          id?: string
+          movement_id?: string
+          payload?: NonNullable<Json>
+          postado_em?: string | null
+          prazo_dias?: number | null
+          prepostagem_id?: string | null
+          previsto_entrega?: string | null
+          rastreado_em?: string | null
+          resposta?: Json | null
+          rotulo_path?: string | null
+          servico?: string
+          status?: string
+          updated_at?: string
+          valor_declarado_cents?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "extras_correios_envios_cycle_id_fkey"
+            columns: ["cycle_id"]
+            isOneToOne: false
+            referencedRelation: "colab_v_kit_cycles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "extras_correios_envios_cycle_id_fkey"
+            columns: ["cycle_id"]
+            isOneToOne: false
+            referencedRelation: "kit_cycles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "extras_correios_envios_movement_id_fkey"
+            columns: ["movement_id"]
+            isOneToOne: false
+            referencedRelation: "kit_movements"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       familia_categorias: {
         Row: {
           cor: string
@@ -12482,6 +12583,7 @@ export type Database = {
           confirmed_party_id: string | null
           created_at: string
           cycle_id: string
+          entrega_via: string | null
           from_location_id: string | null
           from_party_id: string | null
           id: string
@@ -12508,6 +12610,7 @@ export type Database = {
           confirmed_party_id?: string | null
           created_at?: string
           cycle_id: string
+          entrega_via?: string | null
           from_location_id?: string | null
           from_party_id?: string | null
           id?: string
@@ -12533,6 +12636,7 @@ export type Database = {
           confirmed_party_id?: string | null
           created_at?: string
           cycle_id?: string
+          entrega_via?: string | null
           from_location_id?: string | null
           from_party_id?: string | null
           id?: string
@@ -25862,6 +25966,10 @@ export type Database = {
         Args: { _banho?: string; _busca?: string; _categoria?: string }
         Returns: Json
       }
+      consultora_pecas_extras: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       consultora_pedido_editar: {
         Args: { _itens?: Json; _order: string }
         Returns: Json
@@ -26278,6 +26386,44 @@ export type Database = {
       expire_stock_reservations: {
         Args: Record<PropertyKey, never>
         Returns: number
+      }
+      extra_correios_abrir: {
+        Args: {
+          _ambiente: string
+          _ator: string
+          _movement: string
+          _payload: Json
+          _servico: string
+          _valor_cents: number
+        }
+        Returns: string
+      }
+      extra_correios_cancelar: {
+        Args: { _ator: string; _id: string; _motivo: string }
+        Returns: undefined
+      }
+      extra_correios_dados: { Args: { _movement: string }; Returns: Json }
+      extra_correios_rastro: {
+        Args: { _eventos: Json; _id: string }
+        Returns: Json
+      }
+      extra_correios_resultado: {
+        Args: {
+          _codigo: string
+          _erro: string
+          _frete_cents: number
+          _id: string
+          _ok: boolean
+          _prazo: number
+          _prepostagem: string
+          _resposta: Json
+        }
+        Returns: Json
+      }
+      extra_correios_resumo: { Args: { _movement: string }; Returns: Json }
+      extra_correios_rotulo: {
+        Args: { _id: string; _path: string }
+        Returns: undefined
       }
       familia_garantir_categorias_padrao: {
         Args: Record<PropertyKey, never>

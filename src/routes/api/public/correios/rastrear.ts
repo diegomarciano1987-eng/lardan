@@ -17,7 +17,8 @@ export const Route = createFileRoute("/api/public/correios/rastrear")({
           const corpo = (await request.json().catch(() => null)) as { completa?: boolean } | null;
           const completa = corpo?.completa === true;
           const maletas = await atualizarRastros(undefined, completa);
-          return Response.json({ ok: true, completa, maletas, trocas: await atualizarRastrosTrocas() });
+          const { atualizarRastrosExtras } = await import("@/lib/correios/extras.functions");
+          return Response.json({ ok: true, completa, maletas, trocas: await atualizarRastrosTrocas(), extras: await atualizarRastrosExtras() });
         } catch (e) {
           return Response.json({ ok: false, erro: (e as Error).message }, { status: 500 });
         }

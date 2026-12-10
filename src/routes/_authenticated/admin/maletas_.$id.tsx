@@ -272,7 +272,7 @@ function MaletaFicha() {
             </Tabs>
           )}
 
-          <Panel title="Composição" flush>
+          <Panel title="Composição · primeira leva" flush>
             {d.composicao.length === 0 ? (
               <div className="px-6">
                 <EmptyState title="Maleta vazia" description="Adicione peças pela busca acima." />

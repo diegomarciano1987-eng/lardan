@@ -3466,6 +3466,20 @@
       "when": 1796860841797,
       "tag": "0494_0494_estoque_comercial_so_equipe",
       "breakpoints": true
+    },
+    {
+      "idx": 495,
+      "version": "7",
+      "when": 1796861039744,
+      "tag": "0495_0495_pecas_extras_via_e_correios",
+      "breakpoints": true
+    },
+    {
+      "idx": 496,
+      "version": "7",
+      "when": 1796861382715,
+      "tag": "0496_0496_extras_correios_abrir_ator",
+      "breakpoints": true
     }
   ]
 }

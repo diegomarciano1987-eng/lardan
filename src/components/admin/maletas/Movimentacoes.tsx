@@ -1,4 +1,6 @@
 import * as React from "react";
+import { ExtrasCorreios } from "@/components/admin/maletas/ExtrasCorreios";
+import { VIA_EXTRA, type ViaExtra } from "@/lib/maletas";
 import { FotoPeca } from "@/components/FotoPeca";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -195,7 +197,7 @@ export function PecasExtras({
   if (!podeAcrescentar && extras.length === 0) return null;
 
   return (
-    <Panel title="Peças extras do ciclo">
+    <Panel title="Peças extras (depois da primeira leva)">
       <div className="space-y-4">
         {hist.isLoading ? (
           <Skeleton className="h-16" />
@@ -208,7 +210,7 @@ export function PecasExtras({
               {aCaminho > 0 ? <span className="text-ledger-muted"> · {aCaminho} entrando na maleta</span> : null}
             </p>
             {extras.map((m) => (
-              <ExtraEnviado key={m.id} m={m} nome={nome} />
+              <ExtraEnviado key={m.id} m={m} nome={nome} podeGerir={podeAcrescentar} onFeito={recarregar} />
             ))}
           </div>
         )}
@@ -221,14 +223,15 @@ export function PecasExtras({
   );
 }
 
-function ExtraEnviado({ m, nome }: { m: Movimento; nome: (id: string) => string }) {
+function ExtraEnviado({ m, nome, podeGerir, onFeito }: { m: Movimento; nome: (id: string) => string; podeGerir: boolean; onFeito: () => void }) {
   // 0350: peça extra entra direto na maleta, já recebida (sem confirmação)
   return (
     <div className="rounded-xl border border-line-soft px-4 py-3">
       <div className="flex flex-wrap items-center gap-2">
         <StatusBadge tone="success">Na maleta</StatusBadge>
+        <StatusBadge tone={m.entrega_via ? "info" : "neutral"}>{m.entrega_via ? VIA_EXTRA[m.entrega_via] : "Forma de entrega não informada"}</StatusBadge>
         <span className="text-xs text-ledger-muted">
-          enviada {formatDateTime(m.quando)}
+          {m.itens.reduce((s, i) => s + i.quantidade, 0)} peça(s) · {formatDateTime(m.quando)}{m.autor ? ` · lançado por ${m.autor}` : ""}
         </span>
       </div>
       <ul className="mt-2 space-y-1 text-sm">
@@ -241,6 +244,7 @@ function ExtraEnviado({ m, nome }: { m: Movimento; nome: (id: string) => string 
         ))}
       </ul>
       {m.observacao ? <p className="mt-1 text-xs text-ledger-muted">{m.observacao}</p> : null}
+      {m.entrega_via === "correios" && <ExtrasCorreios movimentoId={m.id} envio={m.correios ?? null} podeGerir={podeGerir} onFeito={onFeito} />}
     </div>
   );
 }
@@ -263,6 +267,7 @@ function FormAcrescimo({ cycleId, consultoraPartyId, onFeito }: { cycleId: strin
   const maisVendidos = (aneis.data?.tamanhos ?? []).slice(0, 3).map((t) => normalizarAro(t.tamanho)).filter((t): t is string => !!t);
   const [origem, setOrigem] = React.useState("");
   const [nota, setNota] = React.useState("");
+  const [via, setVia] = React.useState<ViaExtra | "">("");
 
   // lista ainda não enviada: guardada nesta aba (sair da tela e voltar não perde nada)
   React.useEffect(() => {
@@ -304,6 +309,7 @@ function FormAcrescimo({ cycleId, consultoraPartyId, onFeito }: { cycleId: strin
       acrescentarPecas(cycleId, {
         itens: linhas.map((l) => ({ variant_id: l.peca.id, quantity: l.qtd })),
         origem_location_id: origem || null,
+        via: via || undefined,
         note: nota || undefined,
         idempotency_key: chaveRef.current,
       }),
@@ -314,8 +320,10 @@ function FormAcrescimo({ cycleId, consultoraPartyId, onFeito }: { cycleId: strin
           : `${r.quantidade} peça(s) extra(s) já estão na maleta da consultora.`,
       );
       chaveRef.current = chaveIdempotencia();
+      if (via === "correios" && !r.repetida) toast.info("Agora crie o envio pelos Correios no bloco destas peças extras.", { duration: 9000 });
       setLinhas([]);
       setNota("");
+      setVia("");
       onFeito();
     },
     onError: (e) => {
@@ -392,6 +400,15 @@ function FormAcrescimo({ cycleId, consultoraPartyId, onFeito }: { cycleId: strin
       )}
 
       <div className="grid gap-2">
+        <fieldset className="text-sm">
+          <legend className="mb-1 block text-xs font-semibold text-ledger-muted">Como estas peças chegam à consultora</legend>
+          <div className="grid gap-2 sm:grid-cols-3">
+            {(Object.entries(VIA_EXTRA) as [ViaExtra, string][]).map(([k, r]) => (
+              <button key={k} type="button" aria-pressed={via === k} onClick={() => setVia(k)}
+                className={via === k ? "rounded-[10px] bg-ink px-3 py-2 text-sm font-semibold text-warm-ivory" : "rounded-[10px] border border-line px-3 py-2 text-sm font-semibold text-ledger-muted hover:bg-surface-muted"}>{r}</button>
+            ))}
+          </div>
+        </fieldset>
         <div className="text-sm">
           <span className="mb-1 block text-xs font-semibold text-ledger-muted">Depósito de origem</span>
           <SmartSelect
@@ -410,12 +427,13 @@ function FormAcrescimo({ cycleId, consultoraPartyId, onFeito }: { cycleId: strin
       <button
         type="button"
         className="admin-btn admin-btn-primary w-full justify-center"
-        disabled={linhas.length === 0 || enviar.isPending}
+        disabled={linhas.length === 0 || !via || enviar.isPending}
         onClick={() => enviar.mutate()}
       >
         {enviar.isPending ? "Gravando…" : `Gravar peças extras${pecasNaLista ? ` (${pecasNaLista})` : ""}`}
       </button>
       <p className="text-xs text-ledger-muted">
+        {linhas.length > 0 && !via ? <span className="mb-1 block font-medium text-warning">Escolha como as peças chegam à consultora.</span> : null}
         Funciona mesmo com o estoque ainda não contado. As peças entram direto na maleta da consultora,
         já como recebidas: ninguém precisa confirmar.
       </p>

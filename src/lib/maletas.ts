@@ -335,7 +335,18 @@ export interface Movimento {
   de_local: string | null;
   para_local: string | null;
   observacao: string | null;
+  /** 0495: como a peça extra chegou (null = lançamento antigo, não informado) */
+  entrega_via?: ViaExtra | null;
+  autor?: string | null;
+  correios?: ExtraCorreios | null;
   itens: ItemMovimento[];
+}
+
+export type ViaExtra = "representante" | "retirada" | "correios";
+export const VIA_EXTRA: Record<ViaExtra, string> = { representante: "Foi pelo representante", retirada: "Retirou na Lardan", correios: "Correios" };
+export interface ExtraCorreios {
+  id: string; status: string; codigo_objeto: string | null; frete_cents: number | null; previsto_entrega: string | null;
+  postado_em: string | null; entregue_em: string | null; erro: string | null; tem_etiqueta: boolean; criado_em: string; ultimo_evento: string | null;
 }
 
 export const TIPO_MOVIMENTO: Record<string, string> = {
@@ -389,6 +400,7 @@ export const acrescentarPecas = (
   payload: {
     itens: { variant_id: string; quantity: number; reason?: string | undefined }[];
     origem_location_id?: string | null;
+    via?: ViaExtra | undefined;
     carrier?: string | undefined;
     tracking_code?: string | undefined;
     note?: string | undefined;

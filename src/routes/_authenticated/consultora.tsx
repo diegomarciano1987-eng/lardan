@@ -2,6 +2,7 @@ import { comReferencia, useReferencias } from "@/lib/referencias-pecas";
 import { marcarAppConsultora } from "@/components/vitrine/VoltarAoApp";
 import { Biblioteca } from "@/components/consultora/Biblioteca";
 import { AcertoApp } from "@/components/consultora/AcertoApp";
+import { PecasExtrasConsultora } from "@/components/consultora/PecasExtrasConsultora";
 import { MeuFinanceiro } from "@/components/consultora/MeuFinanceiro";
 import { Indicacoes } from "@/components/consultora/Indicacoes";
 import { PedidosConsultora } from "@/components/consultora/PedidosConsultora";
@@ -237,6 +238,7 @@ function MinhaMaleta({ cycleId, obrigatoria = false }: { cycleId: string | null;
       </Cartao>
 
       {["operacao", "acerto", "encerrada"].includes(d.ciclo.status) && <AcertoApp cycleId={cycleId} podeComecar={d.ciclo.status !== "encerrada"} />}
+      {cycleId && <PecasExtrasConsultora cycleIds={[cycleId]} />}
 
       {comRepresentante && (
         <Cartao className="border-primary">
@@ -468,6 +470,7 @@ function MaletaUnida({ cycleIds }: { cycleIds: string[] }) {
       </Cartao>
 
       <AcertoApp cycleId={cycleIds[0]!} />
+      <PecasExtrasConsultora cycleIds={cycleIds} />
 
       {saldos.length > 0 && (
         <Cartao>

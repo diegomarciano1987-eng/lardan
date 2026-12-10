@@ -6,9 +6,11 @@
 - [x] 0491: venda no fiado conta como venda feita (total, faixa de comissão, acerto), "A prazo" já deixa o pedido aguardando pagamento, peça em pedido sai das disponíveis, tela da maleta mostra "Vendidas pelo app".
 - [x] 0491: 7 testes novos do fiado + baterias de pré-baixa, acertos, app da consultora, vitrine e maletas sem falha no banco isolado. Falta a prova visual no app dela.
 - [x] 140 pedidos antigos "A prazo" alinhados para aguardando pagamento, com registro no histórico (213 vendas no fiado, 67 consultoras, R$ 33.799,90 passaram a contar).
-- [ ] Estoque comercial (sacolas, embalagens, brindes): cadastro, entrada, saldo, adicionar à maleta depois da montagem (direta ou remessa), aba "Consumo comercial" no cockpit da consultora.
-- [ ] Peças extras: bloco separado da primeira leva (Lardan Cloud e app dela), com o caminho (representante, retirou na Lardan, Correios) e auditoria.
-- [ ] Peças extras pelos Correios: pré-postagem, etiqueta e rastreio pela API, por botões, como a maleta.
+- [x] Estoque comercial (0492–0494): tela nova dentro do Estoque com cadastro, entrada (custo médio), contagem e histórico; bloco "Itens comerciais" na maleta (direta ou remessa, depois da montagem) com estorno; aba "Consumo comercial" no cockpit da consultora; só controle, sem cobrança (decisão do Diego); só a equipe vê. 7 testes isolados.
+- [x] Peças extras (0495–0496): forma de entrega obrigatória na tela (representante, retirou na Lardan, Correios), quem lançou, bloco "Peças extras" separado da primeira leva na Lardan e no app dela.
+- [x] Peças extras pelos Correios: pré-postagem PAC, etiqueta, rastreio (botão e rotina automática das 8h/15h/6h) e cancelamento, um envio por lote, auditado. 5 testes isolados (sem chamar os Correios).
+- [ ] Prova no navegador e primeiro envio real de peças extras pelos Correios: dependem de um login da equipe e de um lote real; não foram feitos.
+- [ ] Decisão do Diego: consultora com débito vencido pode receber peças extras pelos Correios? Hoje a tela só avisa.
 
 ## 09/12 — Apontamentos de segurança selecionados
 

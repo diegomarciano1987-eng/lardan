@@ -6,7 +6,7 @@
  *  - a rotina é só do servidor (ninguém chama do navegador).
  */
 import { beforeAll, describe, expect, test } from "bun:test";
-import { adm, criarConta, rpc, rpcServico, type Conta } from "./base";
+import { adm, criarConta, ler, rpc, rpcServico, type Conta } from "./base";
 
 const marca = `${Date.now().toString(36)}${Math.floor(Math.random() * 1e4)}`;
 const h = (s: string) => `hash-${s}-${marca}-${Math.random()}`;
@@ -77,14 +77,25 @@ describe("0509 — entrada no PDV sem senha de novo", () => {
     const v = await entrar(vend, null, tv, "sistema");
     expect(v.dados.ok).toBe(true); expect(v.dados.unidade?.toLowerCase()).toBe(`outra ${marca}`);
     expect((await rpcServico<{ operadora: { papel: string } | null }>("pdv_estado", { _token_hash: tv })).dados.operadora?.papel).toBe("operadora");
-    // master sem ser da equipe: vê as lojas para escolher; escolhida, entra e ainda precisa dizer quem atende
+    // master sem ser da equipe: vê as lojas para escolher; escolhida, entra JÁ atendendo, sem PIN (0516)
     const g = await entrar(master, null, h("m"), "sistema");
     expect(g.dados.ok).toBe(false);
     expect((g.dados.escolher ?? []).map((x) => x.id)).toEqual(expect.arrayContaining([interna, outra]));
     const tm = h("m2");
     expect((await entrar(master, interna, tm, "sistema")).dados.ok).toBe(true);
-    expect((await rpcServico<{ operadora: unknown }>("pdv_estado", { _token_hash: tm })).dados.operadora).toBeNull();
-    expect((await um<{ n: number }>("select count(*)::int n from pdv_membros where user_id=$1", [master.uid])).n).toBe(0);
+    expect((await rpcServico<{ operadora: { papel: string } | null }>("pdv_estado", { _token_hash: tm })).dados.operadora?.papel).toBe("gestao");
+    // entrar de novo não duplica a pessoa na equipe; em outra loja também entra atendendo
+    expect((await entrar(master, interna, h("m3"), "sistema")).dados.ok).toBe(true);
+    expect((await um<{ n: number }>("select count(*)::int n from pdv_membros where user_id=$1 and unidade_id=$2", [master.uid, interna])).n).toBe(1);
+    const to = h("m4");
+    expect((await entrar(master, outra, to, "sistema")).dados.ok).toBe(true);
+    expect((await rpcServico<{ operadora: unknown }>("pdv_estado", { _token_hash: to })).dados.operadora).not.toBeNull();
+  });
+
+  test("0515 — a gestão lê as lojas com a opção das colaboradoras (a tela PDV Loja carrega)", async () => {
+    const r = await ler<{ nome: string; acesso_colaboradoras: boolean }>(master, "select nome, acesso_colaboradoras from public.pdv_unidades where id = any($1::uuid[]) order by nome", [[interna, outra]]);
+    expect(r.erro).toBeNull();
+    expect(r.linhas.map((x) => x.acesso_colaboradoras)).toEqual([true, false]);
   });
 
   test("a rotina é só do servidor", async () => {

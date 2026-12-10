@@ -50,7 +50,6 @@ export function RemarcarPecas({ cycle, podeEscrever }: { cycle: string; podeEscr
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
           <p className="flex items-center gap-2 font-semibold"><Repeat2 aria-hidden className="size-4" />Remarcar peça</p>
-          <p className="text-xs text-muted-foreground">Peça que voltou e vai ficar com ela: não é venda, não volta para a Lardan e entra na maleta nova.</p>
         </div>
         {podeEscrever && d.disponiveis.length > 0 && !aberto && (
           <Button type="button" data-testid="btn-remarcar" onClick={() => setAberto(true)} className="rounded-lg bg-primary px-4 py-2.5 font-semibold text-primary-foreground">Remarcar peças</Button>

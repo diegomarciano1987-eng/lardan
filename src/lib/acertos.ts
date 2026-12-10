@@ -46,6 +46,8 @@ export interface Conferido {
     recebimentos: { data: string; valor_cents: number; referencia: string | null; conta: string | null }[];
     cobrancas: { forma: string; parcelas: number | null; valor_cents: number; situacao: string; link: string | null; vence: string | null }[];
     cheques: { numero: string; valor_cents: number; bom_para: string; situacao: string }[];
+    /** 0507 — cartão passado na maquininha; fica reservado até o financeiro conciliar com o extrato */
+    cartoes?: { id: string; valor_cents: number; parcelas: number; conciliado_cents: number; situacao: "a_conciliar" | "conciliado"; comprovante: string | null; em: string; por: string | null }[];
   };
   final: null | { vendido_final_cents: number; valor_final_cents: number; diferenca_cents: number; motivo: string | null; conferida_em: string | null };
   itens: ItemAcerto[];
@@ -68,6 +70,12 @@ export const acertoDinheiro = (installment: string, valorCents: number, chave: s
     "acerto_dinheiro_receber", { _installment: installment, _valor_cents: valorCents, _chave: chave, _obs: obs || null });
 export const acertoCheque = (installment: string, payload: Record<string, unknown>) =>
   rpc<string>("acerto_cheque_registrar", { _installment: installment, _payload: payload });
+
+/** 0507 — Cartão de crédito na maquininha: só registra valor e parcelas; a baixa entra quando o financeiro conciliar o extrato. */
+export const acertoCartaoMaquina = (installment: string, valorCents: number, parcelas: number, chave: string, comprovante: string) =>
+  rpc<{ id: string; repetido: boolean; falta_cents: number; aviso_asaas?: boolean }>("acerto_cartao_registrar",
+    { _installment: installment, _valor_cents: valorCents, _parcelas: parcelas, _chave: chave, _payload: comprovante.trim() ? { comprovante: comprovante.trim() } : {} });
+export const acertoCartaoRetirar = (id: string, motivo: string) => rpc<{ falta_cents: number }>("acerto_cartao_cancelar", { _id: id, _motivo: motivo });
 
 export const acertoParteRegistrar = (installment: string, forma: "dinheiro" | "cheque", valorCents: number, chave: string, payload: Record<string, unknown>) =>
   rpc<{ pix_cents?: number; cheque_id?: string; repetido?: boolean; quem?: "equipe" | "representante"; numero?: number }>(

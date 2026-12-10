@@ -432,6 +432,44 @@ describe("pagamento combinado do acerto", () => {
     const it = await um<{ v: number; due: string; f: string }>("select value_cents v, due_date::text due, billing_type f from asaas_charge_intents where id=$1", [prep.dados.id]);
     expect(Number(it.v)).toBe(7500); expect(it.due).toBe(prazo); expect(it.f).toBe("BOLETO"); // o Pix a prazo cobra só o que sobrou
   });
+  test("0507 — cartão na maquininha: reserva sem entrar dinheiro, conciliação libera, estorno devolve, retirada com motivo", async () => {
+    const inst = await novoAcerto(), chave = crypto.randomUUID(); // total 225,00
+    type Saldos = { saldo_cents: number; cheques_cents: number; cartao_cents: number; pix_cents: number };
+    const saldos = async () => (await rpc<Saldos>(rep, "acerto_pagamento_saldos", { _installment: inst })).dados;
+    const args = { _installment: inst, _valor_cents: 10000, _parcelas: 3, _chave: chave, _payload: { comprovante: "NSU 123" } };
+    expect((await rpc(repOutro, "acerto_cartao_registrar", args)).ok).toBe(false); // outra carteira
+    expect((await rpc(rep, "acerto_cartao_registrar", { ...args, _parcelas: 13 })).erro).toContain("1 a 12");
+    expect((await rpc(rep, "acerto_cartao_registrar", { ...args, _valor_cents: 22600 })).erro).toContain("passa do que falta");
+    const r1 = await rpc<{ id: string; repetido: boolean; falta_cents: number }>(rep, "acerto_cartao_registrar", args);
+    expect(r1.erro).toBeNull(); expect(r1.dados.repetido).toBe(false); expect(Number(r1.dados.falta_cents)).toBe(12500);
+    const r2 = await rpc<{ id: string; repetido: boolean }>(rep, "acerto_cartao_registrar", args); // duplo clique
+    expect(r2.dados.repetido).toBe(true); expect(r2.dados.id).toBe(r1.dados.id);
+    // nada entrou como recebido: a dívida continua inteira, só o que falta lançar cai
+    expect(await saldos()).toMatchObject({ saldo_cents: 22500, cartao_cents: 10000, pix_cents: 12500 });
+    expect(Number((await um<{ n: number }>("select count(*)::int n from financial_allocations where installment_id=$1", [inst])).n)).toBe(0);
+    // segundo cartão não passa do que falta; o Asaas cobra só o que sobrou
+    expect((await rpc(rep, "acerto_cartao_registrar", { ...args, _chave: crypto.randomUUID(), _valor_cents: 12600 })).erro).toContain("passa do que falta");
+    expect(Number((await rpcServico<number>("asaas_saldo_cobravel", { _inst: inst })).dados)).toBe(12500);
+    // financeiro concilia o extrato da Rede: a baixa entra e a reserva sai
+    const conta = (await um<{ id: string }>("select financial_account_id id from consultora_cobranca_config limit 1")).id;
+    const hoje = dia(0);
+    const baixa = await rpc<{ id: string }>(master, "fin_settlement_create", { _payload: { direction: "receivable", financial_account_id: conta, data: hoje, valor_cents: 10000,
+      referencia: "Conciliação bancária", idempotency_key: `conc:${chave}`, alocacoes: [{ installment_id: inst, valor_cents: 10000 }] } });
+    expect(baixa.erro).toBeNull();
+    await adm.unsafe("insert into financial_reconciliations (financial_account_id, settlement_id, status, created_by) values ($1,$2,'conciliada',$3)", [conta, baixa.dados.id, master.uid]);
+    expect(await um<{ status: string; c: number }>("select status, conciliado_cents::int c from acerto_cartoes where id=$1", [r1.dados.id])).toMatchObject({ status: "conciliado", c: 10000 });
+    expect(await saldos()).toMatchObject({ saldo_cents: 12500, cartao_cents: 0, pix_cents: 12500 });
+    expect((await um<{ f: string }>("select public.acerto_forma_recebimento($1,$2,10000) f", [baixa.dados.id, inst])).f).toBe("cartao");
+    expect((await rpc(rep, "acerto_cartao_cancelar", { _id: r1.dados.id, _motivo: "errei" })).erro).toContain("já foi conciliado");
+    // estorno da conciliação devolve a reserva
+    const est = await rpc(master, "fin_settlement_reverse", { _settlement: baixa.dados.id, _motivo: "Conciliação errada no teste" });
+    expect(est.erro).toBeNull();
+    expect(await saldos()).toMatchObject({ saldo_cents: 22500, cartao_cents: 10000, pix_cents: 12500 });
+    // valor digitado errado: retira com motivo e o valor volta para "falta lançar"
+    expect((await rpc(rep, "acerto_cartao_cancelar", { _id: r1.dados.id, _motivo: " " })).erro).toContain("motivo");
+    expect((await rpc(rep, "acerto_cartao_cancelar", { _id: r1.dados.id, _motivo: "Valor digitado errado" })).erro).toBeNull();
+    expect(await saldos()).toMatchObject({ saldo_cents: 22500, cartao_cents: 0, pix_cents: 22500 });
+  });
   test("divisão recusa outra carteira, valor acima do saldo e Pix abaixo de R$5", async () => {
     const inst=await novoAcerto();
     const args={ _installment:inst,_forma:"dinheiro",_valor_cents:7000,_chave:crypto.randomUUID(),_payload:{} };

@@ -177,6 +177,112 @@ export type Database = {
         }
         Relationships: []
       }
+      acerto_cartao_baixas: {
+        Row: {
+          cartao_id: string
+          created_at: string
+          id: string
+          settlement_id: string
+          valor_cents: number
+        }
+        ComputedFields: never
+        Insert: {
+          cartao_id: string
+          created_at?: string
+          id?: string
+          settlement_id: string
+          valor_cents: number
+        }
+        Update: {
+          cartao_id?: string
+          created_at?: string
+          id?: string
+          settlement_id?: string
+          valor_cents?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "acerto_cartao_baixas_cartao_id_fkey"
+            columns: ["cartao_id"]
+            isOneToOne: false
+            referencedRelation: "acerto_cartoes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      acerto_cartoes: {
+        Row: {
+          cancelado_em: string | null
+          cancelado_motivo: string | null
+          cancelado_por: string | null
+          chave: string
+          comprovante: string | null
+          conciliado_cents: number
+          created_at: string
+          created_by: string | null
+          cycle_id: string
+          id: string
+          installment_id: string
+          observacao: string | null
+          parcelas: number
+          party_id: string | null
+          status: string
+          valor_cents: number
+        }
+        ComputedFields: never
+        Insert: {
+          cancelado_em?: string | null
+          cancelado_motivo?: string | null
+          cancelado_por?: string | null
+          chave: string
+          comprovante?: string | null
+          conciliado_cents?: number
+          created_at?: string
+          created_by?: string | null
+          cycle_id: string
+          id?: string
+          installment_id: string
+          observacao?: string | null
+          parcelas: number
+          party_id?: string | null
+          status?: string
+          valor_cents: number
+        }
+        Update: {
+          cancelado_em?: string | null
+          cancelado_motivo?: string | null
+          cancelado_por?: string | null
+          chave?: string
+          comprovante?: string | null
+          conciliado_cents?: number
+          created_at?: string
+          created_by?: string | null
+          cycle_id?: string
+          id?: string
+          installment_id?: string
+          observacao?: string | null
+          parcelas?: number
+          party_id?: string | null
+          status?: string
+          valor_cents?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "acerto_cartoes_installment_id_fkey"
+            columns: ["installment_id"]
+            isOneToOne: false
+            referencedRelation: "fin_installment_saldos"
+            referencedColumns: ["installment_id"]
+          },
+          {
+            foreignKeyName: "acerto_cartoes_installment_id_fkey"
+            columns: ["installment_id"]
+            isOneToOne: false
+            referencedRelation: "financial_installments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       acerto_contabil: {
         Row: {
           a_pagar_cents: number | null
@@ -24188,6 +24294,21 @@ export type Database = {
         Args: { _actor: string; _payload: Json; _user: string }
         Returns: Json
       }
+      acerto_cartao_cancelar: {
+        Args: { _id: string; _motivo: string }
+        Returns: Json
+      }
+      acerto_cartao_registrar: {
+        Args: {
+          _chave: string
+          _installment: string
+          _parcelas: number
+          _payload?: Json
+          _valor_cents: number
+        }
+        Returns: Json
+      }
+      acerto_cartao_reservado: { Args: { _inst: string }; Returns: number }
       acerto_cheque_registrar: {
         Args: { _installment: string; _payload: Json }
         Returns: string
@@ -24258,6 +24379,7 @@ export type Database = {
         Args: { _cycle: string; _itens: Json; _observacao?: string }
         Returns: Json
       }
+      acerto_reservado: { Args: { _inst: string }; Returns: number }
       acerto_resetar: { Args: { _cycle: string }; Returns: Json }
       acertos_lista: {
         Args: {

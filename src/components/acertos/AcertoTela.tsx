@@ -206,7 +206,7 @@ export function AcertoTela({ cycle, onClose }: { cycle: string | null; onClose: 
       <DialogContent className="max-h-[96dvh] w-[calc(100%-1rem)] max-w-2xl min-w-0 grid-cols-[minmax(0,1fr)] overflow-x-hidden overflow-y-auto p-3 sm:p-6">
         <DialogHeader className="min-w-0 pr-6 text-left">
           <DialogTitle className="break-words leading-snug">Acerto · {c?.consultora ?? "…"}</DialogTitle>
-          <DialogDescription>
+          <DialogDescription className="sr-only">
             {c?.grupo ? `As ${c.maletas.length} maletas desta remessa fecham juntas: um acerto e um pagamento só. ` : ""}
             Bipe cada peça que VOLTOU. O que não for bipado conta como vendido, pelo preço gravado na remessa.
           </DialogDescription>
@@ -325,8 +325,7 @@ export function AcertoTela({ cycle, onClose }: { cycle: string | null; onClose: 
                     {c.pode.conferir_aqui && (
                       <label className="flex items-start gap-2 rounded-lg border border-border px-3 py-2 text-sm">
                         <input type="checkbox" checked={conferirAqui} onChange={(e) => setConferirAqui(e.target.checked)} className="mt-1" />
-                        <span><strong>As peças estão aqui comigo.</strong> Conferir a maleta agora: as peças voltam para o estoque e a maleta encerra.
-                          <span className="block text-xs text-muted-foreground">Desmarque se a maleta ainda vai voltar para a Lardan.</span></span>
+                        <span><strong>As peças estão aqui comigo.</strong> Conferir a maleta agora: as peças voltam para o estoque e a maleta encerra.</span>
                       </label>
                     )}
                     {!confirmar ? (
@@ -364,6 +363,21 @@ export function AcertoTela({ cycle, onClose }: { cycle: string | null; onClose: 
                 {c.pagamento ? (c.pode.escrever ? <PagamentoAcerto c={c} onPago={() => void q.refetch()} /> : null)
                   : <p className="rounded-lg bg-success/10 px-4 py-3 text-center text-sm font-semibold text-success">Nada a pagar: as clientes já pagaram à Lardan o que ela devia.</p>}
                 {cycle && <RemarcarPecas cycle={cycle} podeEscrever={c.pode.escrever} />}
+                {(() => {
+                  const pg = c.pagamento;
+                  const reservado = (pg?.cheques ?? []).filter((x) => ["em_maos", "depositado"].includes(x.situacao)).reduce((t, x) => t + Number(x.valor_cents), 0)
+                    + (pg?.cartoes ?? []).filter((x) => x.situacao === "a_conciliar").reduce((t, x) => t + Number(x.valor_cents) - Number(x.conciliado_cents), 0);
+                  const cobrando = (pg?.cobrancas ?? []).some((x) => ["PENDING", "OVERDUE"].includes(x.situacao));
+                  const falta = cobrando ? 0 : Math.max(Number(pg?.saldo_cents ?? 0) - reservado, 0);
+                  return (
+                    <div className="space-y-2 border-t border-border pt-3">
+                      {falta > 0 && <p role="status" data-testid="acerto-falta-lancar" className="rounded-lg bg-warning/15 px-3 py-2 text-xs text-warning">Falta lançar {brl(falta)}: se finalizar agora, esse valor fica em aberto nos débitos dela.</p>}
+                      <Button type="button" data-testid="btn-finalizar-acerto" onClick={onClose} className="h-auto w-full whitespace-normal rounded-lg bg-primary px-4 py-3 font-semibold text-primary-foreground">
+                        <CheckCircle2 aria-hidden className="size-4" />Finalizar acerto
+                      </Button>
+                    </div>
+                  );
+                })()}
               </div>
             )}
           </div>

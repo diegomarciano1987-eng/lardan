@@ -3550,6 +3550,20 @@
       "when": 1796925580655,
       "tag": "0506_0506_periodo_fechado_so_dentro_do_mes",
       "breakpoints": true
+    },
+    {
+      "idx": 507,
+      "version": "7",
+      "when": 1796926255184,
+      "tag": "0507_0507_acerto_cartao_maquininha",
+      "breakpoints": true
+    },
+    {
+      "idx": 508,
+      "version": "7",
+      "when": 1796926362430,
+      "tag": "0508_0508_acerto_fatura_nome",
+      "breakpoints": true
     }
   ]
 }

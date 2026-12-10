@@ -377,3 +377,11 @@
 - [x] 12 testes isolados novos + regressão; provas em /mnt/documents/provas-bip-acerto-transferencia-0499.
 - [ ] Publicar — aguarda o Diego.
 - [ ] Maleta 928 (Edlaine, remessa 941): sistema tem 50 peças bipadas na montagem; as peças a mais da bolsa física precisam ser conferidas pelo Daniel (extra na ficha ou peça de outra maleta).
+
+## 10/12 — Acerto: cartão na maquininha, finalizar, Fatura e instruções
+- [x] Cartão de crédito na maquininha no lugar do link de cartão do Asaas (0507).
+- [x] Botão de finalizar no fim da tela de acerto depois de escolher a forma de pagamento.
+- [x] Trocar o nome "Pix a prazo" por "Fatura".
+- [x] Tirar as instruções de uso da tela de acerto.
+- [ ] Publicar — aguarda o Diego.
+- [ ] Lista para o Daniel de cartões da maquininha a conciliar (hoje aparecem no acerto e no histórico do título) — aguarda o Diego dizer se quer.

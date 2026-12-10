@@ -24,7 +24,7 @@ export const acertoCobrar = createServerFn({ method: "POST" })
     if (!d?.installmentId || !/^[0-9a-f-]{36}$/i.test(d.installmentId)) throw new Error("Parcela inválida.");
     if (!["PIX", "CREDIT_CARD", "BOLETO"].includes(d.forma)) throw new Error("Forma inválida.");
     const vencimento = d.forma === "BOLETO" ? String(d.vencimento ?? "") : undefined;
-    if (vencimento !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(vencimento)) throw new Error("Pix a prazo: escolha a data do pagamento.");
+    if (vencimento !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(vencimento)) throw new Error("Fatura: escolha a data do pagamento.");
     const parcelas = d.forma === "CREDIT_CARD" ? Number(d.parcelas ?? 1) : undefined;
     if (parcelas !== undefined && (!Number.isInteger(parcelas) || parcelas < 1 || parcelas > 12)) throw new Error("Cartão: de 1 a 12 parcelas.");
     return { installmentId: d.installmentId, forma: d.forma, parcelas, vencimento };

@@ -1,5 +1,16 @@
 # Roadmap — correções imediatas 17/11
 
+## 10/12 tarde — Asaas em tempo real, aba única e várias entradas (0498)
+
+- [x] Cobrança lançada direto no Asaas entra na ficha pelo aviso, com a pessoa da cliente; rotina da manhã em passos (não terminava desde 13/11).
+- [x] Últimos 50 dias trazidos: 2.654 cobranças relidas, 137 clientes do Asaas ligadas (19 pessoas novas cadastradas), nenhuma cobrança sem pessoa.
+- [x] Cockpit: "Cobranças Asaas" dentro de "Débitos e fiados", com "Criar dívida no Lardan".
+- [x] Extrato: várias entradas contra as dívidas de uma pessoa.
+- [x] 8 testes novos na bancada isolada; telas conferidas como Master, sem gravar nada.
+- [ ] Publicar: a chegada da cliente nova em tempo real e a rotina em passos só valem no site publicado.
+- [ ] Acordos vencidos (6 acordos, 22 cobranças): cancelamento parado até o Diego decidir.
+- [ ] Não conferido: uma conciliação real de várias entradas e a troca da cobrança pelo saldo no Asaas depois de criar a dívida.
+
 ## 10/12 — Peças extras em maleta fechada, tela da maleta e convite do Guilherme (0497)
 
 - [x] Peça extra entra em maleta conferida, em trânsito ou em operação, com a quarta forma "Extra (maleta fechada)"; colaboradora lança dentro da própria carteira.

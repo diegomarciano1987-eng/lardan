@@ -19,6 +19,10 @@ export const sincronizarCobrancasAsaas = createServerFn({ method: "POST" })
       _cap: "finance.receivable.manage",
     } as never);
     if (!pode) throw new Error("Sem permissão.");
-    const { executarSyncAsaas } = await import("./espelho.server");
-    return executarSyncAsaas({ actor: context.userId, de: data.de, ate: data.ate });
+    // 0498: em passos — abre (ou retoma) a sincronização e já anda o primeiro pedaço; o resto termina sozinho em minutos
+    const { abrirSyncAsaas, avancarSyncAsaas } = await import("./espelho.server");
+    await abrirSyncAsaas({ actor: context.userId, de: data.de, ate: data.ate });
+    const r = await avancarSyncAsaas({ maxPaginas: 5, orcamentoMs: 8000 });
+    if (r.ativa && r.erro) throw new Error(r.erro);
+    return { recebidas: r.ativa ? r.lidas : 0, emAndamento: !(r.ativa && r.concluida) };
   });

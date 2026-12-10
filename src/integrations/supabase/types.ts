@@ -1038,6 +1038,7 @@ export type Database = {
           ate: string
           atualizadas: number
           concluido_em: string | null
+          cursor: Json | null
           de: string
           erro: string | null
           filtro: string
@@ -1055,6 +1056,7 @@ export type Database = {
           ate: string
           atualizadas?: number
           concluido_em?: string | null
+          cursor?: Json | null
           de: string
           erro?: string | null
           filtro: string
@@ -1071,6 +1073,7 @@ export type Database = {
           ate?: string
           atualizadas?: number
           concluido_em?: string | null
+          cursor?: Json | null
           de?: string
           erro?: string | null
           filtro?: string
@@ -2507,6 +2510,30 @@ export type Database = {
           party_id?: string
         }
         Relationships: []
+      }
+      asaas_sync_vistas: {
+        Row: {
+          external_id: string
+          run_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          external_id: string
+          run_id: string
+        }
+        Update: {
+          external_id?: string
+          run_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "asaas_sync_vistas_run_id_fkey"
+            columns: ["run_id"]
+            isOneToOne: false
+            referencedRelation: "asaas_charge_sync_runs"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       assinatura_modelos: {
         Row: {
@@ -24279,6 +24306,14 @@ export type Database = {
         Args: { _actor: string; _payload: Json; _saldo: boolean }
         Returns: Json
       }
+      asaas_cobranca_titulo_criar: {
+        Args: {
+          _charge: string
+          _confirmo_divida_nova?: boolean
+          _motivo: string
+        }
+        Returns: Json
+      }
       asaas_conciliacao_automatica: {
         Args: { _actor: string; _executar?: boolean }
         Returns: Json
@@ -24330,6 +24365,10 @@ export type Database = {
         Returns: Json
       }
       asaas_espelho_diferencas: { Args: { _limite?: number }; Returns: Json }
+      asaas_espelho_faltas: {
+        Args: { _account: string; _limite?: number }
+        Returns: Json
+      }
       asaas_espelho_pedir: {
         Args: { _inst: string; _motivo: string }
         Returns: Json
@@ -24735,6 +24774,29 @@ export type Database = {
         Returns: Json
       }
       asaas_smalldata_plano: { Args: { _parties?: string[] }; Returns: Json }
+      asaas_sync_abrir: {
+        Args: {
+          _account: string
+          _actor: string
+          _ate: string
+          _de: string
+          _modo?: string
+        }
+        Returns: Json
+      }
+      asaas_sync_concluir: {
+        Args: { _erro?: string; _run: string }
+        Returns: Json
+      }
+      asaas_sync_conferir: {
+        Args: { _limite?: number; _run: string }
+        Returns: Json
+      }
+      asaas_sync_estado: { Args: { _account: string }; Returns: Json }
+      asaas_sync_pagina: {
+        Args: { _cursor: Json; _paginas?: number; _rows: Json; _run: string }
+        Returns: Json
+      }
       asaas_titulo_ext_livre: { Args: { _external: string }; Returns: string }
       asaas_titulo_fatura_apagada_cancelar: {
         Args: { _charge: string }
@@ -26722,6 +26784,7 @@ export type Database = {
         Args: { _line_id: string; _motivo: string }
         Returns: Json
       }
+      fin_mesa_dividas_pessoa: { Args: { _party: string }; Returns: Json }
       fin_mesa_ligar_transferencia: {
         Args: { _line_id: string; _observacao?: string; _transfer_id: string }
         Returns: Json

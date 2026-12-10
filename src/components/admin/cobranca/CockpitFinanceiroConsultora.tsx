@@ -13,7 +13,7 @@ import { CobrancasAsaasConsultora, useCobrancasAsaas } from "./CobrancasAsaasCon
 import { DividaRepetidaAviso } from "./DividaRepetidaAviso";
 import { CobrancaConsultora, useCobrancaPessoa } from "./CobrancaConsultora";
 
-type Aba = "abertas" | "cobranca" | "asaas" | "recebimentos" | "comissoes" | "maletas" | "fechamentos" | "notas" | "smalldata" | "comercial";
+type Aba = "abertas" | "cobranca" | "recebimentos" | "comissoes" | "maletas" | "fechamentos" | "notas" | "smalldata" | "comercial";
 const TIPO_NF: Record<string, string> = { remessa: "Remessa", devolucao: "Devolução", venda: "Venda", perda: "Perda", retorno: "Retorno", acrescimo: "Acréscimo", devolucao_simbolica: "Devolução simbólica" };
 const SIT_FECH: Record<string, string> = { fechada: "Fechada", aberta: "Na rua", perdida: "Perdida", encerrada: "Acerto encerrado", pendencia: "Com pendência",
   aguardando_pagamento: "Fechada · falta pagar", aguardando_conferencia: "Paga · falta conferir", aberta_app: "Lançando", operacao: "Na rua", recebida: "Na rua", acerto: "Em acerto", expedida: "Enviada", transito: "Em trânsito" };
@@ -44,7 +44,10 @@ export function CockpitFinanceiroConsultora({ partyId, naCobranca }: { partyId: 
   // sem nada no Lardan e com histórico no SmallData: abre direto no SmallData (0149)
   const lardanVazio = !d.parcelas.length && !d.fiado.length && !d.recebimentos.length && !d.maletas.length;
   // sem débito em aberto: abre direto nos fechamentos (0161); sem nada no Lardan e com histórico no SmallData: SmallData (0149)
-  const abaAtual: Aba = aba ?? (d.parcelas.length ? "abertas"
+  // 0498: cobrança do Asaas em aberto e sem título também é débito desta pessoa (uma aba só)
+  const asaasSemTitulo = (asaas.data ?? []).filter((c) => c.aberta && !c.title_id);
+  const asaasSemTituloCents = asaasSemTitulo.reduce((s, c) => s + Number(c.valor_cents), 0);
+  const abaAtual: Aba = aba ?? (d.parcelas.length || asaasSemTitulo.length ? "abertas"
     : (nf.data?.fechamentos.length ?? 0) > 0 ? "fechamentos"
     : lardanVazio && (sd.data?.acertos.length ?? 0) > 0 ? "smalldata" : "abertas");
   const hoje = hojeSP();
@@ -93,13 +96,20 @@ export function CockpitFinanceiroConsultora({ partyId, naCobranca }: { partyId: 
         <Kpi t="Comissões de indicação" v={brl(Number(r.comissao_cents))} />
       </div>
       {sd.data && (sd.data.acertos.length > 0 || Number(sd.data.resumo.fiado_aberto_cents) > 0 || Number(sd.data.resumo.venda_bruta_cents) > 0) && <ResumoSmallData d={sd.data} />}
+      {asaasSemTitulo.length > 0 && (
+        <button type="button" onClick={() => setAba("abertas")} data-testid="aviso-asaas-sem-titulo"
+          className="w-full rounded-xl border border-asaas/50 bg-asaas/5 px-4 py-2.5 text-left text-sm">
+          <b className="text-asaas">Mais {brl(asaasSemTituloCents)} em {asaasSemTitulo.length} {asaasSemTitulo.length === 1 ? "cobrança lançada" : "cobranças lançadas"} direto no Asaas</b>
+          <span className="text-muted-foreground"> · ainda não {asaasSemTitulo.length === 1 ? "é dívida" : "são dívidas"} no Lardan, por isso não {asaasSemTitulo.length === 1 ? "entra" : "entram"} nos números acima.</span>
+        </button>
+      )}
       <p className="text-xs text-muted-foreground">
         Praça: <b>{r.praca ? `${r.praca.codigo} · ${r.praca.nome}` : "Não informada"}</b> · Representante: <b>{r.representante ?? "Não informado"}</b> · Código do cliente: <b>{r.codigo_legado ?? "Não informado"}</b>
         {cobranca.data?.tem ? <> · Cobrança: <button type="button" onClick={() => setAba("cobranca")} className="font-semibold text-primary underline-offset-2 hover:underline">{cobranca.data.codigo ?? "ver"}{r.etapa_cobranca ? ` · ${rotuloEtapa(r.etapa_cobranca)}` : ""}</button></> : r.etapa_cobranca ? <> · Cobrança: <b>{rotuloEtapa(r.etapa_cobranca)}</b></> : null}
       </p>
       <div className="flex flex-wrap gap-1 border-b border-border">
-        {([["abertas", `Débitos e fiados (${d.parcelas.length})`], ...(cobranca.data?.tem ? [["cobranca", `Cobrança (${cobranca.data.codigo ?? "sem número"})`] as const] : []), ["asaas", `Cobranças Asaas (${asaas.data ? asaas.data.filter((c) => c.aberta).length : "…"})`], ["recebimentos", `Pagamentos (${d.recebimentos.length})`], ["comissoes", `Comissões (${d.comissoes.length})`], ["maletas", `Maletas (${d.maletas.length})`], ["comercial", `Consumo comercial (${comercial.data ? comercial.data.total_itens : "…"})`], ["fechamentos", `Fechamentos (${nf.data ? nf.data.fechamentos.length : "…"})`], ["notas", `Notas fiscais (${nf.data ? nf.data.notas.length : "…"})`], ["smalldata", `SmallData (${sd.data ? sd.data.acertos.length + sd.data.fiados.length : "…"})`]] as const).map(([k, t]) => (
-          <button key={k} onClick={() => setAba(k)} data-testid={`aba-${k}`} className={`border-b-2 px-4 py-2 text-sm ${k === "asaas" ? (abaAtual === k ? "rounded-t-[8px] border-asaas bg-asaas font-semibold text-asaas-foreground" : "border-transparent font-semibold text-asaas") : abaAtual === k ? "border-primary text-foreground" : "border-transparent text-muted-foreground"}`}>{t}</button>
+        {([["abertas", `Débitos e fiados (${d.parcelas.length + asaasSemTitulo.length})`], ...(cobranca.data?.tem ? [["cobranca", `Cobrança (${cobranca.data.codigo ?? "sem número"})`] as const] : []), ["recebimentos", `Pagamentos (${d.recebimentos.length})`], ["comissoes", `Comissões (${d.comissoes.length})`], ["maletas", `Maletas (${d.maletas.length})`], ["comercial", `Consumo comercial (${comercial.data ? comercial.data.total_itens : "…"})`], ["fechamentos", `Fechamentos (${nf.data ? nf.data.fechamentos.length : "…"})`], ["notas", `Notas fiscais (${nf.data ? nf.data.notas.length : "…"})`], ["smalldata", `SmallData (${sd.data ? sd.data.acertos.length + sd.data.fiados.length : "…"})`]] as const).map(([k, t]) => (
+          <button key={k} onClick={() => setAba(k)} data-testid={`aba-${k}`} className={`border-b-2 px-4 py-2 text-sm ${abaAtual === k ? "border-primary text-foreground" : "border-transparent text-muted-foreground"}`}>{t}</button>
         ))}
       </div>
       {abaAtual === "abertas" && (d.parcelas.length ? <Tabela cab={["Título", "Descrição", "Origem", "Vencimento", "Valor", "Saldo", "Atraso", "Ações"]} linhas={d.parcelas.map((p) => [
@@ -116,7 +126,8 @@ export function CockpitFinanceiroConsultora({ partyId, naCobranca }: { partyId: 
               Liquidar
             </button>
           ) : null}
-        </div>])} /> : vazio("Sem débitos em aberto."))}
+        </div>])} /> : asaasSemTitulo.length ? null : vazio("Sem débitos em aberto."))}
+      {abaAtual === "abertas" && <CobrancasAsaasConsultora partyId={partyId} leitura={leitura} somente="sem_titulo" onAbrirTitulo={(id, parcela) => setTituloAberto({ id, parcela })} />}
       {abaAtual === "abertas" && fiadoSemAberto.length > 0 && (
         <details className="rounded-xl border border-border bg-card p-4">
           <summary className="cursor-pointer text-sm font-medium">Fiados já quitados ou sem título ({fiadoSemAberto.length})</summary>
@@ -126,7 +137,12 @@ export function CockpitFinanceiroConsultora({ partyId, naCobranca }: { partyId: 
         </details>
       )}
       {abaAtual === "cobranca" && <CobrancaConsultora partyId={partyId} parcelasAbertas={d.parcelas.length} naCobranca={naCobranca} leitura={leitura} onAbrirTitulo={(id) => setTituloAberto({ id })} />}
-      {abaAtual === "asaas" && <CobrancasAsaasConsultora partyId={partyId} leitura={leitura} onAbrirTitulo={(id, parcela) => setTituloAberto({ id, parcela })} />}
+      {abaAtual === "abertas" && (asaas.data?.length ?? 0) > 0 && (
+        <details className="rounded-xl border border-asaas/40 bg-card p-4" data-testid="historico-asaas">
+          <summary className="cursor-pointer text-sm font-semibold text-asaas">Histórico de cobranças no Asaas ({asaas.data!.length})</summary>
+          <div className="mt-3"><CobrancasAsaasConsultora partyId={partyId} leitura={leitura} onAbrirTitulo={(id, parcela) => setTituloAberto({ id, parcela })} /></div>
+        </details>
+      )}
       {abaAtual === "recebimentos" && (d.recebimentos.length ? <Tabela cab={["Data", "Título", "Referência", "Valor"]} linhas={d.recebimentos.map((x) => [
         dataBR(x.data), <AbrirTitulo id={x.title_id} numero={x.titulo} />, x.referencia ?? "—",
         <span className={`font-mono tabular-nums ${x.estorno ? "text-destructive" : ""}`}>{x.estorno ? "− " : ""}{brl(Number(x.valor_cents))}</span>])} /> : vazio("Sem pagamentos registrados."))}

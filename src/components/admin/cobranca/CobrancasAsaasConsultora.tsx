@@ -12,6 +12,7 @@ import { cancelarCobrancaAsaas } from "@/lib/asaas/cancelar-cobranca.functions";
 import { useCapabilities } from "@/lib/capabilities";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
+import { CriarTituloCobrancaAsaas, type CobrancaSemTitulo } from "@/components/admin/financeiro/CriarTituloCobrancaAsaas";
 
 const SITUACAO: Record<string, string> = {
   PENDING: "Aguardando pagamento", OVERDUE: "Vencida", RECEIVED: "Recebida", CONFIRMED: "Confirmada",
@@ -24,8 +25,12 @@ export const chaveCobrancasAsaas = (partyId: string) => ["cob", "cobrancas-asaas
 export const useCobrancasAsaas = (partyId: string) =>
   useQuery({ queryKey: chaveCobrancasAsaas(partyId), queryFn: () => cobrancasAsaasDaPessoa(partyId) });
 
-export function CobrancasAsaasConsultora({ partyId, leitura, onAbrirTitulo }: {
-  partyId: string; leitura: boolean; onAbrirTitulo: (id: string, parcela: string | null) => void;
+/**
+ * 0498: as cobranças do Asaas ficam dentro de "Débitos e fiados". `somente="sem_titulo"` mostra só as que estão
+ * em aberto e ainda não viraram dívida no Lardan (com o botão para criar a dívida); sem a prop, o histórico inteiro.
+ */
+export function CobrancasAsaasConsultora({ partyId, leitura, onAbrirTitulo, somente }: {
+  partyId: string; leitura: boolean; onAbrirTitulo: (id: string, parcela: string | null) => void; somente?: "sem_titulo";
 }) {
   const qc = useQueryClient();
   const q = useCobrancasAsaas(partyId);
@@ -34,6 +39,7 @@ export function CobrancasAsaasConsultora({ partyId, leitura, onAbrirTitulo }: {
   const cancelarFn = useServerFn(cancelarCobrancaAsaas);
   const [cancelando, setCancelando] = React.useState<CobrancaAsaasPessoa | null>(null);
   const [motivo, setMotivo] = React.useState("");
+  const [criando, setCriando] = React.useState<CobrancaSemTitulo | null>(null);
   const hoje = hojeSP();
 
   const cancelar = useMutation({
@@ -56,18 +62,26 @@ export function CobrancasAsaasConsultora({ partyId, leitura, onAbrirTitulo }: {
 
   if (q.isLoading) return <p className="p-5 text-sm text-muted-foreground">Carregando as cobranças do Asaas…</p>;
   if (q.error) return <p className="p-5 text-sm text-destructive">{(q.error as Error).message}</p>;
-  const itens = q.data ?? [];
-  if (!itens.length) return <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">Sem cobranças no Asaas para esta pessoa.</p>;
-  const abertas = itens.filter((c) => c.aberta);
+  const todas = q.data ?? [];
+  const abertas = todas.filter((c) => c.aberta);
   const semTitulo = abertas.filter((c) => !c.title_id);
+  const itens = somente === "sem_titulo" ? semTitulo : todas;
+  if (!itens.length) return somente ? null : <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">Sem cobranças no Asaas para esta pessoa.</p>;
 
   return (
     <div className="space-y-3">
-      <p className="text-xs text-muted-foreground">
-        {abertas.length} em aberto no Asaas, somando <b>{brl(abertas.reduce((s, c) => s + Number(c.valor_cents), 0))}</b>
-        {semTitulo.length > 0 && <> · <b className="text-destructive">{semTitulo.length} sem título no Lardan ({brl(semTitulo.reduce((s, c) => s + Number(c.valor_cents), 0))})</b></>}
-        . Cancelar aqui exclui só a cobrança no Asaas: não dá baixa e não mexe na dívida.
-      </p>
+      {somente === "sem_titulo" ? (
+        <p className="text-sm">
+          <b className="text-asaas">Cobranças no Asaas que ainda não são dívida no Lardan: {semTitulo.length} · {brl(semTitulo.reduce((s, c) => s + Number(c.valor_cents), 0))}</b>
+          <span className="block text-xs text-muted-foreground">Foram lançadas direto no Asaas. Para abater um pagamento recebido por fora, crie a dívida: o Asaas passa a cobrar só o saldo.</span>
+        </p>
+      ) : (
+        <p className="text-xs text-muted-foreground">
+          {abertas.length} em aberto no Asaas, somando <b>{brl(abertas.reduce((s, c) => s + Number(c.valor_cents), 0))}</b>
+          {semTitulo.length > 0 && <> · <b className="text-destructive">{semTitulo.length} sem título no Lardan ({brl(semTitulo.reduce((s, c) => s + Number(c.valor_cents), 0))})</b></>}
+          . Cancelar aqui exclui só a cobrança no Asaas: não dá baixa e não mexe na dívida.
+        </p>
+      )}
       <div className="overflow-auto rounded-xl border border-border bg-card">
         <table className="w-full text-sm">
           <thead className="bg-muted/40 text-left text-xs text-muted-foreground">
@@ -94,6 +108,13 @@ export function CobrancasAsaasConsultora({ partyId, leitura, onAbrirTitulo }: {
                   <span className="block font-mono text-[11px] text-muted-foreground">{c.external_id}</span>
                 </td>
                 <td className="px-4 py-3">
+                  {c.aberta && podeCancelar && !c.acordo && !c.title_id ? (
+                    <button type="button" data-testid="btn-criar-divida-asaas"
+                      className="mb-1 mr-1 rounded-[8px] bg-asaas px-2.5 py-1 text-xs font-semibold text-asaas-foreground hover:opacity-90"
+                      onClick={() => setCriando({ id: c.id, external_id: c.external_id, valor_cents: Number(c.valor_cents), vencimento: c.vencimento })}>
+                      Criar dívida no Lardan
+                    </button>
+                  ) : null}
                   {c.aberta && podeCancelar && !c.acordo ? (
                     <button type="button" data-testid="btn-cancelar-asaas-ficha"
                       className="rounded-[8px] border border-asaas px-2.5 py-1 text-xs font-semibold text-asaas hover:bg-asaas/10"
@@ -132,6 +153,10 @@ export function CobrancasAsaasConsultora({ partyId, leitura, onAbrirTitulo }: {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      <CriarTituloCobrancaAsaas cobranca={criando} onFechar={() => setCriando(null)} onFeito={() => {
+        void qc.invalidateQueries({ queryKey: chaveCobrancasAsaas(partyId) });
+        void qc.invalidateQueries({ queryKey: ["cob", "cockpit-fin", partyId] });
+      }} />
     </div>
   );
 }

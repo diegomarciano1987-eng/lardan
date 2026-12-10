@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-/** Rotina da manhã (agendada no banco): espelha cobranças Asaas, concilia e baixa recebidas. */
+/** Rotina da manhã (agendada no banco): abre a sincronização do dia com o Asaas, encerra acordos vencidos e rastreia os Correios. */
 export const Route = createFileRoute("/api/public/asaas/sync-matinal")({
   server: {
     handlers: {
@@ -22,17 +22,17 @@ export const Route = createFileRoute("/api/public/asaas/sync-matinal")({
         // Domingo: conferência completa (sem teto); demais dias: só a janela dos últimos 45 dias.
         const modo = agoraSP.getUTCDay() === 0 ? "completo" : "diario";
         try {
-          const { executarSyncAsaas } = await import("@/lib/asaas/espelho.server");
-          const r = await executarSyncAsaas({ actor, de: modo === "completo" ? "2020-01-01" : inicio, ate: hoje, ignorarIntervalo: true, modo });
-          // 0282: avisos que chegaram antes da cobrança existir no espelho são processados agora.
-          let fila: unknown;
-          try {
-            const { drenarFilaAsaas } = await import("@/lib/asaas/fila.server");
-            fila = await drenarFilaAsaas(supabaseAdmin as never);
-          } catch (e) { fila = { erro: (e as Error).message }; }
+          // 0498: a sincronização só é aberta aqui; a rotina de minuto (/api/public/asaas/espelho-passo) lê o Asaas
+          // em passos curtos e conclui. De uma vez só ela ficava "executando" sem terminar desde 13/11.
+          // A fila de avisos é processada pela rotina automática do banco a cada 10 minutos.
+          const { abrirSyncAsaas } = await import("@/lib/asaas/espelho.server");
+          const r = await abrirSyncAsaas({ actor, de: modo === "completo" ? "2020-01-01" : inicio, ate: hoje, modo });
           // Acordos sem 1º pagamento até venc. + 5 dias: cancela no Asaas e avisa quem fez o acordo.
-          let acordos: unknown;
-          try {
+          // 10/12/2026: esta etapa não rodava desde 13/11 (a rotina morria antes de chegar aqui) e acumulou 6 acordos.
+          // Fica parada até o Diego decidir se cancela esse acumulado; ligar de novo = trocar para true.
+          const ENCERRAR_ACORDOS_VENCIDOS = false as boolean;
+          let acordos: unknown = { parado: true };
+          if (ENCERRAR_ACORDOS_VENCIDOS) try {
             const { encerrarAcordosVencidos } = await import("@/lib/asaas/cancelar.server");
             acordos = await encerrarAcordosVencidos(actor);
           } catch (e) { acordos = { erro: (e as Error).message }; }
@@ -44,7 +44,7 @@ export const Route = createFileRoute("/api/public/asaas/sync-matinal")({
             const { atualizarRastrosTrocas } = await import("@/lib/correios/troca.functions");
             correios = { maletas: correios, trocas: await atualizarRastrosTrocas() };
           } catch (e) { correios = { erro: (e as Error).message }; }
-          return Response.json({ ok: true, ...r, fila_avisos: fila, acordos_vencidos: acordos, correios });
+          return Response.json({ ok: true, sincronizacao: r, acordos_vencidos: acordos, correios });
         } catch (e) {
           return Response.json({ ok: false, erro: (e as Error).message }, { status: 500 });
         }

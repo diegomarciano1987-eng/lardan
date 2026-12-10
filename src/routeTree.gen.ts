@@ -146,6 +146,7 @@ import { Route as AuthenticatedAdminMaletasIdRouteImport } from './routes/_authe
 import { Route as AuthenticatedAdminMaletasEntradaRouteImport } from './routes/_authenticated/admin/maletas_.entrada'
 import { Route as AuthenticatedAdminMaletasMovimentosRouteImport } from './routes/_authenticated/admin/maletas_.movimentos'
 import { Route as AuthenticatedFinanceiroSimulacaoIdRouteImport } from './routes/_authenticated/financeiro/simulacao.$id'
+import { Route as ApiPublicAsaasEspelhoPassoRouteImport } from './routes/api/public/asaas/espelho-passo'
 import { Route as ApiPublicAsaasExtratoHoraRouteImport } from './routes/api/public/asaas/extrato-hora'
 import { Route as ApiPublicAsaasSaldoSyncRouteImport } from './routes/api/public/asaas/saldo-sync'
 import { Route as ApiPublicAsaasSyncMatinalRouteImport } from './routes/api/public/asaas/sync-matinal'
@@ -946,6 +947,12 @@ const AuthenticatedFinanceiroSimulacaoIdRoute =
     path: '/financeiro/simulacao/$id',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const ApiPublicAsaasEspelhoPassoRoute =
+  ApiPublicAsaasEspelhoPassoRouteImport.update({
+    id: '/api/public/asaas/espelho-passo',
+    path: '/api/public/asaas/espelho-passo',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicAsaasExtratoHoraRoute =
   ApiPublicAsaasExtratoHoraRouteImport.update({
     id: '/api/public/asaas/extrato-hora',
@@ -1252,6 +1259,7 @@ export interface FileRoutesByFullPath {
   '/admin/maletas/entrada': typeof AuthenticatedAdminMaletasEntradaRoute
   '/admin/maletas/movimentos': typeof AuthenticatedAdminMaletasMovimentosRoute
   '/financeiro/simulacao/$id': typeof AuthenticatedFinanceiroSimulacaoIdRoute
+  '/api/public/asaas/espelho-passo': typeof ApiPublicAsaasEspelhoPassoRoute
   '/api/public/asaas/extrato-hora': typeof ApiPublicAsaasExtratoHoraRoute
   '/api/public/asaas/saldo-sync': typeof ApiPublicAsaasSaldoSyncRoute
   '/api/public/asaas/sync-matinal': typeof ApiPublicAsaasSyncMatinalRoute
@@ -1418,6 +1426,7 @@ export interface FileRoutesByTo {
   '/admin/maletas/entrada': typeof AuthenticatedAdminMaletasEntradaRoute
   '/admin/maletas/movimentos': typeof AuthenticatedAdminMaletasMovimentosRoute
   '/financeiro/simulacao/$id': typeof AuthenticatedFinanceiroSimulacaoIdRoute
+  '/api/public/asaas/espelho-passo': typeof ApiPublicAsaasEspelhoPassoRoute
   '/api/public/asaas/extrato-hora': typeof ApiPublicAsaasExtratoHoraRoute
   '/api/public/asaas/saldo-sync': typeof ApiPublicAsaasSaldoSyncRoute
   '/api/public/asaas/sync-matinal': typeof ApiPublicAsaasSyncMatinalRoute
@@ -1588,6 +1597,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/maletas_/entrada': typeof AuthenticatedAdminMaletasEntradaRoute
   '/_authenticated/admin/maletas_/movimentos': typeof AuthenticatedAdminMaletasMovimentosRoute
   '/_authenticated/financeiro/simulacao/$id': typeof AuthenticatedFinanceiroSimulacaoIdRoute
+  '/api/public/asaas/espelho-passo': typeof ApiPublicAsaasEspelhoPassoRoute
   '/api/public/asaas/extrato-hora': typeof ApiPublicAsaasExtratoHoraRoute
   '/api/public/asaas/saldo-sync': typeof ApiPublicAsaasSaldoSyncRoute
   '/api/public/asaas/sync-matinal': typeof ApiPublicAsaasSyncMatinalRoute
@@ -1758,6 +1768,7 @@ export interface FileRouteTypes {
     | '/admin/maletas/entrada'
     | '/admin/maletas/movimentos'
     | '/financeiro/simulacao/$id'
+    | '/api/public/asaas/espelho-passo'
     | '/api/public/asaas/extrato-hora'
     | '/api/public/asaas/saldo-sync'
     | '/api/public/asaas/sync-matinal'
@@ -1924,6 +1935,7 @@ export interface FileRouteTypes {
     | '/admin/maletas/entrada'
     | '/admin/maletas/movimentos'
     | '/financeiro/simulacao/$id'
+    | '/api/public/asaas/espelho-passo'
     | '/api/public/asaas/extrato-hora'
     | '/api/public/asaas/saldo-sync'
     | '/api/public/asaas/sync-matinal'
@@ -2093,6 +2105,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/maletas_/entrada'
     | '/_authenticated/admin/maletas_/movimentos'
     | '/_authenticated/financeiro/simulacao/$id'
+    | '/api/public/asaas/espelho-passo'
     | '/api/public/asaas/extrato-hora'
     | '/api/public/asaas/saldo-sync'
     | '/api/public/asaas/sync-matinal'
@@ -2191,6 +2204,7 @@ export interface RootRouteChildren {
   SemijoiasIndexRoute: typeof SemijoiasIndexRoute
   ApiPublicGaConfigRoute: typeof ApiPublicGaConfigRoute
   ApiPublicIndexnowRoute: typeof ApiPublicIndexnowRoute
+  ApiPublicAsaasEspelhoPassoRoute: typeof ApiPublicAsaasEspelhoPassoRoute
   ApiPublicAsaasExtratoHoraRoute: typeof ApiPublicAsaasExtratoHoraRoute
   ApiPublicAsaasSaldoSyncRoute: typeof ApiPublicAsaasSaldoSyncRoute
   ApiPublicAsaasSyncMatinalRoute: typeof ApiPublicAsaasSyncMatinalRoute
@@ -3177,6 +3191,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedFinanceiroSimulacaoIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/api/public/asaas/espelho-passo': {
+      id: '/api/public/asaas/espelho-passo'
+      path: '/api/public/asaas/espelho-passo'
+      fullPath: '/api/public/asaas/espelho-passo'
+      preLoaderRoute: typeof ApiPublicAsaasEspelhoPassoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/asaas/extrato-hora': {
       id: '/api/public/asaas/extrato-hora'
       path: '/api/public/asaas/extrato-hora'
@@ -3706,6 +3727,7 @@ const rootRouteChildren: RootRouteChildren = {
   SemijoiasIndexRoute: SemijoiasIndexRoute,
   ApiPublicGaConfigRoute: ApiPublicGaConfigRoute,
   ApiPublicIndexnowRoute: ApiPublicIndexnowRoute,
+  ApiPublicAsaasEspelhoPassoRoute: ApiPublicAsaasEspelhoPassoRoute,
   ApiPublicAsaasExtratoHoraRoute: ApiPublicAsaasExtratoHoraRoute,
   ApiPublicAsaasSaldoSyncRoute: ApiPublicAsaasSaldoSyncRoute,
   ApiPublicAsaasSyncMatinalRoute: ApiPublicAsaasSyncMatinalRoute,

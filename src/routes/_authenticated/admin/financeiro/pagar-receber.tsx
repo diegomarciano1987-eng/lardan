@@ -622,7 +622,9 @@ function PainelAsaas({ de, ate }: { de: string; ate: string }) {
   const m = useMutation({
     mutationFn: () => sync({ data: { de, ate } }),
     onSuccess: (r) => {
-      toast.success(`Asaas: ${r.recebidas} lidas, ${r.inseridas} novas · ${r.vinculadas} conciliadas automaticamente · ${r.baixas} baixa(s)${r.ambiguas ? ` · ${r.ambiguas} para conferir` : ""}.`);
+      toast.success(r.emAndamento
+        ? `Asaas: ${r.recebidas} cobranças lidas até agora. A sincronização continua sozinha e termina em poucos minutos.`
+        : `Asaas: sincronização concluída, ${r.recebidas} cobranças lidas nesta etapa.`);
       void qc.invalidateQueries({ queryKey: ["fin-pagar-receber"] });
       void qc.invalidateQueries({ queryKey: ["fin-overview"] });
       void qc.invalidateQueries({ queryKey: ["asaas-sync-ultima"] });

@@ -128,13 +128,24 @@ export const Route = createFileRoute("/api/public/asaas/webhook")({
           // sem parcela ligada: tenta reconhecer pela pessoa (CPF) e valor e já baixar
           try {
             const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-            const { data: ch } = await supabaseAdmin.from("asaas_charges").select("id, installment_id")
+            const { data: ch } = await supabaseAdmin.from("asaas_charges").select("id, installment_id, party_id, customer_external_id")
               .eq("account_id", conta.id).eq("external_id", txt(pagamento["id"])).maybeSingle();
+            // 0498: cobrança lançada direto no Asaas para uma cliente que o espelho ainda não conhece —
+            // busca a cliente agora (nome e CPF) para a cobrança cair na ficha da pessoa certa
+            if (ch && !ch.party_id && ch.customer_external_id) {
+              const { count } = await supabaseAdmin.from("asaas_customers").select("id", { count: "exact", head: true })
+                .eq("account_id", conta.id).eq("external_id", ch.customer_external_id);
+              if (!count) {
+                const { garantirClienteDaCobranca } = await import("@/lib/asaas/espelho.server");
+                await garantirClienteDaCobranca(ch.customer_external_id);
+              }
+            }
             if (ch && !ch.installment_id) {
               const { data: cfg } = await supabaseAdmin.from("consultora_cobranca_config" as never).select("ator_user_id").limit(1).maybeSingle();
               const actor = (cfg as { ator_user_id: string } | null)?.ator_user_id;
               if (actor) {
                 await supabaseAdmin.rpc("asaas_clientes_cadastrar" as never, { _actor: actor } as never);
+                if (!ch.party_id) await supabaseAdmin.rpc("asaas_espelho_faltas" as never, { _account: conta.id, _limite: 1 } as never);
                 const { data: conc } = await supabaseAdmin.rpc("asaas_conciliar_cobranca" as never, { _charge: ch.id, _actor: actor } as never);
                 processado = { evento: processado, conciliacao: conc };
               }

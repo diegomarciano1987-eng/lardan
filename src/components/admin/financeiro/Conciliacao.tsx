@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { LayoutPanelLeft, Scale, Upload, X } from "lucide-react";
 import { faltaConciliar, palpiteDaLinha } from "@/lib/mesa-conciliacao";
 import { AlvarasMesa } from "@/components/admin/financeiro/AlvarasMesa";
+import { DividasPessoaLote } from "@/components/admin/financeiro/DividasPessoaLote";
 import { supabase } from "@/integrations/supabase/client";
 import { MesaConciliacao } from "@/components/admin/financeiro/MesaConciliacao";
 import { TransferenciasExtrato } from "@/components/admin/financeiro/TransferenciasExtrato";
@@ -408,8 +409,16 @@ function PainelLote({
     enabled: podeAlvara,
   });
   const judicialSugerido = (palpites.data ?? []).map((p) => p.judicial).find((j) => !!j) ?? null;
-  const [caminho, setCaminho] = React.useState<"parcelas" | "judicial" | null>(null);
-  const modo = !podeAlvara ? "parcelas" : (caminho ?? (judicialSugerido ? "judicial" : "parcelas"));
+  // 0498: várias entradas da mesma pessoa abatem as dívidas dela (caminho padrão quando são só recebimentos)
+  const podePessoa = soEntradas && caps.includes("finance.reconcile");
+  const [caminho, setCaminho] = React.useState<"pessoa" | "parcelas" | "judicial" | null>(null);
+  const padrao = podeAlvara && judicialSugerido ? "judicial" : podePessoa ? "pessoa" : "parcelas";
+  const modo = caminho === null || (caminho === "judicial" && !podeAlvara) || (caminho === "pessoa" && !podePessoa) ? padrao : caminho;
+  const caminhos = [
+    ...(podePessoa ? [["pessoa", "Débitos de uma pessoa", "Abater da dívida dela, da mais antiga para a mais nova"] as const] : []),
+    ["parcelas", "Parcelas parecidas", "Títulos com valor e data próximos"] as const,
+    ...(podeAlvara ? [["judicial", "Acordo judicial / alvará", "Um alvará pago em várias entradas"] as const] : []),
+  ];
 
   const sugestoes = useQuery({
     queryKey: ["fin-sugestoes-lote", linhas.map((l) => l.id).sort()],
@@ -476,9 +485,9 @@ function PainelLote({
         ))}
       </ul>
 
-      {podeAlvara && (
-        <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Caminho da conciliação das linhas selecionadas">
-          {([["parcelas", "Parcelas em aberto", "Títulos e parcelas parecidos"], ["judicial", "Acordo judicial / alvará", "Um alvará pago em várias entradas"]] as const).map(([v, r, d]) => (
+      {caminhos.length > 1 && (
+        <div className="grid gap-2" role="radiogroup" aria-label="Caminho da conciliação das linhas selecionadas">
+          {caminhos.map(([v, r, d]) => (
             <button key={v} type="button" role="radio" aria-checked={modo === v} onClick={() => setCaminho(v)}
               className={`rounded-[10px] border p-3 text-left text-sm transition ${modo === v ? "border-primary bg-primary/10 text-ledger-text" : "border-line-soft text-ledger-muted hover:text-ledger-text"}`}>
               <span className="flex items-center gap-2 font-semibold">{v === "judicial" && <Scale aria-hidden className="size-4" />}{r}</span>
@@ -495,7 +504,9 @@ function PainelLote({
         </div>
       )}
 
-      <div className={modo === "judicial" ? "hidden" : "space-y-3"}>
+      {modo === "pessoa" && <DividasPessoaLote linhas={linhas} onFeito={() => { onMudou(); onFechar(); }} />}
+
+      <div className={modo !== "parcelas" ? "hidden" : "space-y-3"}>
         <p className="ledger-eyebrow">Parcelas candidatas</p>
         {sugestoes.isLoading && <Skeleton className="h-20 w-full" />}
         {sugestoes.data && sugestoes.data.length === 0 && (

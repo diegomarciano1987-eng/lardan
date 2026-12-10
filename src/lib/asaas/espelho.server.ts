@@ -209,3 +209,145 @@ export async function releCobrancasProducao(ids: string[]): Promise<CobrancaReli
     pagamento: (x["paymentDate"] as string | null) ?? (x["clientPaymentDate"] as string | null) ?? null,
   }));
 }
+
+// ---------------------------------------------------------------------------------------------
+// 0498 — sincronização em passos curtos. A rotina de uma vez só ficava "executando" sem terminar
+// desde 13/11; agora cada chamada lê poucas páginas, grava a posição no banco e a próxima continua.
+// ---------------------------------------------------------------------------------------------
+type Servico = { rpc: (fn: string, args: Record<string, unknown>) => PromiseLike<{ data: unknown; error: { message: string } | null }>;
+  from: (t: string) => any }; // eslint-disable-line @typescript-eslint/no-explicit-any
+
+async function servico(): Promise<Servico> {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  return supabaseAdmin as unknown as Servico;
+}
+const chamar = async <T>(db: Servico, fn: string, args: Record<string, unknown>): Promise<T> => {
+  const r = await db.rpc(fn, args);
+  if (r.error) throw new Error(r.error.message);
+  return r.data as T;
+};
+const semChave = (m: string) => m.replace(/\$aact_[A-Za-z0-9_]+/g, "[oculto]").slice(0, 300);
+
+type Cursor = { passo: number; offset: number; conferidas: number };
+type EstadoSync = { id: string; de: string; ate: string; filtro: string; cursor: Cursor; iniciado_por: string | null };
+const CONFERIR_POR_DIA = 120;
+
+const passadasDe = (e: EstadoSync): Record<string, string>[] =>
+  e.filtro === "todas"
+    ? [{}]
+    : [
+        { "dateCreated[ge]": e.de, "dateCreated[le]": e.ate },
+        { "paymentDate[ge]": e.de, "paymentDate[le]": e.ate },
+        { "dueDate[ge]": e.de },
+        { status: "OVERDUE" },
+        { status: "DUNNING_REQUESTED" },
+      ];
+
+/** Abre a sincronização do dia (ou devolve a que já está em andamento). Não chama o Asaas. */
+export async function abrirSyncAsaas(p: { actor: string; de: string; ate: string; modo?: "diario" | "completo" }) {
+  const db = await servico();
+  return chamar<{ id: string; ja_aberta: boolean }>(db, "asaas_sync_abrir", {
+    _account: CONTA_PRODUCAO, _actor: p.actor, _de: p.de, _ate: p.ate, _modo: p.modo ?? "diario" });
+}
+
+/**
+ * Anda um pedaço da sincronização em andamento: poucas páginas da lista do Asaas, depois a conferência
+ * uma a uma das abertas que a lista não trouxe (excluídas somem da lista) e, no fim, a conciliação oficial.
+ * Cada página é gravada junto com a posição; se a chamada for cortada, a próxima continua do mesmo ponto.
+ */
+export async function avancarSyncAsaas(p: { maxPaginas?: number; orcamentoMs?: number } = {}) {
+  const chave = process.env["ASAAS_PRODUCAO_LARDAN"];
+  if (!chave) throw new Error("Chave do Asaas de produção não configurada.");
+  const db = await servico();
+  const inicio = Date.now();
+  const est = await chamar<EstadoSync | null>(db, "asaas_sync_estado", { _account: CONTA_PRODUCAO });
+  if (!est) return { ativa: false as const };
+  const passadas = passadasDe(est);
+  let c: Cursor = { passo: est.cursor?.passo ?? 0, offset: est.cursor?.offset ?? 0, conferidas: est.cursor?.conferidas ?? 0 };
+  let paginas = 0, lidas = 0;
+  const max = p.maxPaginas ?? 4, orcamento = p.orcamentoMs ?? 3500;
+  try {
+    while (paginas < max && Date.now() - inicio < orcamento) {
+      const filtro = passadas[c.passo];
+      if (filtro) {
+        const qs = new URLSearchParams({ ...filtro, limit: "100", offset: String(c.offset) });
+        const j = (await getAsaas(chave, `/payments?${qs}`)) as { data: Record<string, unknown>[]; hasMore: boolean };
+        const fim = !j.hasMore || j.data.length === 0 || c.offset / 100 >= LIMITE_PAGINAS_POR_PASSADA;
+        c = fim ? { ...c, passo: c.passo + 1, offset: 0 } : { ...c, offset: c.offset + j.data.length };
+        await chamar(db, "asaas_sync_pagina", { _run: est.id, _rows: j.data, _cursor: c, _paginas: 1 });
+        paginas++; lidas += j.data.length;
+        continue;
+      }
+      if (c.conferidas < CONFERIR_POR_DIA) {
+        const ids = await chamar<string[]>(db, "asaas_sync_conferir", { _run: est.id, _limite: Math.min(8, CONFERIR_POR_DIA - c.conferidas) });
+        const atuais: Record<string, unknown>[] = [];
+        for (const id of ids) {
+          try { atuais.push(await getAsaas(chave, `/payments/${encodeURIComponent(id)}`)); } catch { /* fica para a próxima rodada */ }
+        }
+        c = { ...c, conferidas: ids.length ? c.conferidas + ids.length : CONFERIR_POR_DIA };
+        await chamar(db, "asaas_sync_pagina", { _run: est.id, _rows: atuais, _cursor: c, _paginas: 0 });
+        lidas += atuais.length;
+        break; // um lote de conferência por chamada
+      }
+      const fim = await chamar<{ recebidas: number; inseridas: number; atualizadas: number }>(db, "asaas_sync_concluir", { _run: est.id, _erro: null });
+      let conciliacao: unknown = null;
+      if (est.iniciado_por) {
+        const r = await db.rpc("asaas_conciliacao_automatica", { _actor: est.iniciado_por, _executar: true });
+        conciliacao = r.error ? { erro: r.error.message } : r.data;
+      }
+      return { ativa: true as const, concluida: true as const, paginas, lidas, total: fim, conciliacao };
+    }
+    return { ativa: true as const, concluida: false as const, paginas, lidas, cursor: c };
+  } catch (e) {
+    // não fecha a execução: a próxima chamada tenta de novo do ponto gravado (a abertura seguinte encerra as paradas)
+    return { ativa: true as const, concluida: false as const, paginas, lidas, erro: semChave((e as Error).message) };
+  }
+}
+
+/**
+ * O que ainda falta para a cobrança aparecer na ficha da pessoa: a cliente do Asaas que não está no espelho
+ * (sem ela não se sabe de quem é a cobrança) e a cobrança de avisos que ficaram presos. Só leitura no Asaas.
+ */
+export async function resolverFaltasEspelho(p: { actor: string; limite?: number }) {
+  const chave = process.env["ASAAS_PRODUCAO_LARDAN"];
+  if (!chave) throw new Error("Chave do Asaas de produção não configurada.");
+  const db = await servico();
+  const f = await chamar<{ clientes: string[]; cobrancas: string[]; ligar: boolean; herdaram_pessoa: number }>(
+    db, "asaas_espelho_faltas", { _account: CONTA_PRODUCAO, _limite: p.limite ?? 4 });
+  let clientes = 0, cobrancas = 0;
+  for (const id of f.clientes) {
+    if (await trazerClienteAsaas(chave, db, id)) clientes++;
+  }
+  const atuais: Record<string, unknown>[] = [];
+  for (const id of f.cobrancas) {
+    try { atuais.push(await getAsaas(chave, `/payments/${encodeURIComponent(id)}`)); } catch { /* próxima rodada */ }
+  }
+  if (atuais.length) {
+    await chamar(db, "asaas_espelho_upsert", { _account_id: CONTA_PRODUCAO, _rows: atuais });
+    cobrancas = atuais.length;
+  }
+  let ligadas: unknown = null;
+  if (clientes > 0 || f.ligar) {
+    const r = await db.rpc("asaas_clientes_cadastrar", { _actor: p.actor });
+    ligadas = r.error ? { erro: r.error.message } : r.data;
+  }
+  return { clientes, cobrancas, herdaram_pessoa: f.herdaram_pessoa, ligadas };
+}
+
+/** Lê uma cliente no Asaas e guarda no espelho (nome, documento e e-mail), para achar a pessoa pelo CPF. */
+export async function trazerClienteAsaas(chave: string, db: Servico, id: string): Promise<boolean> {
+  if (!/^cus_[A-Za-z0-9]{4,40}$/.test(id)) return false;
+  let c: Record<string, unknown>;
+  try { c = await getAsaas(chave, `/customers/${encodeURIComponent(id)}`); } catch { return false; }
+  const { error } = await db.from("asaas_customers").upsert({
+    account_id: CONTA_PRODUCAO, external_id: id, name: c["name"] ?? null, doc: c["cpfCnpj"] ?? null, email: c["email"] ?? null, raw: c,
+  }, { onConflict: "account_id,external_id", ignoreDuplicates: true });
+  return !error;
+}
+
+/** Webhook: a cobrança acabou de entrar e a cliente dela ainda não está no espelho. */
+export async function garantirClienteDaCobranca(customerExternalId: string): Promise<boolean> {
+  const chave = process.env["ASAAS_PRODUCAO_LARDAN"];
+  if (!chave) return false;
+  return trazerClienteAsaas(chave, await servico(), customerExternalId);
+}

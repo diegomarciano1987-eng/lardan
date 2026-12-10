@@ -138,3 +138,31 @@ export const microtarifasConciliar = (conta: string, ate?: string) =>
 /** Reconhece a linha pelo histórico do Asaas (a lista não traz o tipo bruto). */
 export const ehMicrotarifa = (historico: string | null | undefined) =>
   /^Taxa de notificação por (WhatsApp|robô de voz)/i.test(historico ?? "");
+
+/**
+ * 0498: dívidas em aberto de uma pessoa (da mais antiga para a mais nova) e as cobranças dela no Asaas que ainda
+ * não têm título — para abater várias entradas do extrato de uma vez. Somente leitura.
+ */
+export type DividasPessoa = {
+  party_id: string; party_nome: string; party_code: string | null; judicial: boolean;
+  parcelas: { installment_id: string; vencimento: string; titulo: string; titulo_numero: string | null; aberto_cents: number; em_acordo: boolean; cobranca_asaas_cents: number | null }[];
+  sem_titulo: { charge_id: string; external_id: string; valor_cents: number; vencimento: string | null; descricao: string | null; acordo: boolean }[];
+};
+export const dividasDaPessoa = (party: string) => rpc<DividasPessoa>("fin_mesa_dividas_pessoa", { _party: party });
+
+/** 0498: cobrança lançada direto no Asaas vira dívida no Lardan por decisão de quem gerencia contas a receber (motivo registrado). */
+export const criarTituloDaCobranca = (charge: string, motivo: string, confirmoDividaNova: boolean) =>
+  rpc<{ title_id: string; installment_id: string; valor_cents: number }>("asaas_cobranca_titulo_criar", {
+    _charge: charge, _motivo: motivo, _confirmo_divida_nova: confirmoDividaNova });
+
+/** Distribui um valor pelas dívidas, da mais antiga para a mais nova; parcela em acordo fica de fora. */
+export function distribuirPorAntiguidade(valor: number, parcelas: { installment_id: string; aberto_cents: number; em_acordo: boolean }[]) {
+  let resto = Math.max(valor, 0);
+  const out: Record<string, number> = {};
+  for (const p of parcelas) {
+    if (p.em_acordo || resto <= 0) continue;
+    const v = Math.min(p.aberto_cents, resto);
+    if (v > 0) { out[p.installment_id] = v; resto -= v; }
+  }
+  return { alocacoes: out, sobra: resto };
+}

@@ -3,7 +3,9 @@
  * Os números vêm do mesmo motor da pré-baixa (o que o Fechar grava). As vendas pelo app no Asaas aparecem
  * separadas: pagas à Lardan (abatem), aguardando pagamento (ainda não abatem) e as que ficaram com a consultora.
  */
-import { AlertTriangle, CalendarClock, Smartphone } from "lucide-react";
+import * as React from "react";
+import { AlertTriangle, CalendarClock, ChevronDown, Smartphone } from "lucide-react";
+import { NomePeca } from "@/components/NomePeca";
 import type { Conferido } from "@/lib/acertos";
 
 export const brl = (c: number | null | undefined) => (Number(c ?? 0) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -32,6 +34,18 @@ export function ConferidoResumo({ c }: { c: Conferido }) {
   const proxima = c.faixas.find((f) => f.min_cents > Number(k.base_faixa_cents));
   const usadoAdi = c.adiantamentos.reduce((s, a) => s + Number(a.usado_neste_cents), 0);
   const adiantado = Number(k.adiantado_consultora_cents ?? 0) || usadoAdi;
+  // peças vendidas (somando as maletas do acerto), abertas ao clicar no número de Vendidas
+  const [verVendidas, setVerVendidas] = React.useState(false);
+  const vendidas = React.useMemo(() => {
+    const m = new Map<string, { variant_id: string; nome: string; qtd: number; app: number; preco: number }>();
+    for (const i of c.itens) {
+      if (Number(i.vendida) <= 0) continue;
+      const a = m.get(i.variant_id) ?? { variant_id: i.variant_id, nome: `${i.produto}${i.variante && i.variante !== i.produto ? ` · ${i.variante}` : ""}`, qtd: 0, app: 0, preco: Number(i.preco_cents) };
+      a.qtd += Number(i.vendida); a.app += Math.min(Number(i.app), Number(i.vendida));
+      m.set(i.variant_id, a);
+    }
+    return [...m.values()].sort((x, y) => x.nome.localeCompare(y.nome, "pt-BR"));
+  }, [c.itens]);
   return (
     <div className="space-y-4 text-sm">
       {/* ciclo */}
@@ -47,12 +61,36 @@ export function ConferidoResumo({ c }: { c: Conferido }) {
 
       {/* peças */}
       <div className="grid grid-cols-3 gap-2 text-center">
-        {[["Enviadas", c.pecas.enviadas], ["Voltaram", c.pecas.devolvidas], ["Vendidas", c.pecas.vendidas]].map(([r, n]) => (
-          <div key={r as string} className="rounded-lg border border-border px-2 py-2">
-            <p className="text-xl font-bold tabular-nums">{n as number}</p><p className="text-xs text-muted-foreground">{r as string}</p>
+        {([["Enviadas", c.pecas.enviadas], ["Voltaram", c.pecas.devolvidas]] as const).map(([r, n]) => (
+          <div key={r} className="rounded-lg border border-border px-2 py-2">
+            <p className="text-xl font-bold tabular-nums">{n}</p><p className="text-xs text-muted-foreground">{r}</p>
           </div>
         ))}
+        <button type="button" data-testid="btn-ver-vendidas" aria-expanded={verVendidas} aria-controls="acerto-pecas-vendidas" disabled={vendidas.length === 0}
+          onClick={() => setVerVendidas((v) => !v)}
+          className={`rounded-lg border px-2 py-2 transition-colors ${verVendidas ? "border-primary bg-primary/10" : "border-border hover:border-primary/60"} disabled:cursor-default disabled:hover:border-border`}>
+          <span className="block text-xl font-bold tabular-nums">{c.pecas.vendidas}</span>
+          <span className="flex items-center justify-center gap-1 text-xs text-muted-foreground">Vendidas{vendidas.length > 0 && <ChevronDown aria-hidden className={`size-3.5 transition-transform ${verVendidas ? "rotate-180" : ""}`} />}</span>
+          {vendidas.length > 0 && <span className="block text-[11px] text-primary">{verVendidas ? "recolher" : "ver peças"}</span>}
+        </button>
       </div>
+      {verVendidas && vendidas.length > 0 && (
+        <section id="acerto-pecas-vendidas" data-testid="acerto-pecas-vendidas" className="rounded-lg border border-border">
+          <h3 className="px-3 pt-3 font-semibold">Peças vendidas · {c.pecas.vendidas} peça(s)</h3>
+          <ul className="mt-2 max-h-72 divide-y divide-border overflow-auto">
+            {vendidas.map((v) => (
+              <li key={v.variant_id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-3 py-2">
+                <span className="min-w-0">
+                  <span className="block truncate font-medium"><NomePeca variantId={v.variant_id} nome={v.nome} /></span>
+                  <span className="text-xs text-muted-foreground">{v.qtd} × {brl(v.preco)}{v.app > 0 ? ` · ${v.app} pelo app` : ""}</span>
+                </span>
+                <span className="shrink-0 tabular-nums font-semibold">{brl(v.qtd * v.preco)}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="flex justify-between gap-3 border-t border-border px-3 py-2 font-semibold"><span>Total das peças vendidas</span><span className="tabular-nums">{brl(vendidas.reduce((t, v) => t + v.qtd * v.preco, 0))}</span></p>
+        </section>
+      )}
 
       {/* vendas pelo app */}
       <section className="rounded-lg border-2 border-primary/40 p-3">

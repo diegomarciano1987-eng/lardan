@@ -416,6 +416,22 @@ describe("pagamento combinado do acerto", () => {
     // com a cobrança aberta, a data só muda depois de o financeiro cancelar
     expect((await rpc(rep, "acerto_prazo_definir", { _installment: inst, _vencimento: dia(30) })).erro).toContain("Já existe cobrança aberta");
   });
+  test("0506 — várias formas no mesmo acerto: dinheiro + dois cheques + Pix a prazo pelo que sobra", async () => {
+    const inst = await novoAcerto(), prazo = dia(15); // total 225,00
+    const din = await rpc<{ saldo_restante_cents: number }>(rep, "acerto_dinheiro_receber", { _installment: inst, _valor_cents: 5000, _chave: crypto.randomUUID(), _obs: null });
+    expect(din.erro).toBeNull(); expect(Number(din.dados.saldo_restante_cents)).toBe(17500);
+    for (const [n, v] of [[`V1${marca}`, 7000], [`V2${marca}`, 3000]] as const)
+      expect((await rpc(rep, "acerto_cheque_registrar", { _installment: inst, _payload: { numero: n, banco: "001", emitente_nome: "Pessoa de teste", valor_cents: v, bom_para: dia(10) } })).erro).toBeNull();
+    // cheque acima do que falta lançar é recusado
+    expect((await rpc(rep, "acerto_cheque_registrar", { _installment: inst, _payload: { numero: `V3${marca}`, banco: "001", emitente_nome: "Pessoa de teste", valor_cents: 7600, bom_para: dia(10) } })).erro).toContain("passa do saldo");
+    const s = await rpc<{ saldo_cents: number; cheques_cents: number; pix_cents: number }>(rep, "acerto_pagamento_saldos", { _installment: inst });
+    expect(s.dados).toMatchObject({ saldo_cents: 17500, cheques_cents: 10000, pix_cents: 7500 });
+    expect((await rpc(rep, "acerto_prazo_definir", { _installment: inst, _vencimento: prazo })).erro).toBeNull();
+    const prep = await rpcServico<{ id: string }>("acerto_asaas_preparar", { _actor: master.uid, _user: rep.uid, _payload: { installment_id: inst, billing_type: "BOLETO", due_date: prazo } });
+    expect(prep.erro).toBeNull();
+    const it = await um<{ v: number; due: string; f: string }>("select value_cents v, due_date::text due, billing_type f from asaas_charge_intents where id=$1", [prep.dados.id]);
+    expect(Number(it.v)).toBe(7500); expect(it.due).toBe(prazo); expect(it.f).toBe("BOLETO"); // o Pix a prazo cobra só o que sobrou
+  });
   test("divisão recusa outra carteira, valor acima do saldo e Pix abaixo de R$5", async () => {
     const inst=await novoAcerto();
     const args={ _installment:inst,_forma:"dinheiro",_valor_cents:7000,_chave:crypto.randomUUID(),_payload:{} };

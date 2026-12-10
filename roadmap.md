@@ -6,7 +6,10 @@
 - [x] Botão "Resetar acerto" na tela de bipagem.
 - [x] Quinto botão "Pix a prazo" no pagamento: boleto com Pix para a data escolhida, até 90 dias.
 - [ ] Publicar para valer no site.
-- [ ] Não conferido: gerar um Pix a prazo real no Asaas (nenhum acerto fechado aguardando pagamento hoje).
+- [x] Card "Vendidas" do fechamento abre a lista das peças vendidas.
+- [x] Receber em várias formas: dinheiro e cheques um a um e o restante em uma forma pelo Asaas (0506).
+- [ ] Cartão e Pix no mesmo acerto (duas cobranças do Asaas): aguardando resposta do Diego.
+- [ ] Não conferido: gerar um Pix a prazo real no Asaas e lançar dinheiro/cheque num acerto real.
 
 ## 10/12 fim da tarde — trava judicial, Pix com CPF, tela da maleta, remarcar peça e título do site (0501–0503)
 

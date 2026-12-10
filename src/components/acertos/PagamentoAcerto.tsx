@@ -1,5 +1,7 @@
 /**
  * 0444 — Tela de pagamento do acerto: Pix à vista, cartão (1x a 12x; até 3x sem juros), dinheiro e cheque.
+ * 0506 — Várias formas no mesmo acerto: dinheiro e cheques entram um a um (quantos precisar) e o que sobrar sai pelo Asaas
+ *        em UMA forma (Pix à vista, Pix a prazo ou cartão), sempre pelo saldo oficial que o banco recalcula.
  * 0504 — Pix a prazo: boleto com Pix para a data escolhida (até 90 dias); fica como débito em aberto da consultora até pagar.
  * Representante: dinheiro sai no recibo dele (conta "Retido Representante"). Equipe: conta "Caixa Acertos".
  * O pagamento pelo Asaas baixa sozinho quando o Asaas avisa; dinheiro e cheque ficam registrados na hora.
@@ -18,7 +20,6 @@ import { SmartSelect } from "@/components/premium/SmartSelect";
 import { DateField } from "@/components/premium/DateField";
 import { useServerFn } from "@tanstack/react-start";
 import { brl, dataBR } from "@/components/acertos/ConferidoResumo";
-import { PagamentoCombinado } from "./PagamentoCombinado";
 import { partePixAcerto } from "@/lib/acerto-misto";
 
 type Aba = "pix" | "prazo" | "cartao" | "dinheiro" | "cheque";
@@ -37,17 +38,18 @@ export function PagamentoAcerto({ c, onPago }: { c: Conferido; onPago: () => voi
   const pg = c.pagamento;
   const saldo = Number(pg?.saldo_cents ?? 0);
   const [aba, setAba] = React.useState<Aba>("pix");
-  const [combinado, setCombinado] = React.useState(false);
   const custodia = (pg?.cheques ?? []).filter((q) => ["em_maos", "depositado"].includes(q.situacao)).reduce((s, q) => s + Number(q.valor_cents), 0);
   const disponivel = partePixAcerto(saldo, custodia);
+  const recebido = (pg?.recebimentos ?? []).reduce((t, r) => t + Number(r.valor_cents), 0);
+  const linkAberto = (pg?.cobrancas ?? []).some((x) => ["PENDING", "OVERDUE"].includes(x.situacao));
   const [parcelas, setParcelas] = React.useState(1);
   const [prazo, setPrazo] = React.useState("");
   const erroPrazo = !prazo ? null : prazo <= emDias(0) ? "Escolha uma data depois de hoje." : prazo > emDias(PIX_PRAZO_MAX_DIAS) ? `A data pode ser no máximo ${PIX_PRAZO_MAX_DIAS} dias à frente.` : null;
   const [link, setLink] = React.useState<ResultadoCobrancaAcerto | null>(null);
-  const [valor, setValor] = React.useState((saldo / 100).toFixed(2).replace(".", ","));
+  const [valor, setValor] = React.useState("");
   const [obs, setObs] = React.useState("");
   const chave = React.useRef(crypto.randomUUID());
-  const [chq, setChq] = React.useState({ numero: "", banco: "", agencia: "", conta: "", emitente_nome: "", valor: (saldo / 100).toFixed(2).replace(".", ","), bom_para: "" });
+  const [chq, setChq] = React.useState({ numero: "", banco: "", agencia: "", conta: "", emitente_nome: "", valor: "", bom_para: "" });
   const depois = () => { void qc.invalidateQueries({ queryKey: ["acertos"] }); void qc.invalidateQueries({ queryKey: ["rep"] }); onPago(); };
 
   const cobrar = useMutation({
@@ -59,7 +61,9 @@ export function PagamentoAcerto({ c, onPago }: { c: Conferido; onPago: () => voi
     mutationFn: () => acertoDinheiro((pg?.installment_id ?? ""), reais(valor), chave.current, obs),
     onSuccess: (r) => {
       chave.current = crypto.randomUUID();
-      toast.success(r.repetido ? "Este recebimento já estava registrado." : `Dinheiro registrado. Falta ${brl(r.saldo_restante_cents)}.`);
+      const resta = Math.max(Number(r.saldo_restante_cents) - custodia, 0);
+      toast.success(r.repetido ? "Este recebimento já estava registrado." : resta > 0 ? `Dinheiro registrado. Falta ${brl(resta)}: lance a próxima forma.` : "Dinheiro registrado. Acerto quitado.");
+      setValor(""); setObs(""); setChq((q) => ({ ...q, valor: "" }));
       if (r.quem === "representante" && (r as unknown as Recibo).numero) imprimirRecibo(r as unknown as Recibo);
       if (r.aviso_asaas) toast.info("Havia link do Asaas aberto: a cobrança recebeu uma tarefa para cancelar.");
       depois();
@@ -69,7 +73,12 @@ export function PagamentoAcerto({ c, onPago }: { c: Conferido; onPago: () => voi
   const cheque = useMutation({
     mutationFn: () => acertoCheque((pg?.installment_id ?? ""), { numero: chq.numero, banco: chq.banco, agencia: chq.agencia, conta: chq.conta,
       emitente_nome: chq.emitente_nome, valor_cents: reais(chq.valor), bom_para: chq.bom_para }),
-    onSuccess: () => { toast.success("Cheque registrado e ligado a este acerto. Quando compensar, o acerto baixa sozinho."); depois(); },
+    onSuccess: () => {
+      const resta = Math.max(disponivel - reais(chq.valor), 0);
+      toast.success(resta > 0 ? `Cheque registrado. Falta ${brl(resta)}: lance a próxima forma.` : "Cheque registrado. Quando compensar, o acerto baixa sozinho.");
+      setChq({ numero: "", banco: "", agencia: "", conta: "", emitente_nome: "", valor: "", bom_para: "" }); setValor("");
+      depois();
+    },
     onError: (e: Error) => toast.error(e.message),
   });
   const copiar = (t: string) => { void navigator.clipboard?.writeText(t).then(() => toast.success("Copiado.")); };
@@ -79,10 +88,12 @@ export function PagamentoAcerto({ c, onPago }: { c: Conferido; onPago: () => voi
 
   return (
     <div className="space-y-3 text-sm">
-      <div className="rounded-lg bg-primary/10 px-4 py-3 text-center">
-        <p className="text-xs uppercase tracking-wide text-muted-foreground">Falta receber</p>
-        <p className="text-2xl font-bold tabular-nums">{brl(saldo)}</p>
-      </div>
+      <dl className="grid grid-cols-3 gap-2 text-center" data-testid="acerto-pagamento-resumo">
+        <div className="rounded-lg border border-border px-2 py-2"><dt className="text-xs text-muted-foreground">Total do acerto</dt><dd className="font-bold tabular-nums">{brl(saldo + recebido)}</dd></div>
+        <div className="rounded-lg border border-border px-2 py-2"><dt className="text-xs text-muted-foreground">Já lançado</dt><dd className="font-bold tabular-nums">{brl(recebido + custodia)}</dd>
+          {custodia > 0 && <dd className="text-[11px] text-muted-foreground">{brl(custodia)} em cheque a compensar</dd>}</div>
+        <div className="rounded-lg bg-primary/10 px-2 py-2"><dt className="text-xs uppercase tracking-wide text-muted-foreground">Falta lançar</dt><dd className="text-xl font-bold tabular-nums">{brl(disponivel)}</dd></div>
+      </dl>
 
       {(pg.recebimentos.length > 0 || pg.cheques.length > 0 || pg.cobrancas.length > 0) && (
         <ul className="space-y-1 rounded-lg border border-border px-3 py-2 text-xs">
@@ -97,17 +108,15 @@ export function PagamentoAcerto({ c, onPago }: { c: Conferido; onPago: () => voi
 
       {saldo <= 0 ? <p className="rounded-lg bg-success/10 px-4 py-3 text-center font-semibold text-success">Acerto quitado.</p> : (
         <>
-          <div className="grid grid-cols-2 gap-2" aria-label="Divisão do pagamento">
-            <Button variant={combinado ? "outline" : "default"} onClick={() => { setCombinado(false); setLink(null); }}>Um meio</Button>
-            <Button variant={combinado ? "default" : "outline"} onClick={() => { setCombinado(true); setLink(null); }}>Dois meios</Button>
-          </div>
-          {custodia > 0 && <p className="text-xs text-muted-foreground">{brl(custodia)} em cheques aguardando compensação · disponível para Asaas {brl(disponivel)}.</p>}
-          {combinado && <PagamentoCombinado installment={pg.installment_id} saldo={saldo} custodia={custodia} onRegistrado={depois} onPix={() => cobrar.mutate("PIX")} gerando={cobrar.isPending} temCobranca={pg.cobrancas.some((x) => !["DELETED", "REFUNDED", "CANCELED", "RECEIVED", "CONFIRMED", "RECEIVED_IN_CASH"].includes(x.situacao))} />}
-          {!combinado && <>
+          {disponivel <= 0 ? <p className="rounded-lg bg-muted px-4 py-3 text-center font-semibold">Tudo lançado: falta só os cheques compensarem.</p> : <>
+          <p className="rounded-lg bg-muted px-3 py-2 text-xs" data-testid="acerto-varias-formas">
+            <strong>Pode dividir em quantas formas precisar.</strong> Lance primeiro o dinheiro e os cheques, um de cada vez, com o valor de cada um. O que sobrar sai em <strong>uma</strong> forma pelo Asaas: Pix à vista, Pix a prazo ou cartão.
+          </p>
+          {linkAberto && <p role="alert" className="rounded-lg bg-warning/15 px-3 py-2 text-xs text-warning">Já existe link do Asaas aberto para este acerto. Se receber dinheiro ou cheque agora, o financeiro recebe uma tarefa para cancelar o link e gerar outro pelo saldo.</p>}
           <div role="tablist" className="grid grid-cols-3 gap-1 rounded-lg bg-muted p-1 sm:grid-cols-5">
             {ABAS.map(({ k, rot, Icon }) => (
-              <Button key={k} role="tab" aria-selected={aba === k} type="button" onClick={() => { setAba(k); setLink(null); }}
-                className={`h-auto min-h-14 flex flex-col items-center gap-0.5 rounded-lg px-1 py-2 text-xs font-semibold ${aba === k ? "bg-background shadow" : "text-muted-foreground"}`}>
+              <Button key={k} role="tab" aria-selected={aba === k} type="button" variant={aba === k ? "default" : "ghost"} onClick={() => { setAba(k); setLink(null); }}
+                className={`h-auto min-h-14 flex flex-col items-center gap-0.5 rounded-lg px-1 py-2 text-xs font-semibold ${aba === k ? "shadow" : "text-muted-foreground"}`}>
                 <Icon aria-hidden className="size-4" />{rot}
               </Button>
             ))}
@@ -115,7 +124,7 @@ export function PagamentoAcerto({ c, onPago }: { c: Conferido; onPago: () => voi
 
           {aba === "pix" && (
             <div className="space-y-2">
-              <p className="text-muted-foreground">Gera o Pix do saldo pelo Asaas da Lardan. A baixa entra sozinha quando ela pagar.</p>
+              <p className="text-muted-foreground">Gera o Pix do que falta lançar pelo Asaas da Lardan. A baixa entra sozinha quando ela pagar.</p>
               <Button type="button" disabled={cobrar.isPending || disponivel < 500} onClick={() => cobrar.mutate("PIX")} className="h-auto w-full whitespace-normal rounded-lg bg-asaas px-4 py-3 font-semibold text-asaas-foreground disabled:opacity-50">
                 {cobrar.isPending ? "Gerando…" : `Gerar Pix de ${brl(disponivel)}`}
               </Button>
@@ -167,14 +176,14 @@ export function PagamentoAcerto({ c, onPago }: { c: Conferido; onPago: () => voi
 
           {aba === "dinheiro" && (
             <div className="space-y-2">
-              <label className="block"><span className="text-xs text-muted-foreground">Valor recebido (R$)</span>
-                <input inputMode="decimal" value={valor} onChange={(e) => setValor(e.target.value)} className="mt-1 h-11 w-full rounded-lg border border-border bg-background px-3 tabular-nums" /></label>
+              <label className="block"><span className="text-xs text-muted-foreground">Valor recebido em dinheiro (R$) · falta lançar {brl(disponivel)}</span>
+                <input inputMode="decimal" placeholder="0,00" data-testid="valor-dinheiro" value={valor} onChange={(e) => setValor(e.target.value)} className="mt-1 h-11 w-full rounded-lg border border-border bg-background px-3 tabular-nums" /></label>
               <label className="block"><span className="text-xs text-muted-foreground">Observação (opcional)</span>
                 <input value={obs} onChange={(e) => setObs(e.target.value)} className="mt-1 h-11 w-full rounded-lg border border-border bg-background px-3" /></label>
               <Button type="button" disabled={dinheiro.isPending || !(reais(valor) > 0)} onClick={() => dinheiro.mutate()} className="h-auto w-full whitespace-normal rounded-lg bg-primary px-4 py-3 font-semibold text-primary-foreground disabled:opacity-50">
                 {dinheiro.isPending ? "Registrando…" : `Recebi ${brl(reais(valor) || 0)} em dinheiro`}
               </Button>
-              <p className="text-xs text-muted-foreground">Pode receber uma parte em dinheiro e o resto em Pix, cartão ou cheque.</p>
+              <Button type="button" variant="outline" onClick={() => setValor((disponivel / 100).toFixed(2).replace(".", ","))} className="h-auto w-full whitespace-normal rounded-lg px-3 py-2 text-xs">Usar tudo que falta: {brl(disponivel)}</Button>
             </div>
           )}
 
@@ -189,13 +198,10 @@ export function PagamentoAcerto({ c, onPago }: { c: Conferido; onPago: () => voi
               <Button type="button" disabled={cheque.isPending} onClick={() => cheque.mutate()} className="h-auto col-span-2 whitespace-normal rounded-lg bg-primary px-4 py-3 font-semibold text-primary-foreground disabled:opacity-50">
                 {cheque.isPending ? "Registrando…" : "Registrar cheque"}
               </Button>
-              <p className="col-span-2 text-xs text-muted-foreground">O cheque fica em custódia ligado a este acerto; o saldo só baixa quando compensar.</p>
+              <p className="col-span-2 text-xs text-muted-foreground">O cheque fica em custódia ligado a este acerto; o saldo só baixa quando compensar. Pode registrar mais de um cheque.</p>
             </div>
           )}
           </>}
-          {combinado && link?.url && <div className="flex gap-2 rounded-lg border border-border p-3"><Button variant="outline" onClick={() => copiar(link.url ?? "")}><Copy />Copiar link Pix</Button><a href={link.url} target="_blank" rel="noreferrer" className="flex items-center gap-2 text-asaas"><ExternalLink className="size-4" />Abrir Pix</a></div>}
-          {combinado && link?.qr && <img src={link.qr} alt="QR Code do Pix combinado" className="mx-auto size-48" />}
-          {combinado && link?.copia && <Button variant="outline" className="w-full" onClick={() => copiar(link.copia ?? "")}><Copy />Copiar Pix</Button>}
         </>
       )}
     </div>

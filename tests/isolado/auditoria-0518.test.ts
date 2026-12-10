@@ -3,7 +3,7 @@
  *  - desfazer a baixa com peça remarcada é recusado (antes a peça ficava em duas maletas e era cobrada duas vezes);
  *  - remarcar / lançar peça extra com a maleta nova já entregue pelo representante não trava a confirmação da consultora;
  *  - maleta que recebeu peça remarcada não passa para outra consultora (a peça está com a dona antiga);
- *  - praça da semana do app do representante considera as maletas antigas (SmallData);
+ *  - acertos da semana do app do representante: só maletas do Lardan Cloud (nada do sistema anterior);
  *  - fluxo do Daniel ponta a ponta: acerto → remarcar → consultora recebe → próximo acerto cobra a remarcada uma vez só.
  */
 import { beforeAll, describe, expect, test } from "bun:test";
@@ -156,8 +156,8 @@ describe("auditoria — peça extra com a maleta nova na mão do representante",
   });
 });
 
-describe("auditoria — praça da semana com maletas antigas (SmallData)", () => {
-  test("semana só com maleta antiga na rua: a praça aparece e a maleta não vira 'outra praça'", async () => {
+describe("acertos da semana: só maletas do Lardan Cloud", () => {
+  test("maleta antiga do sistema anterior (SmallData) não entra na lista nem na contagem", async () => {
     const eva = await criarConta({ nome: `ra-eva-${marca}`, papeis: ["consultora"], comParty: true });
     const praca2 = (await ler<{ id: string }>(master, `select (public.praca_criar($1)).id`, [`Praça RA2 ${marca}`])).linhas[0]!.id;
     await adm.unsafe(`insert into public.party_roles (party_id, role) values ($1,'consultora') on conflict do nothing`, [eva.partyId]);
@@ -169,8 +169,8 @@ describe("auditoria — praça da semana com maletas antigas (SmallData)", () =>
     await adm.unsafe(`insert into public.legado_remessas (numero, vencimento, status) values ($1, $2::date + 2, 'aberta')`, [rem, seg]);
     await adm.unsafe(`insert into public.legado_maletas (remessa, codcli, kit, tipo, pecas_enviadas, valor_enviado_cents) values ($1,$2,7,'remessa',10,50000)`, [rem, cod]);
     const s = await ok<{ pracas: { id: string }[]; itens: { fonte: string; party_id: string; outra_praca: boolean }[] }>(rep, "rep_semana", { _rep: rep.partyId, _inicio: seg });
-    expect(s.pracas.map((p) => p.id)).toContain(praca2);
-    expect(s.itens.find((i) => i.fonte === "smalldata" && i.party_id === eva.partyId)).toMatchObject({ outra_praca: false });
+    expect(s.itens.some((i) => i.fonte === "smalldata")).toBe(false);
+    expect(s.itens.some((i) => i.party_id === eva.partyId)).toBe(false);
   });
 });
 

@@ -33,6 +33,7 @@ export function AcertosSemana({ rep, gestao }: { rep: string; gestao: boolean })
   const metaA = s.meta?.acertos ?? null;
   const aFazer = s.itens.filter((i) => !i.feito && (outras || !i.outra_praca));
   const feitos = s.itens.filter((i) => i.feito);
+  const lista = aba === "fazer" ? aFazer : feitos;
   const praca = nomesPracas(s.pracas);
 
   return (
@@ -60,7 +61,7 @@ export function AcertosSemana({ rep, gestao }: { rep: string; gestao: boolean })
       <ChipsSemana semanas={s.semanas} inicio={s.inicio} onEscolher={(d) => setInicio(d)} />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Abas op={[["fazer", "A fazer", s.itens.filter((i) => !i.feito && !i.outra_praca).length], ["feitos", "Feitos", feitos.length]]} valor={aba} set={setAba} />
+        <Abas op={[["fazer", "A fazer", aFazer.length], ["feitos", "Feitos", feitos.length]]} valor={aba} set={setAba} />
         {aba === "fazer" && ind.outras_pracas > 0 && (
           <label className="flex items-center gap-2 text-sm text-muted-foreground">
             <input type="checkbox" className="size-4" checked={outras} onChange={(e) => setOutras(e.target.checked)} />
@@ -70,11 +71,21 @@ export function AcertosSemana({ rep, gestao }: { rep: string; gestao: boolean })
       </div>
 
       <div className="rounded-2xl border border-border bg-card">
-        {(aba === "fazer" ? aFazer : feitos).length === 0 ? (
+        {lista.length > 0 && (
+          <p data-testid="total-lista" className="flex flex-wrap items-baseline gap-x-2 border-b border-border px-4 py-3">
+            <strong className="font-display text-2xl tabular-nums">{lista.length}</strong>
+            <span className="text-sm text-muted-foreground">
+              {aba === "fazer" ? `acerto${lista.length === 1 ? "" : "s"} a fazer` : `acerto${lista.length === 1 ? "" : "s"} feito${lista.length === 1 ? "" : "s"}`}
+              {` · ${dm(s.inicio)} a ${dm(s.fim)}`}
+              {aba === "fazer" ? ` · ${brl(lista.reduce((t, i) => t + Number(i.valor_cents ?? 0), 0))} em maletas` : ""}
+            </span>
+          </p>
+        )}
+        {lista.length === 0 ? (
           <div className="p-4"><Vazio>{aba === "fazer" ? "Nenhum acerto para fazer nesta semana." : "Nenhum acerto feito nesta semana ainda."}</Vazio></div>
         ) : (
           <ul className="divide-y divide-border">
-            {(aba === "fazer" ? aFazer : feitos).map((i) => (
+            {lista.map((i) => (
               <Linha key={`${i.cycle_id ?? i.maleta}-${i.party_id}`} i={i} onAcerto={() => i.cycle_id && setAcerto(i.cycle_id)} onPromissoria={() => setPromissoria(i)} onEntregue={recarregar} />
             ))}
           </ul>

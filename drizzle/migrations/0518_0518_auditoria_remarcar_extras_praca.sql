@@ -7,8 +7,8 @@
 --    consultora confirmar): criava uma "entrega" nova e a consultora não conseguia mais confirmar a maleta
 --    ("Existe uma entrega mais recente para esta maleta"). Agora, havendo entrega em aberto, a peça entra na maleta
 --    sem abrir outra entrega (ela já entra recebida, como antes).
--- 3. App do representante: a praça da semana também considera as maletas antigas (SmallData) com acerto na semana.
---    Sem isso, nas semanas só de maletas antigas a praça vinha vazia e tudo aparecia como "outra praça".
+-- 3. App do representante: a lista de acertos da semana mostra só maletas do Lardan Cloud (remessas e maletas feitas
+--    no sistema novo). As maletas antigas do sistema anterior apareciam com acertos de outubro/novembro já passados.
 -- Nada aqui mexe em dinheiro ou estoque já lançado; só fecha os dois caminhos acima.
 
 DO $patch$
@@ -62,25 +62,102 @@ BEGIN
   END IF;
 END $patch$;
 
--- 3) praça da semana: remessas Lardan + maletas antigas (SmallData) ainda na rua com acerto na semana
-create or replace function public.rep_pracas_da_semana(_rep uuid, _seg date)
-returns jsonb language sql stable security definer set search_path to 'public' as $$
-  select coalesce(jsonb_agg(distinct jsonb_build_object('id', x.id, 'nome', x.nome)), '[]'::jsonb)
-    from (
-      select pc.id, pc.nome
-        from remessas r join cob_pracas pc on pc.id = r.praca_id
-       where r.id in (select public.rep_remessas_ids(_rep))
-         and r.data_acerto between _seg and _seg + 6
-      union
-      select pc.id, pc.nome
-        from legado_remessas lr
-        join legado_maletas m on m.remessa = lr.numero and m.tipo = 'remessa' and m.fechamento is null and m.fechamento_smalldata is null
-        cross join lateral (select lc.party_id from legado_consultoras lc where lc.codcli = m.codcli
-                            union select pl.party_id from party_codigos_legados pl where pl.sistema = 'cliente' and pl.codigo = m.codcli::text) q
-        join consultant_profiles cp on cp.party_id = q.party_id and cp.representative_party_id = _rep
-        join cob_pracas pc on pc.id = cp.praca_id
-       where lr.vencimento between _seg and _seg + 6
-         and public.legado_maleta_na_rua(m.remessa, m.codcli)
-    ) x
-$$;
-revoke all on function public.rep_pracas_da_semana(uuid, date) from public, anon, authenticated;
+-- 3) Acertos da semana: só maletas do Lardan Cloud (Daniel, 10/12). As maletas antigas do sistema anterior (SmallData)
+--    não entram mais na lista nem na contagem; a praça da semana continua sendo a das remessas do Lardan Cloud.
+create or replace function public.rep_semana(_rep uuid, _inicio date default null)
+returns jsonb language plpgsql stable security definer set search_path to 'public' as $$
+declare
+  hoje date := (now() at time zone 'America/Sao_Paulo')::date;
+  seg date := public.rep_semana_seg(coalesce(_inicio, hoje));
+  dom date;
+  pracas jsonb; praca_ids uuid[]; itens jsonb; semanas jsonb; meta record; ind jsonb;
+begin
+  if not public.rep_portal_pode(_rep) then raise exception 'Sem acesso a esta carteira.' using errcode = '42501'; end if;
+  dom := seg + 6;
+  pracas := public.rep_pracas_da_semana(_rep, seg);
+  select coalesce(array_agg((x->>'id')::uuid), '{}') into praca_ids from jsonb_array_elements(pracas) x;
+
+  with base as (
+    -- maletas Lardan da carteira (as mesmas de rep_maletas_carteira) + as que fecharam na semana
+    select c.id as cycle_id, 'lardan'::text as fonte, c.consultora_party_id as party_id, p.display_name as consultora, p.code as codigo,
+           k.code as maleta, r.numero as remessa, coalesce(r.praca_id, cp.praca_id) as praca_id,
+           public.kit_data_acerto(c) as acerto,
+           (select coalesce(sum(b.qty_accepted), 0) from kit_balances b where b.cycle_id = c.id) as pecas,
+           c.reference_total_cents as valor_cents, c.status::text as status_maleta,
+           pb.id as pb_id, pb.grupo_id,
+           (coalesce(pb.fechada_em, pb.conferida_em, pb.encerrada_em) at time zone 'America/Sao_Paulo')::date as feito_dia,
+           case when pb.id is not null and coalesce(pb.fechada_em, pb.conferida_em, pb.encerrada_em) is not null then public.rep_acerto_valores(pb) end as valores,
+           i.info_acerto
+      from kit_cycles c
+      join consultant_profiles cp on cp.party_id = c.consultora_party_id and cp.representative_party_id = _rep
+      join kits k on k.id = c.kit_id join parties p on p.id = c.consultora_party_id
+      left join remessas r on r.id = c.remessa_id
+      left join kit_pre_baixas pb on pb.cycle_id = c.id and pb.status <> 'cancelada'
+      left join remessa_informacoes i on i.remessa_id = c.remessa_id and i.consultora_party_id = c.consultora_party_id
+     where c.status in ('recebida','operacao','acerto','encerrada')
+  ), sel as (
+    select b.*,
+           (b.feito_dia is not null) as feito,
+           (b.feito_dia is null and b.acerto < seg) as atrasado,
+           (b.feito_dia is null and b.acerto < seg and not (b.praca_id = any(praca_ids))) as outra_praca
+      from base b
+     where (b.feito_dia between seg and dom)
+        or (b.feito_dia is null and b.status_maleta <> 'encerrada' and b.acerto is not null and b.acerto <= dom)
+  ), todos as (
+    select s.cycle_id, s.fonte, s.party_id, s.consultora, s.codigo, s.maleta, s.remessa, s.praca_id, s.acerto, s.pecas, s.valor_cents,
+           s.feito, s.feito_dia, s.atrasado, s.outra_praca, s.valores, s.info_acerto, s.grupo_id
+      from sel s
+  )
+  select coalesce(jsonb_agg(jsonb_build_object(
+      'cycle_id', t.cycle_id, 'fonte', t.fonte, 'party_id', t.party_id, 'consultora', t.consultora, 'codigo', t.codigo,
+      'maleta', t.maleta, 'remessa', t.remessa, 'praca', (select nome from cob_pracas where id = t.praca_id),
+      'acerto', t.acerto, 'dias', t.acerto - hoje, 'atrasado', t.atrasado, 'outra_praca', t.outra_praca,
+      'pecas', t.pecas, 'valor_cents', t.valor_cents, 'feito', t.feito, 'feito_dia', t.feito_dia,
+      'vendido_cents', (t.valores->>'bruto_cents')::bigint, 'recebido_cents', (t.valores->>'recebido_cents')::bigint,
+      'endereco', public.rep_endereco_txt(t.party_id), 'telefone', public.rep_telefone(t.party_id),
+      'saldo_devedor_cents', public.kit_debito_vencido(t.party_id),
+      'info_acerto', t.info_acerto,
+      'nova', (select jsonb_build_object('cycle_id', n.id, 'maleta', nk.code, 'remessa', nr.numero, 'status', n.status::text,
+                  'pecas', n.quantity_total, 'valor_cents', n.reference_total_cents,
+                  'com_rep', (n.custodian_party_id = _rep and n.status::text = 'transito'),
+                  'entregue', (n.status::text in ('recebida','operacao','acerto','encerrada')
+                               or exists (select 1 from kit_transfers tt where tt.cycle_id = n.id and tt.to_party_id = n.consultora_party_id and tt.status::text in ('transito','entregue'))),
+                  'promissoria_assinada', (exists (select 1 from assinaturas_digitais d where d.cycle_id = n.id and d.party_id = n.consultora_party_id
+                                                    and d.tipo = 'promissoria' and d.status = 'assinado' and d.invalidada_em is null)
+                                           or exists (select 1 from promissorias_papel pp where pp.cycle_id = n.id and pp.party_id = n.consultora_party_id and pp.cancelada_em is null)))
+                 from kit_cycles n join kits nk on nk.id = n.kit_id left join remessas nr on nr.id = n.remessa_id
+                where n.consultora_party_id = t.party_id and (t.cycle_id is null or n.id <> t.cycle_id)
+                  and n.status::text in ('conferida','expedida','transito','recebida','operacao')
+                  and (t.cycle_id is null or n.created_at > (select kc.created_at from kit_cycles kc where kc.id = t.cycle_id))
+                order by n.created_at desc limit 1)
+    ) order by t.feito, t.outra_praca, t.acerto nulls last, t.consultora), '[]'::jsonb)
+    into itens from todos t;
+
+  select * into meta from rep_metas where rep_party_id = _rep;
+
+  select jsonb_build_object(
+      'vendido_cents', coalesce(sum((x->>'vendido_cents')::bigint) filter (where (x->>'feito')::boolean), 0),
+      'recebido_cents', coalesce(sum((x->>'recebido_cents')::bigint) filter (where (x->>'feito')::boolean), 0),
+      'feitos', count(*) filter (where (x->>'feito')::boolean),
+      'total', count(*) filter (where (x->>'feito')::boolean or not (x->>'outra_praca')::boolean),
+      'faltam', count(*) filter (where not (x->>'feito')::boolean and not (x->>'outra_praca')::boolean),
+      'atrasados', count(*) filter (where not (x->>'feito')::boolean and (x->>'atrasado')::boolean and not (x->>'outra_praca')::boolean),
+      'faltam_valor_cents', coalesce(sum((x->>'valor_cents')::bigint) filter (where not (x->>'feito')::boolean and not (x->>'outra_praca')::boolean), 0),
+      'outras_pracas', count(*) filter (where (x->>'outra_praca')::boolean))
+    into ind from jsonb_array_elements(itens) x;
+
+  -- chips de semana: 4 para trás e 4 para frente, com a praça de cada uma (só semanas com remessa)
+  select coalesce(jsonb_agg(jsonb_build_object('inicio', s, 'fim', s + 6, 'atual', s = public.rep_semana_seg(hoje),
+           'pracas', public.rep_pracas_da_semana(_rep, s)) order by s), '[]'::jsonb)
+    into semanas
+    from generate_series(public.rep_semana_seg(hoje) - 28, public.rep_semana_seg(hoje) + 28, interval '7 days') g(t)
+    cross join lateral (select g.t::date as s) z
+   where jsonb_array_length(public.rep_pracas_da_semana(_rep, z.s)) > 0 or z.s = public.rep_semana_seg(hoje) or z.s = seg;
+
+  return jsonb_build_object('inicio', seg, 'fim', dom, 'hoje', hoje, 'atual', seg = public.rep_semana_seg(hoje),
+    'pracas', pracas, 'semanas', semanas,
+    'meta', case when meta.rep_party_id is null then null else jsonb_build_object('vendido_cents', meta.meta_vendido_cents, 'acertos', meta.meta_acertos) end,
+    'indicadores', ind, 'itens', itens);
+end $$;
+revoke all on function public.rep_semana(uuid, date) from public, anon;
+grant execute on function public.rep_semana(uuid, date) to authenticated;

@@ -32,7 +32,13 @@ export function TermosMaleta({ cycleId, titulo = "Termo de recebimento" }: { cyc
   const abrir = useServerFn(linkTermo);
   const link = useMutation({
     mutationFn: (v: { requestId: string; tipo: "original" | "assinado" }) => abrir({ data: v }),
-    onSuccess: (r) => (r.ok ? window.open(r.url, "_blank", "noopener") : toast.error(r.erro)),
+    onSuccess: (r) => {
+      if (!r.ok) return void toast.error(r.erro);
+      const bytes = Uint8Array.from(atob(r.base64), (c) => c.charCodeAt(0));
+      const url = URL.createObjectURL(new Blob([bytes], { type: r.tipo }));
+      window.open(url, "_blank", "noopener");
+      window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    },
   });
   if (!q.data || q.data.termos.length === 0) return null;
   return (

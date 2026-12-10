@@ -93,7 +93,7 @@ export const iniciarAssinatura = createServerFn({ method: "POST" })
     }
   });
 
-/** Link temporário (5 min) para o termo original ou assinado — só quem enxerga a maleta. */
+/** Entrega o termo original ou assinado dentro da própria resposta — só quem enxerga a maleta agora. Sem link que continue valendo depois. */
 export const linkTermo = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) => z.object({ requestId: z.string().uuid(), tipo: z.enum(["original", "assinado"]) }).parse(d))
@@ -107,9 +107,10 @@ export const linkTermo = createServerFn({ method: "POST" })
     const caminho = data.tipo === "assinado" ? r?.signed_path : r?.pdf_path;
     if (!caminho) return { ok: false as const, erro: "Arquivo indisponível." };
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const s = await supabaseAdmin.storage.from("termos-maleta").createSignedUrl(caminho, 60);
-    if (s.error) return { ok: false as const, erro: "Arquivo indisponível." };
-    return { ok: true as const, url: s.data.signedUrl };
+    const s = await supabaseAdmin.storage.from("termos-maleta").download(caminho);
+    if (s.error || !s.data) return { ok: false as const, erro: "Arquivo indisponível." };
+    const base64 = Buffer.from(await s.data.arrayBuffer()).toString("base64");
+    return { ok: true as const, base64, tipo: s.data.type || "application/pdf" };
   });
 
 /** Situação da integração para quem administra (sem revelar segredos). */

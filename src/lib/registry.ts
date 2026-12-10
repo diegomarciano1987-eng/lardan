@@ -352,9 +352,8 @@ export async function saveAddress(partyId: string, a: Partial<PartyAddress>) {
 }
 
 export async function saveConsultant(partyId: string, p: Partial<ConsultantProfile>) {
-  const { error } = await supabase
-    .from("consultant_profiles")
-    .upsert({ party_id: partyId, ...p }, { onConflict: "party_id" });
+  // 0523: os dados de repasse não são legíveis direto na tabela; a gravação passa pela rotina protegida.
+  const { error } = await supabase.rpc("consultant_profile_salvar" as never, { _party: partyId, _dados: p } as never);
   if (error) throw error;
 }
 

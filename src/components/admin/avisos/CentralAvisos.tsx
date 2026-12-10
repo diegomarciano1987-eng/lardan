@@ -5,7 +5,11 @@
 import * as React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
-import { AlertTriangle, Bell, CheckCheck, ChevronRight, Sparkles, UserRoundSearch, Wallet } from "lucide-react";
+import { AlertTriangle, Bell, CheckCheck, ChevronRight, Mail, Sparkles, UserRoundSearch, Wallet } from "lucide-react";
+import { useServerFn } from "@tanstack/react-start";
+import { toast } from "sonner";
+import { useAdminRoles } from "@/components/admin/AdminShell";
+import { enviarContasPagarAgoraFn } from "@/lib/avisos-central/contas-pagar.functions";
 import { ROTULO_CATEGORIA, haQuanto, marcarAvisosLidos, meusAvisos, type Aviso, type CategoriaAviso, type MeusAvisos } from "@/lib/central-avisos";
 
 const CHAVE = ["central-avisos"] as const;
@@ -31,6 +35,19 @@ export function CentralAvisos() {
       });
     },
     onSettled: () => void qc.invalidateQueries({ queryKey: CHAVE }),
+  });
+
+  const master = useAdminRoles().includes("master");
+  const [confirmaEmail, setConfirmaEmail] = React.useState(false);
+  const enviarFn = useServerFn(enviarContasPagarAgoraFn);
+  const enviar = useMutation({
+    mutationFn: () => enviarFn(),
+    onSuccess: (r) => {
+      setConfirmaEmail(false);
+      if (r.enviados.length) toast.success(`E-mail das contas enviado para ${r.enviados.join(" e ")}.`);
+      if (r.bloqueados.length) toast.error(`Não saiu para ${r.bloqueados.join(" e ")}: o endereço está bloqueado para receber e-mails.`);
+    },
+    onError: (e: Error) => toast.error(e.message),
   });
 
   React.useEffect(() => {
@@ -155,6 +172,27 @@ export function CentralAvisos() {
               })}
             </ul>
           </div>
+
+          {master && (
+            <div className="flex items-center justify-between gap-3 border-t border-line-soft px-5 py-3" data-testid="email-contas-agora">
+              {confirmaEmail ? (
+                <>
+                  <span className="min-w-0 text-xs text-ledger-muted">Enviar agora para o e-mail das contas e para o seu?</span>
+                  <span className="flex shrink-0 gap-2">
+                    <button type="button" onClick={() => setConfirmaEmail(false)} className="rounded-lg border border-line-soft px-2.5 py-1.5 text-xs text-ledger-text hover:bg-surface-muted">Cancelar</button>
+                    <button type="button" disabled={enviar.isPending} onClick={() => enviar.mutate()} className="rounded-lg bg-graphite px-2.5 py-1.5 text-xs text-warm-ivory disabled:opacity-50">{enviar.isPending ? "Enviando…" : "Sim, enviar"}</button>
+                  </span>
+                </>
+              ) : (
+                <>
+                  <span className="min-w-0 text-xs text-ledger-muted">E-mail das contas a pagar: todo dia às 6h30.</span>
+                  <button type="button" onClick={() => setConfirmaEmail(true)} className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-line-soft px-2.5 py-1.5 text-xs text-ledger-text hover:bg-surface-muted">
+                    <Mail className="size-3.5" aria-hidden /> Enviar agora
+                  </button>
+                </>
+              )}
+            </div>
+          )}
         </div>
       )}
     </div>

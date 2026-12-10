@@ -24663,6 +24663,10 @@ export type Database = {
         }
         Returns: Database["public"]["Enums"]["app_role"][]
       }
+      access_segundo_fator_sessao_ok: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       acerto_ajuste_conciliar: {
         Args: { _aplicar?: boolean; _order: string }
         Returns: Json
@@ -26623,6 +26627,10 @@ export type Database = {
           variant_id: string
           variante: string
         }[]
+      }
+      consultant_profile_salvar: {
+        Args: { _dados: Json; _party: string }
+        Returns: Json
       }
       consultora_aceite_dados: { Args: { _cycle: string }; Returns: Json }
       consultora_aceites_pendentes: {

@@ -411,3 +411,5 @@
 - [ ] Publicar — aguarda o Diego.
 - [ ] Modelo da Lara no WhatsApp ainda fala em 4 fotos e frente da casa — aguarda o Diego dizer se mando o texto novo para aprovação da Meta.
 - [ ] 14 aprovadas paradas na conferência de documentos pela regra antiga — aguarda o Diego dizer se reconfiro pela regra nova (sai contrato para quem passar).
+
+- [x] E-mail das contas a pagar (Diego, 10/12 17:45): no topo "vencem hoje"; depois vencidas e as que vencem amanhã; enviar um agora para lardansemijoias@gmail.com e diegomarciano1987@gmail.com.

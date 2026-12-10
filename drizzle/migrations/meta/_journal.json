@@ -3655,6 +3655,27 @@
       "when": 1796934607779,
       "tag": "0521_0521_central_avisos_estado_where",
       "breakpoints": true
+    },
+    {
+      "idx": 522,
+      "version": "7",
+      "when": 1796935344857,
+      "tag": "0522_0522_seguranca_repasse_acerto_historico",
+      "breakpoints": true
+    },
+    {
+      "idx": 523,
+      "version": "7",
+      "when": 1796935516399,
+      "tag": "0523_0523_consultant_profile_salvar",
+      "breakpoints": true
+    },
+    {
+      "idx": 524,
+      "version": "7",
+      "when": 1796935654027,
+      "tag": "0524_0524_contas_pagar_resumo_vencidas_amanha",
+      "breakpoints": true
     }
   ]
 }

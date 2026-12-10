@@ -71,6 +71,21 @@ describe("0520 central de avisos", () => {
     expect(m.itens.some((i) => i.link.includes("situacao=vencido"))).toBe(true);
   });
 
+  test("0524 — resumo do e-mail lista as vencidas e as que vencem amanhã, com o título de cada uma", async () => {
+    const tAmanha = await contaPagar(7700, hoje);
+    await adm.unsafe(`update public.financial_installments set vencimento = $2::date + 1 where title_id = $1`, [tAmanha, hoje]);
+    const tDepois = await contaPagar(8800, hoje);
+    await adm.unsafe(`update public.financial_installments set vencimento = $2::date + 2 where title_id = $1`, [tDepois, hoje]);
+    type Item = { title_id: string; saldo_cents: number; vencimento: string };
+    const r = (await um<{ r: { vencidas: Item[]; amanha: Item[]; amanha_qtd: number; hoje: Item[] } }>(`select public.contas_pagar_resumo($1::date) r`, [hoje])).r;
+    expect(r.vencidas.some((i) => i.title_id === t2 && i.saldo_cents === 5000)).toBe(true);
+    expect(r.amanha.some((i) => i.title_id === tAmanha && i.saldo_cents === 7700)).toBe(true);
+    expect(r.amanha_qtd).toBe(r.amanha.length);
+    const todos = [...r.hoje, ...r.vencidas, ...r.amanha].map((i) => i.title_id);
+    expect(todos).not.toContain(tDepois);
+    expect(todos).not.toContain(t1);
+  });
+
   test("visitante e rotinas internas: sem sessão não lê, e ninguém logado roda o gerador", async () => {
     expect((await rpc(VISITANTE, "central_avisos_meus", {})).erro).not.toBeNull();
     expect((await rpc(master, "central_avisos_gerar", { _so_se_velho: false })).erro).toContain("permission denied");

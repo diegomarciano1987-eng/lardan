@@ -10,7 +10,7 @@
 - [x] Peças extras (0495–0496): forma de entrega obrigatória na tela (representante, retirou na Lardan, Correios), quem lançou, bloco "Peças extras" separado da primeira leva na Lardan e no app dela.
 - [x] Peças extras pelos Correios: pré-postagem PAC, etiqueta, rastreio (botão e rotina automática das 8h/15h/6h) e cancelamento, um envio por lote, auditado. 5 testes isolados (sem chamar os Correios).
 - [ ] Prova no navegador e primeiro envio real de peças extras pelos Correios: dependem de um login da equipe e de um lote real; não foram feitos.
-- [ ] Decisão do Diego: consultora com débito vencido pode receber peças extras pelos Correios? Hoje a tela só avisa.
+- [x] Decisão do Diego (09/12): consultora com débito vencido pode receber peças extras pelos Correios; a tela só avisa.
 
 ## 09/12 — Apontamentos de segurança selecionados
 

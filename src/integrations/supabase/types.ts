@@ -5794,6 +5794,163 @@ export type Database = {
           },
         ]
       }
+      comercial_itens: {
+        Row: {
+          ativo: boolean
+          codigo: string
+          created_at: string
+          created_by: string | null
+          custo_medio_cents: number
+          id: string
+          minimo: number
+          nome: string
+          observacao: string | null
+          saldo: number
+          tipo: string
+          unidade: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          ativo?: boolean
+          codigo: string
+          created_at?: string
+          created_by?: string | null
+          custo_medio_cents?: number
+          id?: string
+          minimo?: number
+          nome: string
+          observacao?: string | null
+          saldo?: number
+          tipo?: string
+          unidade?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          ativo?: boolean
+          codigo?: string
+          created_at?: string
+          created_by?: string | null
+          custo_medio_cents?: number
+          id?: string
+          minimo?: number
+          nome?: string
+          observacao?: string | null
+          saldo?: number
+          tipo?: string
+          unidade?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
+      comercial_movimentos: {
+        Row: {
+          actor_user_id: string | null
+          created_at: string
+          custo_unit_cents: number
+          cycle_id: string | null
+          documento: string | null
+          estorno_de: string | null
+          fornecedor: string | null
+          id: string
+          idempotency_key: string | null
+          item_id: string
+          observacao: string | null
+          party_id: string | null
+          quantidade: number
+          saldo_apos: number
+          tipo: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor_user_id?: string | null
+          created_at?: string
+          custo_unit_cents?: number
+          cycle_id?: string | null
+          documento?: string | null
+          estorno_de?: string | null
+          fornecedor?: string | null
+          id?: string
+          idempotency_key?: string | null
+          item_id: string
+          observacao?: string | null
+          party_id?: string | null
+          quantidade: number
+          saldo_apos: number
+          tipo: string
+        }
+        Update: {
+          actor_user_id?: string | null
+          created_at?: string
+          custo_unit_cents?: number
+          cycle_id?: string | null
+          documento?: string | null
+          estorno_de?: string | null
+          fornecedor?: string | null
+          id?: string
+          idempotency_key?: string | null
+          item_id?: string
+          observacao?: string | null
+          party_id?: string | null
+          quantidade?: number
+          saldo_apos?: number
+          tipo?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "comercial_movimentos_cycle_id_fkey"
+            columns: ["cycle_id"]
+            isOneToOne: false
+            referencedRelation: "colab_v_kit_cycles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "comercial_movimentos_cycle_id_fkey"
+            columns: ["cycle_id"]
+            isOneToOne: false
+            referencedRelation: "kit_cycles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "comercial_movimentos_estorno_de_fkey"
+            columns: ["estorno_de"]
+            isOneToOne: false
+            referencedRelation: "comercial_movimentos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "comercial_movimentos_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "comercial_itens"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "comercial_movimentos_party_id_fkey"
+            columns: ["party_id"]
+            isOneToOne: false
+            referencedRelation: "colab_v_parties"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "comercial_movimentos_party_id_fkey"
+            columns: ["party_id"]
+            isOneToOne: false
+            referencedRelation: "parties"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "comercial_movimentos_party_id_fkey"
+            columns: ["party_id"]
+            isOneToOne: false
+            referencedRelation: "v_network_consultants"
+            referencedColumns: ["party_id"]
+          },
+        ]
+      }
       consultant_announcement_reads: {
         Row: {
           announcement_id: string
@@ -25397,6 +25554,60 @@ export type Database = {
         Args: { _nome: string; _user?: string }
         Returns: string
       }
+      comercial_ajuste: {
+        Args: { _contado: number; _item: string; _motivo: string }
+        Returns: Json
+      }
+      comercial_entrada: {
+        Args: {
+          _chave: string
+          _custo_unit_cents: number
+          _documento: string
+          _fornecedor: string
+          _item: string
+          _obs: string
+          _qtd: number
+        }
+        Returns: Json
+      }
+      comercial_item_salvar: {
+        Args: { _dados: Json; _id: string }
+        Returns: Json
+      }
+      comercial_itens_lista: {
+        Args: { _busca?: string; _inativos?: boolean }
+        Returns: Json
+      }
+      comercial_maleta_adicionar: {
+        Args: { _chave: string; _cycle: string; _itens: Json; _obs: string }
+        Returns: Json
+      }
+      comercial_maleta_estornar: {
+        Args: { _motivo: string; _movimento: string }
+        Returns: Json
+      }
+      comercial_maleta_ler: { Args: { _cycle: string }; Returns: Json }
+      comercial_mov_gravar: {
+        Args: {
+          _chave: string
+          _custo: number
+          _cycle: string
+          _documento: string
+          _estorno_de: string
+          _fornecedor: string
+          _item: string
+          _obs: string
+          _party: string
+          _qtd: number
+          _tipo: string
+        }
+        Returns: string
+      }
+      comercial_movimentos_lista: {
+        Args: { _item?: string; _limite?: number }
+        Returns: Json
+      }
+      comercial_pode: { Args: { _acao: string }; Returns: boolean }
       comissao_faixas_leitura: {
         Args: Record<PropertyKey, never>
         Returns: Json
@@ -25534,6 +25745,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      consultora_consumo_comercial: { Args: { _party: string }; Returns: Json }
       consultora_debito_asaas_preparar: {
         Args: { _actor: string; _payload: Json }
         Returns: Json

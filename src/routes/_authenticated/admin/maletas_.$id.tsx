@@ -22,6 +22,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { EtiquetaMaleta } from "@/components/admin/maletas/EtiquetaMaleta";
+import { ComercialMaleta } from "@/components/admin/maletas/ComercialMaleta";
 import {
   EmptyState,
   ErrorState,
@@ -383,6 +384,7 @@ function MaletaFicha() {
           {podeMontar && d.ciclo.consultora_party_id && ["conferida", "expedida", "transito", "recebida", "operacao", "acerto", "encerrada"].includes(d.ciclo.status) && (
             <div id="correios" className="scroll-mt-24"><CorreiosMaleta cycleId={id} status={d.ciclo.status} comRepresentante={!!d.ciclo.representante_party_id} /></div>
           )}
+          {!["rascunho", "montagem", "cancelada"].includes(d.ciclo.status) && <ComercialMaleta cycleId={id} />}
           {podeMontar && STATUS_TRANSFERIR.includes(d.ciclo.status) && (
             <AjustesMaleta cycleId={id} status={d.ciclo.status} />
           )}

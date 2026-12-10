@@ -1,12 +1,13 @@
-/** 0462 — Navegação do Estoque: Saldos · Notas fiscais · Pedidos de compra · Produtos. */
+/** 0462 — Navegação do Estoque: Saldos · Notas fiscais · Pedidos de compra · Produtos · Estoque comercial (0492). */
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Boxes, FileText, PackageSearch, ShoppingCart } from "lucide-react";
+import { Boxes, FileText, Gift, PackageSearch, ShoppingCart } from "lucide-react";
 
 const AREAS = [
   { to: "/admin/estoque", rotulo: "Saldos e movimentos", Icone: Boxes },
   { to: "/admin/estoque/notas", rotulo: "Notas fiscais", Icone: FileText },
   { to: "/admin/estoque/compras", rotulo: "Pedidos de compra", Icone: ShoppingCart },
   { to: "/admin/estoque/produtos", rotulo: "Produtos", Icone: PackageSearch },
+  { to: "/admin/estoque/comercial", rotulo: "Estoque comercial", Icone: Gift },
 ] as const;
 
 export function EstoqueNav() {

@@ -1,4 +1,5 @@
 import * as React from "react";
+import { ConsumoComercialConsultora, useConsumoComercial } from "@/components/admin/cobranca/ConsumoComercialConsultora";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { TituloSheet } from "@/components/admin/financeiro/TituloSheet";
@@ -12,7 +13,7 @@ import { CobrancasAsaasConsultora, useCobrancasAsaas } from "./CobrancasAsaasCon
 import { DividaRepetidaAviso } from "./DividaRepetidaAviso";
 import { CobrancaConsultora, useCobrancaPessoa } from "./CobrancaConsultora";
 
-type Aba = "abertas" | "cobranca" | "asaas" | "recebimentos" | "comissoes" | "maletas" | "fechamentos" | "notas" | "smalldata";
+type Aba = "abertas" | "cobranca" | "asaas" | "recebimentos" | "comissoes" | "maletas" | "fechamentos" | "notas" | "smalldata" | "comercial";
 const TIPO_NF: Record<string, string> = { remessa: "Remessa", devolucao: "Devolução", venda: "Venda", perda: "Perda", retorno: "Retorno", acrescimo: "Acréscimo", devolucao_simbolica: "Devolução simbólica" };
 const SIT_FECH: Record<string, string> = { fechada: "Fechada", aberta: "Na rua", perdida: "Perdida", encerrada: "Acerto encerrado", pendencia: "Com pendência",
   aguardando_pagamento: "Fechada · falta pagar", aguardando_conferencia: "Paga · falta conferir", aberta_app: "Lançando", operacao: "Na rua", recebida: "Na rua", acerto: "Em acerto", expedida: "Enviada", transito: "Em trânsito" };
@@ -28,6 +29,7 @@ export function CockpitFinanceiroConsultora({ partyId, naCobranca }: { partyId: 
   const nf = useQuery({ queryKey: ["cob", "notas-fechamentos", partyId], queryFn: () => notasEFechamentos(partyId) });
   const asaas = useCobrancasAsaas(partyId);
   const cobranca = useCobrancaPessoa(partyId);
+  const comercial = useConsumoComercial(partyId);
   const [aba, setAba] = React.useState<Aba | null>(null);
   // 0301: todo título do cockpit abre a ficha oficial (parcelas, baixas, Asaas e histórico)
   const [tituloAberto, setTituloAberto] = React.useState<{ id: string; parcela?: string | null | undefined } | null>(null);
@@ -96,7 +98,7 @@ export function CockpitFinanceiroConsultora({ partyId, naCobranca }: { partyId: 
         {cobranca.data?.tem ? <> · Cobrança: <button type="button" onClick={() => setAba("cobranca")} className="font-semibold text-primary underline-offset-2 hover:underline">{cobranca.data.codigo ?? "ver"}{r.etapa_cobranca ? ` · ${rotuloEtapa(r.etapa_cobranca)}` : ""}</button></> : r.etapa_cobranca ? <> · Cobrança: <b>{rotuloEtapa(r.etapa_cobranca)}</b></> : null}
       </p>
       <div className="flex flex-wrap gap-1 border-b border-border">
-        {([["abertas", `Débitos e fiados (${d.parcelas.length})`], ...(cobranca.data?.tem ? [["cobranca", `Cobrança (${cobranca.data.codigo ?? "sem número"})`] as const] : []), ["asaas", `Cobranças Asaas (${asaas.data ? asaas.data.filter((c) => c.aberta).length : "…"})`], ["recebimentos", `Pagamentos (${d.recebimentos.length})`], ["comissoes", `Comissões (${d.comissoes.length})`], ["maletas", `Maletas (${d.maletas.length})`], ["fechamentos", `Fechamentos (${nf.data ? nf.data.fechamentos.length : "…"})`], ["notas", `Notas fiscais (${nf.data ? nf.data.notas.length : "…"})`], ["smalldata", `SmallData (${sd.data ? sd.data.acertos.length + sd.data.fiados.length : "…"})`]] as const).map(([k, t]) => (
+        {([["abertas", `Débitos e fiados (${d.parcelas.length})`], ...(cobranca.data?.tem ? [["cobranca", `Cobrança (${cobranca.data.codigo ?? "sem número"})`] as const] : []), ["asaas", `Cobranças Asaas (${asaas.data ? asaas.data.filter((c) => c.aberta).length : "…"})`], ["recebimentos", `Pagamentos (${d.recebimentos.length})`], ["comissoes", `Comissões (${d.comissoes.length})`], ["maletas", `Maletas (${d.maletas.length})`], ["comercial", `Consumo comercial (${comercial.data ? comercial.data.total_itens : "…"})`], ["fechamentos", `Fechamentos (${nf.data ? nf.data.fechamentos.length : "…"})`], ["notas", `Notas fiscais (${nf.data ? nf.data.notas.length : "…"})`], ["smalldata", `SmallData (${sd.data ? sd.data.acertos.length + sd.data.fiados.length : "…"})`]] as const).map(([k, t]) => (
           <button key={k} onClick={() => setAba(k)} data-testid={`aba-${k}`} className={`border-b-2 px-4 py-2 text-sm ${k === "asaas" ? (abaAtual === k ? "rounded-t-[8px] border-asaas bg-asaas font-semibold text-asaas-foreground" : "border-transparent font-semibold text-asaas") : abaAtual === k ? "border-primary text-foreground" : "border-transparent text-muted-foreground"}`}>{t}</button>
         ))}
       </div>
@@ -163,6 +165,7 @@ export function CockpitFinanceiroConsultora({ partyId, naCobranca }: { partyId: 
           <span className={`font-mono tabular-nums ${n.situacao === "cancelada" ? "line-through text-muted-foreground" : ""}`}>{brl(Number(n.valor_cents))}</span>,
           <span className={n.situacao === "cancelada" ? "text-destructive" : ""}>{SIT_NF[n.situacao ?? ""] ?? n.situacao ?? "—"}</span>])} />
       </> : vazio("Nenhuma nota fiscal encontrada para ela."))}
+      {abaAtual === "comercial" && <ConsumoComercialConsultora partyId={partyId} />}
       {abaAtual === "maletas" && (d.maletas.length ? <Tabela cab={["Maleta", "Situação", "Peças", "Valor de referência", "Recebida", "Fechada"]} linhas={d.maletas.map((m) => [
         <AbrirMaleta cycleId={m.id} texto={m.codigo ? `${m.codigo} · ciclo ${m.ciclo}` : `Ciclo ${m.ciclo}`} />, m.status, String(m.pecas ?? "—"), <span className="font-mono tabular-nums">{m.valor_cents != null ? brl(Number(m.valor_cents)) : "—"}</span>,
         dataBR(m.recebida), dataBR(m.fechada)])} /> : vazio("Sem maletas."))}

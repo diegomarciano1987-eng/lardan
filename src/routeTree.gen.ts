@@ -115,6 +115,7 @@ import { Route as AuthenticatedAdminCandidaturasIdRouteImport } from './routes/_
 import { Route as AuthenticatedAdminCandidaturasIndicacaoRouteImport } from './routes/_authenticated/admin/candidaturas_.indicacao'
 import { Route as AuthenticatedAdminCobrancaIdRouteImport } from './routes/_authenticated/admin/cobranca_.$id'
 import { Route as AuthenticatedAdminCobrancaLoteRouteImport } from './routes/_authenticated/admin/cobranca_.lote'
+import { Route as AuthenticatedAdminEstoqueComercialRouteImport } from './routes/_authenticated/admin/estoque_.comercial'
 import { Route as AuthenticatedAdminEstoqueComprasRouteImport } from './routes/_authenticated/admin/estoque_.compras'
 import { Route as AuthenticatedAdminEstoqueNotasRouteImport } from './routes/_authenticated/admin/estoque_.notas'
 import { Route as AuthenticatedAdminEstoqueProdutosRouteImport } from './routes/_authenticated/admin/estoque_.produtos'
@@ -759,6 +760,12 @@ const AuthenticatedAdminCobrancaLoteRoute =
     path: '/cobranca/lote',
     getParentRoute: () => AuthenticatedAdminRouteRoute,
   } as any)
+const AuthenticatedAdminEstoqueComercialRoute =
+  AuthenticatedAdminEstoqueComercialRouteImport.update({
+    id: '/estoque_/comercial',
+    path: '/estoque/comercial',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
+  } as any)
 const AuthenticatedAdminEstoqueComprasRoute =
   AuthenticatedAdminEstoqueComprasRouteImport.update({
     id: '/estoque_/compras',
@@ -1215,6 +1222,7 @@ export interface FileRoutesByFullPath {
   '/admin/candidaturas/indicacao': typeof AuthenticatedAdminCandidaturasIndicacaoRoute
   '/admin/cobranca/$id': typeof AuthenticatedAdminCobrancaIdRoute
   '/admin/cobranca/lote': typeof AuthenticatedAdminCobrancaLoteRoute
+  '/admin/estoque/comercial': typeof AuthenticatedAdminEstoqueComercialRoute
   '/admin/estoque/compras': typeof AuthenticatedAdminEstoqueComprasRoute
   '/admin/estoque/notas': typeof AuthenticatedAdminEstoqueNotasRoute
   '/admin/estoque/produtos': typeof AuthenticatedAdminEstoqueProdutosRoute
@@ -1380,6 +1388,7 @@ export interface FileRoutesByTo {
   '/admin/candidaturas/indicacao': typeof AuthenticatedAdminCandidaturasIndicacaoRoute
   '/admin/cobranca/$id': typeof AuthenticatedAdminCobrancaIdRoute
   '/admin/cobranca/lote': typeof AuthenticatedAdminCobrancaLoteRoute
+  '/admin/estoque/comercial': typeof AuthenticatedAdminEstoqueComercialRoute
   '/admin/estoque/compras': typeof AuthenticatedAdminEstoqueComprasRoute
   '/admin/estoque/notas': typeof AuthenticatedAdminEstoqueNotasRoute
   '/admin/estoque/produtos': typeof AuthenticatedAdminEstoqueProdutosRoute
@@ -1549,6 +1558,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/candidaturas_/indicacao': typeof AuthenticatedAdminCandidaturasIndicacaoRoute
   '/_authenticated/admin/cobranca_/$id': typeof AuthenticatedAdminCobrancaIdRoute
   '/_authenticated/admin/cobranca_/lote': typeof AuthenticatedAdminCobrancaLoteRoute
+  '/_authenticated/admin/estoque_/comercial': typeof AuthenticatedAdminEstoqueComercialRoute
   '/_authenticated/admin/estoque_/compras': typeof AuthenticatedAdminEstoqueComprasRoute
   '/_authenticated/admin/estoque_/notas': typeof AuthenticatedAdminEstoqueNotasRoute
   '/_authenticated/admin/estoque_/produtos': typeof AuthenticatedAdminEstoqueProdutosRoute
@@ -1718,6 +1728,7 @@ export interface FileRouteTypes {
     | '/admin/candidaturas/indicacao'
     | '/admin/cobranca/$id'
     | '/admin/cobranca/lote'
+    | '/admin/estoque/comercial'
     | '/admin/estoque/compras'
     | '/admin/estoque/notas'
     | '/admin/estoque/produtos'
@@ -1883,6 +1894,7 @@ export interface FileRouteTypes {
     | '/admin/candidaturas/indicacao'
     | '/admin/cobranca/$id'
     | '/admin/cobranca/lote'
+    | '/admin/estoque/comercial'
     | '/admin/estoque/compras'
     | '/admin/estoque/notas'
     | '/admin/estoque/produtos'
@@ -2051,6 +2063,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/candidaturas_/indicacao'
     | '/_authenticated/admin/cobranca_/$id'
     | '/_authenticated/admin/cobranca_/lote'
+    | '/_authenticated/admin/estoque_/comercial'
     | '/_authenticated/admin/estoque_/compras'
     | '/_authenticated/admin/estoque_/notas'
     | '/_authenticated/admin/estoque_/produtos'
@@ -2947,6 +2960,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminCobrancaLoteRouteImport
       parentRoute: typeof AuthenticatedAdminRouteRoute
     }
+    '/_authenticated/admin/estoque_/comercial': {
+      id: '/_authenticated/admin/estoque_/comercial'
+      path: '/estoque/comercial'
+      fullPath: '/admin/estoque/comercial'
+      preLoaderRoute: typeof AuthenticatedAdminEstoqueComercialRouteImport
+      parentRoute: typeof AuthenticatedAdminRouteRoute
+    }
     '/_authenticated/admin/estoque_/compras': {
       id: '/_authenticated/admin/estoque_/compras'
       path: '/estoque/compras'
@@ -3490,6 +3510,7 @@ interface AuthenticatedAdminRouteRouteChildren {
   AuthenticatedAdminCandidaturasIndicacaoRoute: typeof AuthenticatedAdminCandidaturasIndicacaoRoute
   AuthenticatedAdminCobrancaIdRoute: typeof AuthenticatedAdminCobrancaIdRoute
   AuthenticatedAdminCobrancaLoteRoute: typeof AuthenticatedAdminCobrancaLoteRoute
+  AuthenticatedAdminEstoqueComercialRoute: typeof AuthenticatedAdminEstoqueComercialRoute
   AuthenticatedAdminEstoqueComprasRoute: typeof AuthenticatedAdminEstoqueComprasRoute
   AuthenticatedAdminEstoqueNotasRoute: typeof AuthenticatedAdminEstoqueNotasRoute
   AuthenticatedAdminEstoqueProdutosRoute: typeof AuthenticatedAdminEstoqueProdutosRoute
@@ -3560,6 +3581,8 @@ const AuthenticatedAdminRouteRouteChildren: AuthenticatedAdminRouteRouteChildren
       AuthenticatedAdminCandidaturasIndicacaoRoute,
     AuthenticatedAdminCobrancaIdRoute: AuthenticatedAdminCobrancaIdRoute,
     AuthenticatedAdminCobrancaLoteRoute: AuthenticatedAdminCobrancaLoteRoute,
+    AuthenticatedAdminEstoqueComercialRoute:
+      AuthenticatedAdminEstoqueComercialRoute,
     AuthenticatedAdminEstoqueComprasRoute:
       AuthenticatedAdminEstoqueComprasRoute,
     AuthenticatedAdminEstoqueNotasRoute: AuthenticatedAdminEstoqueNotasRoute,

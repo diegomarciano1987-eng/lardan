@@ -3445,6 +3445,27 @@
       "when": 1796860068171,
       "tag": "0491_0491_venda_fiado_conta_como_venda",
       "breakpoints": true
+    },
+    {
+      "idx": 492,
+      "version": "7",
+      "when": 1796860516052,
+      "tag": "0492_0492_estoque_comercial",
+      "breakpoints": true
+    },
+    {
+      "idx": 493,
+      "version": "7",
+      "when": 1796860567085,
+      "tag": "0493_0493_estoque_comercial_item_salvar",
+      "breakpoints": true
+    },
+    {
+      "idx": 494,
+      "version": "7",
+      "when": 1796860841797,
+      "tag": "0494_0494_estoque_comercial_so_equipe",
+      "breakpoints": true
     }
   ]
 }

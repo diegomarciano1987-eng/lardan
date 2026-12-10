@@ -9,7 +9,7 @@ import { TextoAcende, TituloRevela } from "./motion";
 export function HomeManifesto() {
   return (
     <section aria-labelledby="home-manifesto" className="bg-background">
-      <div className="mx-auto grid max-w-[88rem] gap-12 px-5 py-24 md:grid-cols-12 md:gap-10 md:px-10 md:py-40">
+      <div className="mx-auto grid max-w-[88rem] gap-12 px-5 pt-14 pb-24 md:grid-cols-12 md:gap-10 md:px-10 md:pt-20 md:pb-40">
         <header className="md:col-span-4">
           <div className="md:sticky md:top-32">
             <p className="home-capitulo">

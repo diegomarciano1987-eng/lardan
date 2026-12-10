@@ -4,7 +4,6 @@ import { getHomeConfig, listPublicCategories } from "@/lib/storefront";
 import { AvaliacoesGoogle } from "@/components/site/AvaliacoesGoogle";
 import { RolagemSuave } from "@/components/site/home/motion";
 import { HomeAbertura } from "@/components/site/home/HomeAbertura";
-import { HomeFaixa } from "@/components/site/home/HomeFaixa";
 import { HomeManifesto } from "@/components/site/home/HomeManifesto";
 import { HomeVitrineNaPele } from "@/components/site/home/HomeVitrineNaPele";
 import { HomeConsignado } from "@/components/site/home/HomeConsignado";
@@ -120,7 +119,6 @@ function HomePage() {
     <SiteLayout>
       <RolagemSuave />
       <HomeAbertura />
-      <HomeFaixa />
       <HomeManifesto />
       <HomeVitrineNaPele />
       <HomeConsignado />

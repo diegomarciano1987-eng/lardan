@@ -25,7 +25,6 @@ export const VITRINE_NA_PELE: FotoVitrine[] = [
   { media: "f2a4fe94-4922-4dfd-b403-f4d0fed6c142", nome: "Brinco Placa Fosca Pérola", categoria: "Brincos" },
   { media: "6b24bda9-7843-4f7a-98e9-378ad57c5c85", nome: "Pulseira Infantil Placa Lisa", categoria: "Infantil" },
   { media: "5f1d4b46-9388-4b16-b541-ee2d17d72938", nome: "Pulseira Grumet", categoria: "Pulseiras" },
-  { media: "f0ebdd24-9b87-4a97-a23a-878630ccaa49", nome: "Trio Argolas Huggie Pingente Zircônia", categoria: "Brincos" },
 ];
 
 /** Vitrine II — "Peça a peça": a peça sozinha, em fundo claro. */

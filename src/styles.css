@@ -2253,7 +2253,7 @@ html.lenis body {
 .home-abertura {
   --luz-x: 72;
   --luz-y: 32;
-  background: linear-gradient(168deg, oklch(0.95 0.028 40) 0%, oklch(0.915 0.045 28) 46%, oklch(0.875 0.058 22) 100%);
+  background: linear-gradient(168deg, oklch(0.955 0.03 64) 0%, oklch(0.915 0.055 50) 46%, oklch(0.87 0.075 42) 100%);
 }
 .home-seda {
   filter: blur(64px) saturate(1.08);
@@ -2266,17 +2266,17 @@ html.lenis body {
 }
 .home-veu-1 {
   left: 48%; top: -6%; width: 62%; height: 70%;
-  background: radial-gradient(closest-side, oklch(0.80 0.085 24 / 0.85), transparent);
+  background: radial-gradient(closest-side, oklch(0.80 0.1 42 / 0.85), transparent);
   animation: home-veu-a 26s ease-in-out infinite alternate;
 }
 .home-veu-2 {
   left: -8%; top: 38%; width: 58%; height: 72%;
-  background: radial-gradient(closest-side, oklch(0.86 0.06 50 / 0.8), transparent);
+  background: radial-gradient(closest-side, oklch(0.87 0.07 64 / 0.8), transparent);
   animation: home-veu-b 32s ease-in-out infinite alternate;
 }
 .home-veu-3 {
   left: 30%; top: 50%; width: 50%; height: 58%;
-  background: radial-gradient(closest-side, oklch(0.72 0.09 18 / 0.55), transparent);
+  background: radial-gradient(closest-side, oklch(0.75 0.1 38 / 0.5), transparent);
   animation: home-veu-c 22s ease-in-out infinite alternate;
 }
 .home-veu-4 {

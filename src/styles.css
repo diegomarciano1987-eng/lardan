@@ -2249,11 +2249,99 @@ html.lenis body {
 .home-zoom-entrada {
   animation: home-zoom 2.6s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
-.home-abertura-luz {
-  background:
-    radial-gradient(60% 55% at 78% 30%, oklch(0.93 0.035 40 / 0.75), transparent 70%),
-    radial-gradient(40% 40% at 12% 88%, oklch(0.95 0.02 70 / 0.9), transparent 70%);
-  animation: home-luz 14s ease-in-out infinite;
+/* Abertura: fundo "seda rosé" */
+.home-abertura {
+  --luz-x: 72;
+  --luz-y: 32;
+  background: linear-gradient(168deg, oklch(0.95 0.028 40) 0%, oklch(0.915 0.045 28) 46%, oklch(0.875 0.058 22) 100%);
+}
+.home-seda {
+  filter: blur(64px) saturate(1.08);
+}
+.home-veu {
+  position: absolute;
+  border-radius: 9999px;
+  mix-blend-mode: multiply;
+  will-change: transform;
+}
+.home-veu-1 {
+  left: 48%; top: -6%; width: 62%; height: 70%;
+  background: radial-gradient(closest-side, oklch(0.80 0.085 24 / 0.85), transparent);
+  animation: home-veu-a 26s ease-in-out infinite alternate;
+}
+.home-veu-2 {
+  left: -8%; top: 38%; width: 58%; height: 72%;
+  background: radial-gradient(closest-side, oklch(0.86 0.06 50 / 0.8), transparent);
+  animation: home-veu-b 32s ease-in-out infinite alternate;
+}
+.home-veu-3 {
+  left: 30%; top: 50%; width: 50%; height: 58%;
+  background: radial-gradient(closest-side, oklch(0.72 0.09 18 / 0.55), transparent);
+  animation: home-veu-c 22s ease-in-out infinite alternate;
+}
+.home-veu-4 {
+  left: 8%; top: -10%; width: 46%; height: 52%;
+  background: radial-gradient(closest-side, oklch(0.97 0.02 75 / 0.9), transparent);
+  mix-blend-mode: screen;
+  animation: home-veu-b 28s ease-in-out infinite alternate-reverse;
+}
+@keyframes home-veu-a {
+  from { transform: translate3d(0, 0, 0) scale(1) rotate(0deg); }
+  to { transform: translate3d(-14%, 12%, 0) scale(1.18) rotate(18deg); }
+}
+@keyframes home-veu-b {
+  from { transform: translate3d(0, 0, 0) scale(1.05); }
+  to { transform: translate3d(16%, -10%, 0) scale(0.9); }
+}
+@keyframes home-veu-c {
+  from { transform: translate3d(0, 0, 0) scale(0.9); }
+  to { transform: translate3d(-18%, -16%, 0) scale(1.2); }
+}
+/* o vidro da marca entra como luz, não como foto */
+.home-seda-vidro {
+  opacity: 0.38;
+  mix-blend-mode: soft-light;
+  animation: home-vidro 30s ease-in-out infinite alternate;
+}
+@keyframes home-vidro {
+  from { transform: scale(1.04) translate3d(0, 0, 0); }
+  to { transform: scale(1.14) translate3d(-2%, 1.5%, 0); }
+}
+/* feixe de luz que cruza a seda de tempos em tempos */
+.home-seda-feixe {
+  background: linear-gradient(112deg, transparent 38%, oklch(1 0 0 / 0.38) 48%, oklch(1 0.02 60 / 0.16) 52%, transparent 62%);
+  background-size: 260% 100%;
+  mix-blend-mode: soft-light;
+  animation: home-feixe 11s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+@keyframes home-feixe {
+  0%, 18% { background-position: 130% 0; }
+  70%, 100% { background-position: -30% 0; }
+}
+/* luz que acompanha o cursor */
+.home-seda-cursor {
+  background: radial-gradient(38rem circle at calc(var(--luz-x) * 1%) calc(var(--luz-y) * 1%), oklch(1 0.015 60 / 0.42), transparent 62%);
+  mix-blend-mode: soft-light;
+}
+/* brilho que passa pelo nome LARDAN */
+.home-logo-brilho {
+  position: relative;
+  line-height: 0;
+}
+.home-logo-brilho::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 30%, oklch(1 0.01 70 / 0.95) 48%, transparent 66%);
+  background-size: 300% 100%;
+  -webkit-mask: url("/img/lardan-wordmark.webp") center / contain no-repeat;
+  mask: url("/img/lardan-wordmark.webp") center / contain no-repeat;
+  animation: home-logo-brilho 7s ease-in-out infinite;
+  animation-delay: 1.6s;
+}
+@keyframes home-logo-brilho {
+  0% { background-position: 120% 0; }
+  35%, 100% { background-position: -20% 0; }
 }
 .home-marquee {
   animation: home-corre 38s linear infinite;
@@ -2337,7 +2425,10 @@ html.lenis body {
   .home-entra,
   .home-revela,
   .home-zoom-entrada,
-  .home-abertura-luz,
+  .home-veu,
+  .home-seda-vidro,
+  .home-seda-feixe,
+  .home-logo-brilho::after,
   .home-marquee {
     animation: none !important;
   }

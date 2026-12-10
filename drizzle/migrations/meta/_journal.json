@@ -3571,6 +3571,13 @@
       "when": 1796928184156,
       "tag": "0509_0509_acerto_finalizado_pdv_acesso",
       "breakpoints": true
+    },
+    {
+      "idx": 510,
+      "version": "7",
+      "when": 1796928807750,
+      "tag": "0510_0510_peca_pronta",
+      "breakpoints": true
     }
   ]
 }

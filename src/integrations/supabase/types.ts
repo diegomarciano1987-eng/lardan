@@ -18939,6 +18939,7 @@ export type Database = {
           measurements: string | null
           name: string
           ncm: string | null
+          peca_pronta: boolean
           plating: string | null
           position: number
           price_cents: number | null
@@ -18994,6 +18995,7 @@ export type Database = {
           measurements?: string | null
           name: string
           ncm?: string | null
+          peca_pronta?: boolean
           plating?: string | null
           position?: number
           price_cents?: number | null
@@ -19048,6 +19050,7 @@ export type Database = {
           measurements?: string | null
           name?: string
           ncm?: string | null
+          peca_pronta?: boolean
           plating?: string | null
           position?: number
           price_cents?: number | null
@@ -29454,6 +29457,10 @@ export type Database = {
         Returns: number
       }
       produto_estoque_total: { Args: { _product: string }; Returns: number }
+      produto_peca_pronta_definir: {
+        Args: { _product: string; _pronta: boolean }
+        Returns: Json
+      }
       produto_reclassificacao_desfazer: {
         Args: { _lote: string }
         Returns: Json

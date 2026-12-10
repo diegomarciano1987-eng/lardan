@@ -19,6 +19,7 @@ import {
   completude,
   gerarResumo,
   salvarProduto,
+  definirPecaPronta,
   salvarBanho,
   custoPeloBanho,
   camadasDoBanho,
@@ -62,6 +63,7 @@ const VAZIO: Form = {
   raw_material: "",
   raw_weight_grams: "",
   raw_supplier_id: "",
+  peca_pronta: false,
   raw_piece_cost: "",
   banho_tipo: "",
   banho_camada: "",
@@ -102,7 +104,7 @@ export function ProdutoFicha({ id, children, contagemVariantes = 0, temImagem = 
       const { data, error } = await supabase
         .from("products")
         .select(
-          "id, name, slug, internal_code, legacy_code, supplier_reference, barcode, reference_code, ncm, status, category_id, subcategory_id, collection_id, short_description, description, raw_material, raw_weight_grams, raw_supplier_id, banho_tipo, banho_camada, custo_pelo_banho, measurements, care_instructions, warranty_text, seo_title, seo_description, price_cents, price_is_public, is_featured, is_legacy, requires_catalog_review, updated_at",
+          "id, name, slug, internal_code, legacy_code, supplier_reference, barcode, reference_code, ncm, status, category_id, subcategory_id, collection_id, short_description, description, raw_material, raw_weight_grams, raw_supplier_id, banho_tipo, banho_camada, custo_pelo_banho, peca_pronta, measurements, care_instructions, warranty_text, seo_title, seo_description, price_cents, price_is_public, is_featured, is_legacy, requires_catalog_review, updated_at",
         )
         .eq("id", id!)
         .single();
@@ -209,6 +211,7 @@ export function ProdutoFicha({ id, children, contagemVariantes = 0, temImagem = 
       raw_material: p.raw_material ?? "",
       raw_weight_grams: p.raw_weight_grams == null ? "" : String(p.raw_weight_grams),
       raw_supplier_id: p.raw_supplier_id ?? "",
+      peca_pronta: p.peca_pronta === true,
       // Custos podem ter chegado antes da ficha: nunca zerar o que já foi lido.
       raw_piece_cost: centavosParaTexto(custos.data?.produto?.raw_piece_cost_cents ?? null),
       banho_tipo: p.banho_tipo ?? "",
@@ -299,8 +302,11 @@ export function ProdutoFicha({ id, children, contagemVariantes = 0, temImagem = 
     parseCentavos(String(form["banho_valor"] || "")),
     parseCentavos(String(form["raw_piece_cost"] || "")),
   );
+  // 0510 — peça pronta: comprada pronta do fornecedor; vale o custo informado, sem conta do banho.
+  const pronta = form["peca_pronta"] === true;
   const formulaVale =
     podeVerCustos &&
+    !pronta &&
     !temCompras &&
     (!id ||
       custos.data?.produto.custo_pelo_banho === true ||
@@ -384,7 +390,11 @@ export function ProdutoFicha({ id, children, contagemVariantes = 0, temImagem = 
 
   /** Ficha + banho, na ordem: o banco recalcula o custo quando o banho chega. */
   const gravar = async (alvo: string | null) => {
+    // 0510: em ficha existente o tipo de compra muda antes, para o custo digitado valer
+    const mudouPronta = pronta !== (p?.peca_pronta === true);
+    if (alvo && mudouPronta) await definirPecaPronta(alvo, pronta);
     const r = await salvarProduto(alvo, payload());
+    if (!alvo && pronta) await definirPecaPronta(r.id, true);
     await salvarBanho(r.id, {
       tipo: String(form["banho_tipo"] || ""),
       camada: camadas.length ? String(form["banho_camada"] || "") : "",
@@ -486,6 +496,7 @@ export function ProdutoFicha({ id, children, contagemVariantes = 0, temImagem = 
       raw_material: String(form["raw_material"] || ""),
       raw_weight_grams: Number(String(form["raw_weight_grams"] || "0").replace(",", ".")) || null,
       raw_supplier_id: String(form["raw_supplier_id"] || "") || null,
+      peca_pronta: pronta,
       raw_piece_cost_cents: parseCentavos(String(form["raw_piece_cost"] || "")),
       cost_price_cents: custoPelaFormula ? custoCalculado : parseCentavos(String(form["custo"] || "")),
       measurements: String(form["measurements"] || ""),
@@ -510,6 +521,24 @@ export function ProdutoFicha({ id, children, contagemVariantes = 0, temImagem = 
   const margemAtual = margemPraticada(custoCents, parseCentavos(String(form["preco"] || "")));
 
   const somente = !podeEditar;
+
+  const campoCusto = (
+    <Campo
+      label="Preço de custo (R$) *"
+      valor={custoPelaFormula ? centavosParaTexto(custoCalculado) : form["custo"]}
+      onChange={(v) => set("custo", v)}
+      disabled={somente || custoPelaFormula || temCompras}
+      ajuda={
+        temCompras
+          ? `Média ponderada das entradas de compra. Último custo pago: R$ ${centavosParaTexto(compras.data?.resumo.ultimo_custo_cents ?? null)}.`
+          : pronta
+            ? "Valor pago ao fornecedor pela peça pronta."
+            : custoPelaFormula
+              ? "Calculado pelo material bruto: peso × valor do banho + peça no bruto."
+              : "Obrigatório: é a base do cálculo de margem."
+      }
+    />
+  );
 
   return (
     <div className="space-y-6">
@@ -758,8 +787,29 @@ export function ProdutoFicha({ id, children, contagemVariantes = 0, temImagem = 
           </div>
         </Panel>
 
-        <Panel title="Material bruto">
+        <Panel title={pronta ? "Compra da peça pronta" : "Material bruto"}>
           <div className="grid gap-4 sm:grid-cols-2">
+            <div className="sm:col-span-2" data-testid="produto-peca-pronta">
+              <Chave
+                label="Peça pronta comprada do fornecedor"
+                valor={pronta}
+                onChange={(v) => set("peca_pronta", v)}
+                disabled={somente}
+              />
+            </div>
+            {pronta ? (
+              <>
+                <Selecao
+                  label="Fornecedor"
+                  valor={String(form["raw_supplier_id"] || "")}
+                  onChange={(v) => set("raw_supplier_id", v)}
+                  disabled={somente}
+                  opcoes={(fornecedores.data ?? []).map((f) => ({ value: f.id, label: f.name }))}
+                />
+                {podeVerCustos ? campoCusto : null}
+              </>
+            ) : (
+              <>
             <Campo
               label="Material bruto"
               valor={form["raw_material"]}
@@ -814,6 +864,8 @@ export function ProdutoFicha({ id, children, contagemVariantes = 0, temImagem = 
                 }
               />
             ) : null}
+              </>
+            )}
             <Campo
               full
               label="Medidas"
@@ -828,19 +880,7 @@ export function ProdutoFicha({ id, children, contagemVariantes = 0, temImagem = 
           <div className="grid gap-4 sm:grid-cols-2">
             {podeVerCustos ? (
               <>
-                <Campo
-                  label="Preço de custo (R$) *"
-                  valor={custoPelaFormula ? centavosParaTexto(custoCalculado) : form["custo"]}
-                  onChange={(v) => set("custo", v)}
-                  disabled={somente || custoPelaFormula || temCompras}
-                  ajuda={
-                    temCompras
-                      ? `Média ponderada das entradas de compra. Último custo pago: R$ ${centavosParaTexto(compras.data?.resumo.ultimo_custo_cents ?? null)}.`
-                      : custoPelaFormula
-                      ? "Calculado pelo material bruto: peso × valor do banho + peça no bruto."
-                      : "Obrigatório: é a base do cálculo de margem."
-                  }
-                />
+                {pronta ? null : campoCusto}
                 <Campo
                   label="Margem deste produto (%)"
                   valor={form["markup"]}

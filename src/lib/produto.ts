@@ -9,6 +9,8 @@ import { precoFinal90 } from "@/lib/consultora-regras";
 
 export interface ProdutoBase {
   id: string;
+  /** 0510: comprada pronta do fornecedor */
+  peca_pronta?: boolean;
   name: string;
   slug: string;
   internal_code: string | null;
@@ -64,6 +66,12 @@ export const GRUPOS_CHECKLIST = [
   "Custos",
   "Outros",
 ];
+
+/** 0510 — peça pronta: comprada pronta do fornecedor, só fornecedor e preço de custo. */
+export async function definirPecaPronta(id: string, pronta: boolean) {
+  const { error } = await supabase.rpc("produto_peca_pronta_definir", { _product: id, _pronta: pronta });
+  if (error) throw error;
+}
 
 /** Salva rascunho ou edição. Devolve o id para seguir na mesma ficha. */
 export async function salvarProduto(
@@ -178,16 +186,26 @@ export function gerarResumo(descricao: string, maximo = 220): string {
 }
 
 /** Percentual de conclusão pelo novo modelo: campos preenchidos / campos exigidos. */
-export function completude(p: Partial<ProdutoBase>, temImagem: boolean, temVariante: boolean) {
+export function completude(
+  p: Partial<ProdutoBase>,
+  temImagem: boolean,
+  temVariante: boolean,
+) {
+  // 0510: peça pronta não tem material, peso nem valor no bruto
+  const bruto = p.peca_pronta
+    ? []
+    : [
+        !!p.raw_material?.trim(),
+        !!(p.raw_weight_grams && p.raw_weight_grams > 0),
+        !!(p.raw_piece_cost_cents && p.raw_piece_cost_cents > 0),
+      ];
   const checks = [
     !!p.name?.trim(),
     !!p.slug?.trim(),
     !!p.internal_code,
     !!p.category_id,
-    !!p.raw_material?.trim(),
-    !!(p.raw_weight_grams && p.raw_weight_grams > 0),
+    ...bruto,
     !!p.raw_supplier_id,
-    !!(p.raw_piece_cost_cents && p.raw_piece_cost_cents > 0),
     !!(p.cost_price_cents && p.cost_price_cents > 0),
     !!p.measurements?.trim(),
     !!p.short_description?.trim(),

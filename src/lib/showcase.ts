@@ -549,6 +549,7 @@ export const ROTULO_IMPEDIMENTO: Record<string, string> = {
   material_bruto: "material bruto",
   peso_bruto: "peso bruto",
   fornecedor_bruto: "fornecedor do bruto",
+  fornecedor: "fornecedor da peça pronta",
   custo_bruto: "valor da peça no bruto",
   medidas: "medidas",
   resumo: "resumo",

@@ -109,3 +109,25 @@ export const acertoCobrar = createServerFn({ method: "POST" })
     }
     return { url, copia, qr, reaproveitada, outraForma, vence: viva ? (viva.due_date ?? null) : data.forma === "BOLETO" ? (data.vencimento ?? null) : null };
   });
+
+/**
+ * 0514 — o representante reabre o acerto finalizado da própria carteira, confirmando login e senha.
+ * A senha é conferida aqui no servidor; a rotina do banco é só-serviço e confere de novo a carteira.
+ */
+export const acertoReabrirComSenha = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { cycle: string; motivo: string; login: string; senha: string }) => {
+    if (!d?.cycle || !/^[0-9a-f-]{36}$/i.test(d.cycle)) throw new Error("Acerto inválido.");
+    const motivo = String(d.motivo ?? "").trim().slice(0, 500);
+    if (motivo.length < 5) throw new Error("Informe o motivo da reabertura.");
+    const login = String(d.login ?? "").trim().slice(0, 200);
+    const senha = String(d.senha ?? "").slice(0, 200);
+    if (!login || !senha) throw new Error("Digite o seu login e a sua senha.");
+    return { cycle: d.cycle, motivo, login, senha };
+  })
+  .handler(async ({ data, context }): Promise<{ reaberto: true }> => {
+    const { conferirSenhaDaSessao, reabrirAcertoRepresentante } = await import("./acertos-reabrir.server");
+    await conferirSenhaDaSessao(context.userId, data.login, data.senha);
+    await reabrirAcertoRepresentante(context.userId, data.cycle, data.motivo);
+    return { reaberto: true };
+  });

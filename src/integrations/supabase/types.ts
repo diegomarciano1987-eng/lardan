@@ -24389,6 +24389,14 @@ export type Database = {
         Args: { _cycle: string; _motivo: string }
         Returns: Json
       }
+      acerto_reabrir_com_senha_pode: {
+        Args: { _cycle: string }
+        Returns: boolean
+      }
+      acerto_reabrir_representante: {
+        Args: { _actor: string; _cycle: string; _motivo: string }
+        Returns: Json
+      }
       acerto_remarcacao_cancelar: {
         Args: { _id: string; _motivo: string }
         Returns: Json
@@ -24397,6 +24405,10 @@ export type Database = {
       acerto_remarcar: {
         Args: { _cycle: string; _itens: Json; _observacao?: string }
         Returns: Json
+      }
+      acerto_rep_do_ciclo: {
+        Args: { _cycle: string; _user: string }
+        Returns: boolean
       }
       acerto_reservado: { Args: { _inst: string }; Returns: number }
       acerto_resetar: { Args: { _cycle: string }; Returns: Json }

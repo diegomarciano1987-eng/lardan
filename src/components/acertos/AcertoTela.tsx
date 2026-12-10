@@ -7,9 +7,11 @@ import * as React from "react";
 import { Button } from "@/components/ui/button";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { useServerFn } from "@tanstack/react-start";
+import { acertoReabrirComSenha } from "@/lib/acertos.functions";
 import { CheckCircle2, Minus, PackageCheck, RotateCcw, Save, ScanBarcode } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { acertoConferido, acertoDevolucao, acertoFechar, acertoFinalizar, acertoReabrir, type Conferido, acertoRascunhoLer, acertoRascunhoSalvar, acertoResetar, bipLocalApagar, bipLocalGravar, bipLocalLer, somarLeituras } from "@/lib/acertos";
+import { acertoConferido, acertoDevolucao, acertoFechar, acertoFinalizar, acertoReabrir, acertoReabrirComSenhaPode, type Conferido, acertoRascunhoLer, acertoRascunhoSalvar, acertoResetar, bipLocalApagar, bipLocalGravar, bipLocalLer, somarLeituras } from "@/lib/acertos";
 import { ConferidoResumo, brl } from "@/components/acertos/ConferidoResumo";
 import { NomePeca } from "@/components/NomePeca";
 import { PagamentoAcerto } from "@/components/acertos/PagamentoAcerto";
@@ -201,14 +203,28 @@ export function AcertoTela({ cycle, onClose }: { cycle: string | null; onClose: 
   // 0509: finalizar trava as formas de pagamento; só o Master reabre, com motivo
   const [confirmaFim, setConfirmaFim] = React.useState(false);
   const [reabrindo, setReabrindo] = React.useState<string | null>(null);
+  const [loginReabrir, setLoginReabrir] = React.useState("");
+  const [senhaReabrir, setSenhaReabrir] = React.useState("");
+  const reabrirComSenha = useServerFn(acertoReabrirComSenha);
   React.useEffect(() => { setConfirmaFim(false); setReabrindo(null); }, [cycle]);
   const finalizado = !!c?.finalizado_em;
   const aposFim = (r: Conferido, msg: string) => {
-    qc.setQueryData(["acertos", "conferido", cycle], r); setConfirmaFim(false); setReabrindo(null); toast.success(msg);
+    qc.setQueryData(["acertos", "conferido", cycle], r); setConfirmaFim(false); setReabrindo(null); setLoginReabrir(""); setSenhaReabrir(""); toast.success(msg);
     void qc.invalidateQueries({ queryKey: ["acertos", "lista"] });
   };
   const finalizar = useMutation({ mutationFn: () => acertoFinalizar(cycle ?? ""), onSuccess: (r) => aposFim(r, "Acerto finalizado."), onError: (e: Error) => toast.error(e.message) });
-  const reabrir = useMutation({ mutationFn: () => acertoReabrir(cycle ?? "", (reabrindo ?? "").trim()), onSuccess: (r) => aposFim(r, "Acerto reaberto: as formas de pagamento voltaram a aceitar lançamento."), onError: (e: Error) => toast.error(e.message) });
+  const repPode = useQuery({ queryKey: ["acertos", "reabrir-com-senha", cycle], queryFn: () => acertoReabrirComSenhaPode(cycle ?? ""), enabled: !!cycle && finalizado && !c?.pode.reabrir, staleTime: 60_000 });
+  const comSenha = !c?.pode.reabrir && repPode.data === true;
+  const reabrir = useMutation({
+    mutationFn: async () => {
+      const motivo = (reabrindo ?? "").trim();
+      if (!comSenha) return acertoReabrir(cycle ?? "", motivo);
+      await reabrirComSenha({ data: { cycle: cycle ?? "", motivo, login: loginReabrir, senha: senhaReabrir } });
+      return acertoConferido(cycle ?? "");
+    },
+    onSuccess: (r) => aposFim(r, "Acerto reaberto: as formas de pagamento voltaram a aceitar lançamento."),
+    onError: (e: Error) => { setSenhaReabrir(""); toast.error(e.message); },
+  });
 
   const passos: [Passo, string][] = [["bipar", "1. Bipar"], ["conferido", "2. Conferido"], ["pagamento", "3. Pagamento"]];
   const somenteLeitura = !!c && !c.pode.escrever;
@@ -380,13 +396,20 @@ export function AcertoTela({ cycle, onClose }: { cycle: string | null; onClose: 
                     <p className="flex items-center gap-2 rounded-lg bg-success/10 px-3 py-2 text-sm font-semibold text-success">
                       <CheckCircle2 aria-hidden className="size-4" />Acerto finalizado em {new Date(c.finalizado_em ?? "").toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" })}{c.finalizado_por ? ` por ${c.finalizado_por}` : ""}
                     </p>
-                    {c.pode.reabrir && (reabrindo === null ? (
-                      <Button type="button" variant="outline" data-testid="btn-reabrir-acerto" onClick={() => setReabrindo("")} className="h-auto w-full whitespace-normal rounded-lg px-3 py-2 text-xs">Reabrir acerto (só o Master)</Button>
+                    {(c.pode.reabrir || comSenha) && (reabrindo === null ? (
+                      <Button type="button" variant="outline" data-testid="btn-reabrir-acerto" onClick={() => setReabrindo("")} className="h-auto w-full whitespace-normal rounded-lg px-3 py-2 text-xs">{comSenha ? "Reabrir acerto para editar" : "Reabrir acerto (só o Master)"}</Button>
                     ) : (
                       <div className="space-y-2 rounded-lg border-2 border-primary p-3" data-testid="acerto-reabrir">
                         <input aria-label="Motivo da reabertura" placeholder="Motivo da reabertura" value={reabrindo} onChange={(e) => setReabrindo(e.target.value)} className="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm" />
+                        {comSenha && (
+                          <div className="space-y-2" data-testid="acerto-reabrir-senha">
+                            <p className="text-xs text-muted-foreground">Para reabrir, confirme o seu login e a sua senha. Fica registrado quem reabriu e o motivo.</p>
+                            <input aria-label="Seu login (e-mail)" placeholder="Seu login (e-mail)" type="email" autoComplete="username" value={loginReabrir} onChange={(e) => setLoginReabrir(e.target.value)} className="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm" />
+                            <input aria-label="Sua senha" placeholder="Sua senha" type="password" autoComplete="current-password" value={senhaReabrir} onChange={(e) => setSenhaReabrir(e.target.value)} className="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm" />
+                          </div>
+                        )}
                         <div className="grid grid-cols-2 gap-2">
-                          <Button type="button" data-testid="btn-confirmar-reabrir" disabled={reabrir.isPending || reabrindo.trim().length < 5} onClick={() => reabrir.mutate()} className="h-auto whitespace-normal rounded-lg px-3 py-2.5 font-semibold disabled:opacity-50">{reabrir.isPending ? "Reabrindo…" : "Reabrir"}</Button>
+                          <Button type="button" data-testid="btn-confirmar-reabrir" disabled={reabrir.isPending || reabrindo.trim().length < 5 || (comSenha && (!loginReabrir.trim() || !senhaReabrir))} onClick={() => reabrir.mutate()} className="h-auto whitespace-normal rounded-lg px-3 py-2.5 font-semibold disabled:opacity-50">{reabrir.isPending ? "Reabrindo…" : "Reabrir"}</Button>
                           <Button type="button" variant="outline" onClick={() => setReabrindo(null)} className="h-auto whitespace-normal rounded-lg px-3 py-2.5 font-semibold">Voltar</Button>
                         </div>
                       </div>

@@ -516,6 +516,28 @@ describe("pagamento combinado do acerto", () => {
     expect((await rpc(master, "acerto_reabrir", { _cycle: ciclo, _motivo: "de novo sem estar finalizado" })).erro).toContain("não está finalizado");
     expect((await um<{ m: string }>("select payload->>'motivo' m from audit_logs where action='acerto.reaberto' and entity_id=$1", [ciclo])).m).toBe("cartão lançado com valor errado");
     expect((await rpc(rep, "acerto_cartao_cancelar", { _id: cart.dados.id, _motivo: "valor errado" })).erro).toBeNull();
+    // 0514: o representante da carteira vê o Reabrir, mas com login e senha (conferidos no servidor)
+    expect((await rpc<boolean>(rep, "acerto_reabrir_com_senha_pode", { _cycle: ciclo })).dados).toBe(true);
+    expect((await rpc<boolean>(repOutro, "acerto_reabrir_com_senha_pode", { _cycle: ciclo })).dados).toBe(false);
+    expect((await rpc<boolean>(master, "acerto_reabrir_com_senha_pode", { _cycle: ciclo })).dados).toBe(false);
     expect((await rpc<{ pode: { reabrir: boolean } }>(rep, "acerto_conferido", { _cycle: ciclo })).dados.pode.reabrir).toBe(false);
+    // 0514: reabre só pela rotina do servidor (chamada depois da senha), nunca direto pela sessão dele
+    const fim2 = await rpc<Fin>(rep, "acerto_finalizar", { _cycle: ciclo });
+    expect(fim2.erro).toBeNull(); expect(fim2.dados.finalizado_em).not.toBeNull();
+    // direto pela sessão dele: a rotina do Master recusa e a do representante nem é alcançável
+    expect((await rpc(rep, "acerto_reabrir", { _cycle: ciclo, _motivo: "valor errado" })).erro).toContain("Somente o Master");
+    expect((await rpc(rep, "acerto_reabrir_representante", { _cycle: ciclo, _motivo: "valor errado", _actor: rep.uid })).ok).toBe(false);
+    expect((await rpc(rep, "acerto_rep_do_ciclo", { _cycle: ciclo, _user: rep.uid })).ok).toBe(false);
+    // pelo servidor: outro representante e quem não é representante ficam fora; motivo é obrigatório
+    expect((await rpcServico("acerto_reabrir_representante", { _cycle: ciclo, _motivo: "valor errado", _actor: repOutro.uid })).erro).toContain("Só o representante desta consultora");
+    expect((await rpcServico("acerto_reabrir_representante", { _cycle: ciclo, _motivo: "valor errado", _actor: master.uid })).erro).toContain("Só o representante desta consultora");
+    expect((await rpcServico("acerto_reabrir_representante", { _cycle: ciclo, _motivo: "  ", _actor: rep.uid })).erro).toContain("motivo");
+    expect((await um<{ f: string | null }>("select finalizado_em::text f from kit_pre_baixas where cycle_id=$1", [ciclo])).f).not.toBeNull();
+    const r = await rpcServico<{ reaberto: boolean }>("acerto_reabrir_representante", { _cycle: ciclo, _motivo: "cheque lançado no valor errado", _actor: rep.uid });
+    expect(r.erro).toBeNull(); expect(r.dados.reaberto).toBe(true);
+    expect((await rpc<Fin>(rep, "acerto_conferido", { _cycle: ciclo })).dados.finalizado_em).toBeNull();
+    const h = await um<{ a: string; m: string; por: string }>("select actor_id::text a, payload->>'motivo' m, payload->>'por' por from audit_logs where action='acerto.reaberto' and entity_id=$1 order by created_at desc limit 1", [ciclo]);
+    expect(h).toEqual({ a: rep.uid!, m: "cheque lançado no valor errado", por: "representante" });
+    expect((await rpcServico("acerto_reabrir_representante", { _cycle: ciclo, _motivo: "de novo", _actor: rep.uid })).erro).toContain("não está finalizado");
   });
 });

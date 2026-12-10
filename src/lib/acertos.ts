@@ -69,6 +69,8 @@ export const acertoFechar = (cycle: string, conferir: boolean) =>
         conferencia: { cycle_id: string; status: string; diferenca_cents: number }[] }>("acerto_fechar", { _cycle: cycle, _conferir: conferir });
 /** 0509 — Finalizar trava as formas de pagamento; só o Master reabre, com motivo. */
 export const acertoFinalizar = (cycle: string) => rpc<Conferido>("acerto_finalizar", { _cycle: cycle });
+/** 0514 — quem está logado é o representante desta carteira: reabre confirmando login e senha */
+export const acertoReabrirComSenhaPode = (cycle: string) => rpc<boolean>("acerto_reabrir_com_senha_pode", { _cycle: cycle });
 export const acertoReabrir = (cycle: string, motivo: string) => rpc<Conferido>("acerto_reabrir", { _cycle: cycle, _motivo: motivo });
 export const acertoDinheiro = (installment: string, valorCents: number, chave: string, obs: string) =>
   rpc<{ quem: "equipe" | "representante"; numero?: number; repetido?: boolean; saldo_restante_cents: number; aviso_asaas?: boolean }>(

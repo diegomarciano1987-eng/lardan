@@ -1,5 +1,5 @@
 import { useCodigosPessoas } from "@/lib/codigos-consultoras";
-import { comCodigo } from "@/lib/busca-maletas";
+import { casaBusca, comCodigo } from "@/lib/busca-maletas";
 import { FotoPeca } from "@/components/FotoPeca";
 import { EtiquetasImprimir } from "@/components/admin/EtiquetasImprimir";
 import { imprimirRomaneio } from "@/components/admin/maletas/DocumentosMaleta";
@@ -10,7 +10,7 @@ import { AcoesMaletaRua } from "@/components/admin/maletas/AcoesMaletaRua";
 import { CorreiosMaleta } from "@/components/admin/maletas/CorreiosMaleta";
 import { RemessaDevolucaoMaleta } from "@/components/admin/maletas/RemessaDevolucaoMaleta";
 import { ConferenciaPreBaixa } from "@/components/admin/maletas/ConferenciaPreBaixa";
-import { CheckCircle2, ClipboardCheck, Printer, ScanBarcode, Send, Truck } from "lucide-react";
+import { CheckCircle2, ChevronDown, ClipboardCheck, Printer, ScanBarcode, Search, Send, Truck, X } from "lucide-react";
 import { AjustesMaleta } from "@/components/admin/maletas/AjustesMaleta";
 import { STATUS_TRANSFERIR } from "@/components/admin/maletas/TransferirMaleta";
 import { AvisoNotaTrocaMaleta, DesfazerDevolucaoMaleta, LinkNotaNaRemessa } from "@/components/admin/maletas/TrocasPendentes";
@@ -38,6 +38,8 @@ import { TermosMaleta } from "@/components/maletas/TermoAssinatura";
 import { useCapabilities } from "@/lib/capabilities";
 import {
   SITUACAO_MALETA,
+  STATUS_ACEITA_EXTRA,
+  historicoMaleta,
   brl,
   liberarParaConsultora,
   conferir,
@@ -68,6 +70,23 @@ export const Route = createFileRoute("/_authenticated/admin/maletas_/$id")({
 
 const TOM = { neutro: "neutral", aviso: "warning", ok: "success", erro: "danger" } as const;
 
+/** Lista longa que entra fechada: só abre quando alguém clica no título. */
+function PainelRecolhivel({ titulo, resumo, aberto, aoAlternar, children, id }: { titulo: string; resumo: string; aberto: boolean; aoAlternar: () => void; children: React.ReactNode; id: string }) {
+  return (
+    <section className="ledger-panel flex min-w-0 flex-col">
+      <button type="button" aria-expanded={aberto} aria-controls={id} onClick={aoAlternar}
+        className="flex w-full items-center justify-between gap-3 px-6 py-4 text-left hover:bg-surface-muted">
+        <span className="ledger-eyebrow">{titulo}</span>
+        <span className="flex items-center gap-3 text-sm font-medium text-ledger-muted">
+          {resumo}
+          <span className="inline-flex items-center gap-1 font-semibold text-ledger-text">{aberto ? "Recolher" : "Ver lista"}<ChevronDown aria-hidden className={`size-4 transition-transform ${aberto ? "rotate-180" : ""}`} /></span>
+        </span>
+      </button>
+      {aberto && <div id={id} className="min-w-0 border-t border-line-soft">{children}</div>}
+    </section>
+  );
+}
+
 function MaletaFicha() {
   const { id } = Route.useParams();
   const caps = useCapabilities();
@@ -77,6 +96,11 @@ function MaletaFicha() {
   const ficha = useQuery({ queryKey: ["maletas", "detalhe", id], queryFn: () => detalheMaleta(id) });
   const recarregar = () => qc.invalidateQueries({ queryKey: ["maletas"] });
 
+  // extras do ciclo: mesma leitura do card "Peças extras" (mesma chave, uma consulta só)
+  const hist = useQuery({ queryKey: ["maletas", "historico", id], queryFn: () => historicoMaleta(id) });
+  const [busca, setBusca] = React.useState("");
+  const [abertoComposicao, setAbertoComposicao] = React.useState(false);
+  const [abertoSaldos, setAbertoSaldos] = React.useState(false);
   const [peca, setPeca] = React.useState<VariantOption | null>(null);
   const [qtd, setQtd] = React.useState(1);
   const [rota, setRota] = React.useState<"direta" | "representante">("direta");
@@ -171,14 +195,62 @@ function MaletaFicha() {
   for (const c of d.composicao) nomes[c.variant_id] = `${c.referencia ? `${c.referencia} · ` : "Sem referência · "}${c.produto}${c.variante ? ` · ${c.variante}` : ""}`;
   for (const b of d.saldos) nomes[b.variant_id] ??= `${b.referencia ? `${b.referencia} · ` : "Sem referência · "}${b.produto}${b.variante ? ` · ${b.variante}` : ""}`;
 
+  // 0497: peças extras somam no cabeçalho — "70 peças + 5 extras"
+  const extrasPorPeca = new Map<string, number>();
+  let extrasQtd = 0;
+  let extrasCents = 0;
+  for (const m of hist.data?.movimentos ?? []) {
+    if (m.tipo !== "acrescimo" || m.situacao === "cancelado") continue;
+    for (const i of m.itens) {
+      extrasPorPeca.set(i.variant_id, (extrasPorPeca.get(i.variant_id) ?? 0) + i.quantidade);
+      extrasQtd += i.quantidade;
+      extrasCents += i.quantidade * Number(i.preco_cents ?? 0);
+    }
+  }
+  const resumoPecas = `${d.ciclo.quantity_total} peças${extrasQtd > 0 ? ` + ${extrasQtd} ${extrasQtd === 1 ? "extra" : "extras"}` : ""} · ${brl(Number(d.ciclo.reference_total_cents ?? 0) + extrasCents)} em valor de referência`;
+
+  // busca de peças desta maleta (primeira leva, extras e saldo), por referência, nome, variação ou SKU
+  const termo = busca.trim();
+  const achadas = termo.length < 2 ? [] : (() => {
+    const mapa = new Map<string, { variant_id: string; rotulo: string; campos: (string | null | undefined)[]; primeira: number; extra: number; disponivel: number | null }>();
+    for (const c of d.composicao) mapa.set(c.variant_id, { variant_id: c.variant_id, rotulo: nomes[c.variant_id] ?? c.produto, campos: [c.referencia, c.produto, c.variante, c.sku], primeira: c.quantidade, extra: 0, disponivel: null });
+    for (const b of d.saldos) {
+      const l = mapa.get(b.variant_id) ?? { variant_id: b.variant_id, rotulo: nomes[b.variant_id] ?? b.produto, campos: [b.referencia, b.produto, b.variante], primeira: 0, extra: 0, disponivel: null };
+      l.disponivel = b.disponivel;
+      mapa.set(b.variant_id, l);
+    }
+    for (const [v, q] of extrasPorPeca) {
+      const l = mapa.get(v) ?? { variant_id: v, rotulo: nomes[v] ?? "Peça extra", campos: [nomes[v]], primeira: 0, extra: 0, disponivel: null };
+      l.extra = q;
+      mapa.set(v, l);
+    }
+    return [...mapa.values()].filter((l) => casaBusca(termo, l.campos));
+  })();
+
   return (
     <div className="space-y-8">
       <PageHeader
         eyebrow={`Maleta ${d.maleta.codigo} · ciclo ${d.ciclo.cycle_no}`}
         title={consultoraRotulo ?? "Sem consultora definida"}
-        description={`${d.ciclo.quantity_total} peças · ${brl(Number(d.ciclo.reference_total_cents ?? 0))} em valor de referência`}
+        description={resumoPecas}
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="relative w-72 max-w-full">
+              <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ledger-muted" />
+              <input
+                className="admin-input w-full pr-9 pl-9"
+                placeholder="Buscar peça nesta maleta"
+                aria-label="Buscar peça nesta maleta"
+                value={busca}
+                onChange={(e) => setBusca(e.target.value)}
+                onKeyDown={(e) => { if (e.key === "Escape") setBusca(""); }}
+              />
+              {busca && (
+                <button type="button" aria-label="Limpar busca" onClick={() => setBusca("")} className="absolute top-1/2 right-2 grid size-6 -translate-y-1/2 place-items-center rounded-full text-ledger-muted hover:bg-surface-muted">
+                  <X aria-hidden className="size-4" />
+                </button>
+              )}
+            </label>
             <StatusBadge tone={TOM[s.tom]}>{s.rotulo}</StatusBadge>
             <button type="button" className="admin-btn" onClick={() => void imprimirRomaneio(id, d.composicao, d.maleta.codigo, (d.ciclo as { due_at?: string | null }).due_at ?? null)}>
               <Printer aria-hidden className="size-4" /> Romaneio
@@ -187,6 +259,26 @@ function MaletaFicha() {
           </div>
         }
       />
+
+      {termo.length >= 2 && (
+        <Panel title={`Busca nesta maleta · ${achadas.length} ${achadas.length === 1 ? "peça" : "peças"}`} flush>
+          <div data-testid="busca-pecas-maleta">
+            {achadas.length === 0 ? (
+              <p className="px-6 py-5 text-sm text-ledger-muted">Nenhuma peça desta maleta corresponde a "{termo}". Confira a referência ou o nome digitado.</p>
+            ) : (
+              achadas.map((l) => (
+                <div key={l.variant_id} className="flex flex-wrap items-center gap-3 border-b border-line-soft px-6 py-3 last:border-0">
+                  <FotoPeca variantId={l.variant_id} size="sm" />
+                  <p className="min-w-0 flex-1 truncate font-semibold text-ledger-text">{l.rotulo}</p>
+                  {l.primeira > 0 && <StatusBadge tone="neutral">Primeira leva · {l.primeira} un</StatusBadge>}
+                  {l.extra > 0 && <StatusBadge tone="info">Extra · {l.extra} un</StatusBadge>}
+                  {l.disponivel != null && <span className="text-sm font-semibold tabular-nums">disponível {l.disponivel}</span>}
+                </div>
+              ))
+            )}
+          </div>
+        </Panel>
+      )}
 
       {podeMontar && <AvisoNotaTrocaMaleta cycleId={id} />}
 
@@ -272,7 +364,13 @@ function MaletaFicha() {
             </Tabs>
           )}
 
-          <Panel title="Composição · primeira leva" flush>
+          <PainelRecolhivel
+            id="lista-composicao"
+            titulo="Composição · primeira leva"
+            resumo={`${d.composicao.length} ${d.composicao.length === 1 ? "item" : "itens"} · ${d.ciclo.quantity_total} peças`}
+            aberto={abertoComposicao || (montando && d.composicao.length === 0)}
+            aoAlternar={() => setAbertoComposicao((v) => !v)}
+          >
             {d.composicao.length === 0 ? (
               <div className="px-6">
                 <EmptyState title="Maleta vazia" description="Adicione peças pela busca acima." />
@@ -303,10 +401,16 @@ function MaletaFicha() {
                 </div>
               ))
             )}
-          </Panel>
+          </PainelRecolhivel>
 
           {d.saldos.length > 0 && (
-            <Panel title="Saldos da maleta" flush>
+            <PainelRecolhivel
+              id="lista-saldos"
+              titulo="Saldos da maleta"
+              resumo={`${d.saldos.length} ${d.saldos.length === 1 ? "item" : "itens"} · ${d.saldos.reduce((t, b) => t + b.disponivel, 0)} disponíveis`}
+              aberto={abertoSaldos}
+              aoAlternar={() => setAbertoSaldos((v) => !v)}
+            >
               {d.saldos.map((b) => (
                 <div key={b.variant_id} className="flex flex-wrap items-center gap-4 border-b border-line-soft px-6 py-3 last:border-0">
                   <FotoPeca variantId={b.variant_id} alt={b.produto} size="md" />
@@ -330,7 +434,7 @@ function MaletaFicha() {
                   </button>
                 </div>
               ))}
-            </Panel>
+            </PainelRecolhivel>
           )}
 
           <Movimentacoes cycleId={id} nomes={nomes} podeGerir={podeMontar} />
@@ -370,7 +474,7 @@ function MaletaFicha() {
               nomes={nomes}
               consultoraPartyId={d.ciclo.consultora_party_id}
               podeAcrescentar={podeMontar || caps.includes("kit.acrescimo")}
-              emOperacao={["transito", "recebida", "operacao"].includes(d.ciclo.status)}
+              emOperacao={STATUS_ACEITA_EXTRA.includes(d.ciclo.status)}
             />
           )}
           {["operacao", "acerto", "encerrada"].includes(d.ciclo.status) && (

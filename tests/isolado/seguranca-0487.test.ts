@@ -21,7 +21,7 @@ describe("0487: destinatários vinculados ao cadastro", () => {
   test("criação recusa endereço arbitrário e contato de outra pessoa, sem convite gravado", async () => {
     const party = await pessoa(); const outro = await pessoa();
     await adm.unsafe("insert into public.contact_points(party_id,kind,value) values ($1,'email',$2)", [outro, email]);
-    expect((await criar(party, email)).erro).toContain("e-mail já salvo no cadastro");
+    expect((await criar(party, email)).erro).toContain("cadastro de outra pessoa");
     const rows = await adm.unsafe("select count(*)::int n from public.access_invites where party_id=$1", [party]) as { n: number }[];
     expect(rows[0]?.n).toBe(0);
   });

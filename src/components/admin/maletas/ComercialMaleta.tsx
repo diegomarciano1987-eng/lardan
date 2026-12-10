@@ -45,7 +45,7 @@ export function ComercialMaleta({ cycleId }: { cycleId: string }) {
   const mudar = (id: string, n: number, max: number) => setQtds((s) => ({ ...s, [id]: Math.max(0, Math.min(max, n)) }));
 
   return (
-    <Panel title="Itens comerciais (sacolas, embalagens e brindes)">
+    <Panel title="Itens comerciais (sacolas, embalagens e brindes)" action={<Link to="/admin/estoque/comercial" className="text-xs font-semibold text-primary underline-offset-2 hover:underline">Ver estoque comercial</Link>}>
       <div data-testid="comercial-maleta" className="space-y-4">
         {vivos.length === 0 && d.enviados.length === 0 ? (
           <p className="text-sm text-ledger-muted">Nenhum item comercial foi registrado nesta maleta.</p>

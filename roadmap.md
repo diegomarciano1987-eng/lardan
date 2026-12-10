@@ -1,5 +1,16 @@
 # Roadmap — correções imediatas 17/11
 
+## 10/12 — Peças extras em maleta fechada, tela da maleta e convite do Guilherme (0497)
+
+- [x] Peça extra entra em maleta conferida, em trânsito ou em operação, com a quarta forma "Extra (maleta fechada)"; colaboradora lança dentro da própria carteira.
+- [x] Peça extra entra no fechamento da consultora mesmo com o acerto já aberto ou fechado por ela (não vendida até a conferência); acerto conferido não recebe mais peça. Um fechamento antigo sem a extra foi corrigido.
+- [x] Preço da extra gravado no lançamento; excluir maleta conferida devolve as extras ao depósito.
+- [x] Tela da maleta: listas recolhidas, busca de peças no cabeçalho, "N peças + M extras", busca da peça volta em branco.
+- [x] Estoque comercial aberto para consulta da equipe da montagem.
+- [x] Convite: cadastro sem e-mail guarda o e-mail do convite (caso da Laís, do Guilherme).
+- [x] 6 testes novos + 169 de regressão na bancada isolada; provas no navegador como Master. Não conferido com o login de uma colaboradora nem com um lançamento real de extra em produção.
+- [ ] Guilherme reenviar o convite da Laís (depende dele).
+
 ## 09/12 noite — Pedido do Diego: fiado, estoque comercial e peças extras pelos Correios
 
 - [x] Auditoria do "Receber depois": só pedido pago ou concluído contava como vendido (total dela, faixa, acerto); a peça continuava nas disponíveis do início do app; a tela da maleta na Lardan não lia as vendas do app.

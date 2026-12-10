@@ -4,11 +4,11 @@ import { PackagePlus, Truck } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 
 interface ExtraDaConsultora {
-  id: string; cycle_id: string; maleta: string; quando: string; via: "representante" | "retirada" | "correios" | null;
+  id: string; cycle_id: string; maleta: string; quando: string; via: "representante" | "retirada" | "correios" | "extra" | null;
   correios: { status: string; codigo_objeto: string | null; previsto_entrega: string | null; postado_em: string | null; entregue_em: string | null; ultimo_evento: string | null } | null;
   itens: { variant_id: string; quantidade: number; produto: string; variante: string | null; referencia: string | null; preco_cents: number | null }[];
 }
-const VIA: Record<string, string> = { representante: "Entregue pelo representante", retirada: "Você retirou na Lardan", correios: "Enviadas pelos Correios" };
+const VIA: Record<string, string> = { representante: "Entregue pelo representante", retirada: "Você retirou na Lardan", correios: "Enviadas pelos Correios", extra: "Colocadas na sua maleta pela Lardan" };
 const SIT: Record<string, string> = { pre_postada: "Pacote sendo preparado", postada: "Postado nos Correios", em_transito: "A caminho", entregue: "Entregue" };
 const brl = (c: number) => (c / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const dia = (iso: string) => new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" });

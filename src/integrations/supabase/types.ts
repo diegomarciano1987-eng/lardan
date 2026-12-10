@@ -28868,6 +28868,10 @@ export type Database = {
         Returns: number
       }
       pre_baixa_exigir_definir: { Args: { _ligar: boolean }; Returns: boolean }
+      pre_baixa_extras_sincronizar: {
+        Args: { _cycle: string }
+        Returns: number
+      }
       pre_baixa_faixa: { Args: { _vendido: number }; Returns: number }
       pre_baixa_fechar: { Args: { _cycle: string }; Returns: Json }
       pre_baixa_grupo_abrir: { Args: { _cycle: string }; Returns: string[] }

@@ -12,6 +12,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { SmartSelect } from "@/components/premium/SmartSelect";
 import { EstoqueNav } from "@/components/admin/compras/EstoqueNav";
 import { chaveIdempotencia } from "@/lib/maletas";
+import { useCapabilities } from "@/lib/capabilities";
 import {
   TIPOS_COMERCIAL, TIPO_MOV_COMERCIAL, centavos, comercialAjuste, comercialEntrada, comercialItemSalvar, comercialItens, comercialMovimentos,
   type ItemComercial,
@@ -36,6 +37,7 @@ type Janela = { tipo: "item"; item: ItemComercial | null } | { tipo: "entrada"; 
 
 function EstoqueComercialPage() {
   const qc = useQueryClient();
+  const caps = useCapabilities(); // equipe da montagem consulta só esta área do Estoque
   const [texto, setTexto] = React.useState("");
   const busca = useAtraso(texto);
   const [inativos, setInativos] = React.useState(false);
@@ -61,7 +63,7 @@ function EstoqueComercialPage() {
             <Plus aria-hidden className="mr-2 inline size-4" />Novo item
           </button>
         ) : undefined} />
-      <EstoqueNav />
+      {caps.includes("stock.view") && <EstoqueNav />}
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {([["Itens ativos", String(ativos.length)], ["Unidades em estoque", String(ativos.reduce((s, i) => s + i.saldo, 0))],

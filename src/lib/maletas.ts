@@ -311,6 +311,8 @@ export interface ItemMovimento {
   aprovada: number | null;
   divergente: number | null;
   motivo_conferencia: string | null;
+  /** 0497: preço da peça neste lançamento (gravado na peça extra; senão o da maleta). */
+  preco_cents?: number | null;
 }
 
 export interface Movimento {
@@ -342,8 +344,10 @@ export interface Movimento {
   itens: ItemMovimento[];
 }
 
-export type ViaExtra = "representante" | "retirada" | "correios";
-export const VIA_EXTRA: Record<ViaExtra, string> = { representante: "Foi pelo representante", retirada: "Retirou na Lardan", correios: "Correios" };
+export type ViaExtra = "representante" | "retirada" | "correios" | "extra";
+export const VIA_EXTRA: Record<ViaExtra, string> = { representante: "Foi pelo representante", retirada: "Retirou na Lardan", correios: "Correios", extra: "Extra (maleta fechada)" };
+/** 0497: maleta já fechada na montagem, em trânsito ou com a consultora aceita peça extra. */
+export const STATUS_ACEITA_EXTRA: readonly string[] = ["conferida", "expedida", "transito", "recebida", "operacao"];
 export interface ExtraCorreios {
   id: string; status: string; codigo_objeto: string | null; frete_cents: number | null; previsto_entrega: string | null;
   postado_em: string | null; entregue_em: string | null; erro: string | null; tem_etiqueta: boolean; criado_em: string; ultimo_evento: string | null;

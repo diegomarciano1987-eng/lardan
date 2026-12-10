@@ -33,6 +33,11 @@ export function VariantPicker({
   const [rows, setRows] = React.useState<VariantOption[]>([]);
   const [estado, setEstado] = React.useState<"idle" | "loading" | "error">("idle");
 
+  // peça adicionada (valor volta a vazio): a busca recomeça em branco, sem o texto anterior
+  React.useEffect(() => {
+    if (!value) setTerm("");
+  }, [value]);
+
   React.useEffect(() => {
     if (!open) return;
     let cancelado = false;
@@ -116,6 +121,7 @@ export function VariantPicker({
                 onClick={() => {
                   onChange(r);
                   setOpen(false);
+                  setTerm("");
                 }}
                 className="flex w-full items-start gap-2 rounded-[8px] px-3 py-2 text-left text-sm transition-colors hover:bg-muted"
               >

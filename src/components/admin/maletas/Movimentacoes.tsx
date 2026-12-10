@@ -216,7 +216,7 @@ export function PecasExtras({
         )}
         {podeAcrescentar && emOperacao && <FormAcrescimo cycleId={cycleId} consultoraPartyId={consultoraPartyId} onFeito={recarregar} />}
         {podeAcrescentar && !emOperacao && (
-          <p className="text-xs text-ledger-muted">Dá para acrescentar peças depois que a maleta é expedida e enquanto está com a consultora.</p>
+          <p className="text-xs text-ledger-muted">Peças extras entram em maleta já fechada na montagem (conferida), em trânsito ou com a consultora. Em montagem, use a própria montagem.</p>
         )}
       </div>
     </Panel>
@@ -402,7 +402,7 @@ function FormAcrescimo({ cycleId, consultoraPartyId, onFeito }: { cycleId: strin
       <div className="grid gap-2">
         <fieldset className="text-sm">
           <legend className="mb-1 block text-xs font-semibold text-ledger-muted">Como estas peças chegam à consultora</legend>
-          <div className="grid gap-2 sm:grid-cols-3">
+          <div className="grid gap-2 sm:grid-cols-2">
             {(Object.entries(VIA_EXTRA) as [ViaExtra, string][]).map(([k, r]) => (
               <button key={k} type="button" aria-pressed={via === k} onClick={() => setVia(k)}
                 className={via === k ? "rounded-[10px] bg-ink px-3 py-2 text-sm font-semibold text-warm-ivory" : "rounded-[10px] border border-line px-3 py-2 text-sm font-semibold text-ledger-muted hover:bg-surface-muted"}>{r}</button>
@@ -434,8 +434,9 @@ function FormAcrescimo({ cycleId, consultoraPartyId, onFeito }: { cycleId: strin
       </button>
       <p className="text-xs text-ledger-muted">
         {linhas.length > 0 && !via ? <span className="mb-1 block font-medium text-warning">Escolha como as peças chegam à consultora.</span> : null}
+        {via === "extra" ? <span className="mb-1 block text-ledger-text">Extra: as peças vão dentro da maleta já fechada, sem reabrir a montagem.</span> : null}
         Funciona mesmo com o estoque ainda não contado. As peças entram direto na maleta da consultora,
-        já como recebidas: ninguém precisa confirmar.
+        já como recebidas, aparecem no app dela e entram no fechamento e no acerto.
       </p>
     </div>
   );

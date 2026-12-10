@@ -48,6 +48,9 @@ function AdminLayout() {
   }
   if (colabQ.data === true) {
     if (pathname === "/admin/cadastros" || pathname === "/admin/cadastros/") return <Navigate to="/admin/cadastros/pessoas" search={{ papel: "consultora" }} replace />;
+    // 0497: a equipe da montagem (maletas) consulta o Estoque comercial; o resto do Estoque continua fechado
+    const comercialLiberado = pathname.startsWith("/admin/estoque/comercial") && (capsQ.data ?? []).some((c) => c === "kit.manage" || c === "kit.view");
+    if (comercialLiberado) return <AdminShell email={user?.email}><Outlet /></AdminShell>;
     if (pathname.startsWith("/admin/estoque") ||
       (pathname.startsWith("/admin/cadastros/") && !pathname.startsWith("/admin/cadastros/pessoas") && !pathname.startsWith("/admin/cadastros/produtos"))) return <AcessoNaoLiberado />;
     const mod = [...ALL_MODULES].filter((m) => m.path && m.path !== "/admin" && pathname.startsWith(m.path)).sort((a,b) => (b.path?.length ?? 0) - (a.path?.length ?? 0))[0];

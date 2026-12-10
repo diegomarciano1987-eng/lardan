@@ -94,7 +94,22 @@ export function SiteHeader({ branded = false }: { branded?: boolean }) {
           />
           <span>Home</span>
         </Link>
-      ) : null}
+      ) : (
+        // Na home, a marca aparece no menu quando a abertura (que já mostra o logo) sai de cena.
+        <Link
+          to="/"
+          aria-label="Lardan, página inicial"
+          tabIndex={rolou ? 0 : -1}
+          className={`absolute left-5 top-1/2 hidden -translate-y-1/2 items-center gap-3 transition-all duration-700 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring md:left-10 md:flex ${
+            rolou ? "translate-x-0 opacity-100" : "pointer-events-none -translate-x-2 opacity-0"
+          }`}
+        >
+          <img src="/img/lardan-diamante.webp" alt="" aria-hidden width={621} height={424} className="h-5 w-auto" />
+          <span className="home-logo-brilho inline-block">
+            <img src="/img/lardan-wordmark.webp" alt="" aria-hidden width={650} height={210} className="h-[0.9rem] w-auto" />
+          </span>
+        </Link>
+      )}
 
       <nav aria-label="Navegação principal" className="hidden items-center gap-2 md:flex">
         {NAV_ITEMS.map((item) => (

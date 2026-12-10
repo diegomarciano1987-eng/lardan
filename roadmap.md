@@ -8,7 +8,7 @@
 - [ ] Publicar para valer no site.
 - [x] Card "Vendidas" do fechamento abre a lista das peças vendidas.
 - [x] Receber em várias formas: dinheiro e cheques um a um e o restante em uma forma pelo Asaas (0506).
-- [ ] Cartão e Pix no mesmo acerto (duas cobranças do Asaas): aguardando resposta do Diego.
+- [x] Cartão e Pix no mesmo acerto: Diego escolheu uma cobrança do Asaas de cada vez (sem dividir a dívida).
 - [ ] Não conferido: gerar um Pix a prazo real no Asaas e lançar dinheiro/cheque num acerto real.
 
 ## 10/12 fim da tarde — trava judicial, Pix com CPF, tela da maleta, remarcar peça e título do site (0501–0503)

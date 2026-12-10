@@ -3634,6 +3634,13 @@
       "when": 1796932772789,
       "tag": "0518_0518_colaborador_situacao_definir",
       "breakpoints": true
+    },
+    {
+      "idx": 519,
+      "version": "7",
+      "when": 1796934216453,
+      "tag": "0519_0519_auditoria_remarcar_cartao_acertos_rep",
+      "breakpoints": true
     }
   ]
 }

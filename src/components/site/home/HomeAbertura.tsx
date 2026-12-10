@@ -52,9 +52,9 @@ export function HomeAbertura() {
         <span className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-b from-transparent to-background" />
       </div>
 
-      <div className="mx-auto grid min-h-[100svh] max-w-[88rem] grid-cols-1 items-center gap-10 px-5 pb-14 pt-28 md:grid-cols-12 md:gap-8 md:px-10 md:pb-20 md:pt-36">
+      <div className="mx-auto grid min-h-[100svh] max-w-[88rem] grid-cols-1 items-center gap-10 px-5 pb-14 pt-28 md:min-h-[calc(100svh-7.25rem)] md:grid-cols-12 md:gap-8 md:px-10 md:pb-[clamp(1.25rem,calc(24svh-10rem),12rem)] md:pt-[clamp(5.75rem,10svh,7.5rem)]">
         <div data-abertura-copy className="md:col-span-7 lg:col-span-7">
-          <div className="home-entra mb-9 flex items-center gap-4 md:mb-11" style={{ ["--d" as string]: "0s" }}>
+          <div className="home-entra mb-9 flex items-center gap-4 md:mb-[clamp(1.5rem,4svh,2.75rem)]" style={{ ["--d" as string]: "0s" }}>
             <img src="/img/lardan-diamante.webp" alt="" aria-hidden className="h-8 w-auto [filter:brightness(.78)_saturate(1.3)] md:h-9" width={621} height={424} />
             <span className="h-7 w-px bg-foreground/25" aria-hidden />
             <span className="home-logo-brilho inline-block" role="img" aria-label="Lardan">
@@ -67,7 +67,7 @@ export function HomeAbertura() {
 
           <h1
             id="home-abertura"
-            className="mt-7 font-display text-[clamp(2.9rem,7.4vw,7.25rem)] font-light leading-[0.94] tracking-[-0.02em] text-foreground"
+            className="mt-7 font-display text-[clamp(2.9rem,min(7.4vw,11.5svh),7.25rem)] md:mt-[clamp(1rem,3svh,1.75rem)] font-light leading-[0.94] tracking-[-0.02em] text-foreground"
           >
             <span className="home-linha">
               <span style={{ ["--d" as string]: "0.2s" }}>Todo brilho</span>
@@ -83,14 +83,14 @@ export function HomeAbertura() {
           </h1>
 
           <p
-            className="home-entra mt-9 max-w-md text-[0.98rem] leading-relaxed text-foreground/75 md:text-base"
+            className="home-entra mt-9 max-w-md text-[0.98rem] leading-relaxed text-foreground/75 md:mt-[clamp(1.25rem,3.6svh,2.25rem)] md:text-base"
             style={{ ["--d" as string]: "0.9s" }}
           >
             Fabricação própria e curadoria de importação, com um banho de qualidade extrema e 2 anos
             de garantia. Por trás de cada peça, uma rede de mais de {REDE.consultoras} consultoras.
           </p>
 
-          <div className="home-entra mt-10 flex flex-wrap items-center gap-x-8 gap-y-5" style={{ ["--d" as string]: "1.05s" }}>
+          <div className="home-entra mt-10 flex flex-wrap items-center gap-x-8 gap-y-5 md:mt-[clamp(1.5rem,4svh,2.5rem)]" style={{ ["--d" as string]: "1.05s" }}>
             <Link to="/a-lardan" className="btn-premium">
               Conheça a Lardan
             </Link>
@@ -103,7 +103,7 @@ export function HomeAbertura() {
         <div className="relative md:col-span-5">
           <figure
             data-abertura-foto
-            className="home-arco home-revela relative mx-auto aspect-[4/5] w-[86%] max-w-[30rem] overflow-hidden bg-secondary md:w-full"
+            className="home-arco home-revela relative mx-auto aspect-[4/5] w-[86%] max-w-[30rem] overflow-hidden bg-secondary md:h-[min(37.5rem,calc(100svh-15.5rem))] md:w-auto md:max-w-full"
             style={{ ["--d" as string]: "0.25s" }}
           >
             <img

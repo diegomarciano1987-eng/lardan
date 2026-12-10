@@ -478,4 +478,44 @@ describe("pagamento combinado do acerto", () => {
     expect((await rpc(rep,"acerto_parte_registrar",{...args,_valor_cents:22100})).erro).toContain("R$ 5,00");
     expect(Number((await rpcServico<number>("fin_installment_saldo",{ _installment:inst })).dados)).toBe(22500);
   });
+  test("0509 — acerto finalizado: formas de pagamento não mudam mais; conferência e remarcar continuam", async () => {
+    const inst = await novoAcerto(); // total 225,00
+    const ciclo = (await um<{ c: string }>("select cycle_id c from kit_pre_baixas where installment_id=$1", [inst])).c;
+    expect((await rpc(rep, "acerto_dinheiro_receber", { _installment: inst, _valor_cents: 5000, _chave: crypto.randomUUID(), _obs: null })).erro).toBeNull();
+    const cart = await rpc<{ id: string }>(rep, "acerto_cartao_registrar", { _installment: inst, _valor_cents: 4000, _parcelas: 2, _chave: crypto.randomUUID(), _payload: {} });
+    expect(cart.erro).toBeNull();
+    // outra carteira não finaliza; acerto ainda aberto não finaliza
+    expect((await rpc(repOutro, "acerto_finalizar", { _cycle: ciclo })).ok).toBe(false);
+    type Fin = { finalizado_em: string | null; pagamento: { saldo_cents: number; recebimentos: unknown[]; cartoes: unknown[] } };
+    expect((await rpc<Fin>(rep, "acerto_conferido", { _cycle: ciclo })).dados.finalizado_em).toBeNull();
+    const fim = await rpc<Fin>(rep, "acerto_finalizar", { _cycle: ciclo });
+    expect(fim.erro).toBeNull(); expect(fim.dados.finalizado_em).not.toBeNull();
+    // a conferência mostra tudo que foi lançado, e o que faltou segue em aberto no débito dela
+    expect(fim.dados.pagamento.recebimentos.length).toBe(1); expect(fim.dados.pagamento.cartoes.length).toBe(1);
+    expect(Number(fim.dados.pagamento.saldo_cents)).toBe(17500);
+    // nenhuma forma de pagamento entra, sai ou muda pela tela do acerto
+    const trava = "já foi finalizado";
+    expect((await rpc(rep, "acerto_dinheiro_receber", { _installment: inst, _valor_cents: 1000, _chave: crypto.randomUUID(), _obs: null })).erro).toContain(trava);
+    expect((await rpc(rep, "acerto_parte_registrar", { _installment: inst, _forma: "dinheiro", _valor_cents: 1000, _chave: crypto.randomUUID(), _payload: {} })).erro).toContain(trava);
+    expect((await rpc(rep, "acerto_cheque_registrar", { _installment: inst, _payload: { numero: `F${marca}`, banco: "001", emitente_nome: "Pessoa de teste", valor_cents: 1000, bom_para: dia(10) } })).erro).toContain(trava);
+    expect((await rpc(rep, "acerto_cartao_registrar", { _installment: inst, _valor_cents: 1000, _parcelas: 1, _chave: crypto.randomUUID(), _payload: {} })).erro).toContain(trava);
+    expect((await rpc(rep, "acerto_cartao_cancelar", { _id: cart.dados.id, _motivo: "teste" })).erro).toContain(trava);
+    expect((await rpc(rep, "acerto_prazo_definir", { _installment: inst, _vencimento: dia(20) })).erro).toContain(trava);
+    expect((await rpc(rep, "acerto_parcela_cobravel", { _inst: inst })).erro).toContain(trava);
+    expect(Number((await rpcServico<number>("fin_installment_saldo", { _installment: inst })).dados)).toBe(17500);
+    // finalizar de novo não muda a data nem repete o histórico; remarcar peça continua disponível
+    const de_novo = await rpc<Fin>(rep, "acerto_finalizar", { _cycle: ciclo });
+    expect(de_novo.dados.finalizado_em).toBe(fim.dados.finalizado_em);
+    expect((await um<{ n: number }>("select count(*)::int n from audit_logs where action='acerto.finalizado' and entity_id=$1", [ciclo])).n).toBe(1);
+    expect((await rpc<{ fechado: boolean }>(rep, "acerto_remarcadas", { _cycle: ciclo })).dados.fechado).toBe(true);
+    // só o Master reabre, com motivo; depois disso as formas de pagamento voltam a aceitar lançamento
+    expect((await rpc(rep, "acerto_reabrir", { _cycle: ciclo, _motivo: "valor errado" })).erro).toContain("Somente o Master");
+    expect((await rpc(master, "acerto_reabrir", { _cycle: ciclo, _motivo: " " })).erro).toContain("motivo");
+    const reab = await rpc<Fin>(master, "acerto_reabrir", { _cycle: ciclo, _motivo: "cartão lançado com valor errado" });
+    expect(reab.erro).toBeNull(); expect(reab.dados.finalizado_em).toBeNull();
+    expect((await rpc(master, "acerto_reabrir", { _cycle: ciclo, _motivo: "de novo sem estar finalizado" })).erro).toContain("não está finalizado");
+    expect((await um<{ m: string }>("select payload->>'motivo' m from audit_logs where action='acerto.reaberto' and entity_id=$1", [ciclo])).m).toBe("cartão lançado com valor errado");
+    expect((await rpc(rep, "acerto_cartao_cancelar", { _id: cart.dados.id, _motivo: "valor errado" })).erro).toBeNull();
+    expect((await rpc<{ pode: { reabrir: boolean } }>(rep, "acerto_conferido", { _cycle: ciclo })).dados.pode.reabrir).toBe(false);
+  });
 });

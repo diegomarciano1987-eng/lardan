@@ -13060,6 +13060,8 @@ export type Database = {
           encerrada_em: string | null
           fechada_em: string | null
           fechada_por: string | null
+          finalizado_em: string | null
+          finalizado_por: string | null
           grupo_id: string | null
           id: string
           installment_id: string | null
@@ -13101,6 +13103,8 @@ export type Database = {
           encerrada_em?: string | null
           fechada_em?: string | null
           fechada_por?: string | null
+          finalizado_em?: string | null
+          finalizado_por?: string | null
           grupo_id?: string | null
           id?: string
           installment_id?: string | null
@@ -13135,6 +13139,8 @@ export type Database = {
           encerrada_em?: string | null
           fechada_em?: string | null
           fechada_por?: string | null
+          finalizado_em?: string | null
+          finalizado_por?: string | null
           grupo_id?: string | null
           id?: string
           installment_id?: string | null
@@ -17753,6 +17759,7 @@ export type Database = {
       }
       pdv_unidades: {
         Row: {
+          acesso_colaboradoras: boolean
           ativo: boolean
           business_entity_id: string | null
           comissao_libera_em: string
@@ -17777,6 +17784,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          acesso_colaboradoras?: boolean
           ativo?: boolean
           business_entity_id?: string | null
           comissao_libera_em?: string
@@ -17800,6 +17808,7 @@ export type Database = {
           updated_by?: string | null
         }
         Update: {
+          acesso_colaboradoras?: boolean
           ativo?: boolean
           business_entity_id?: string | null
           comissao_libera_em?: string
@@ -24339,6 +24348,8 @@ export type Database = {
         Args: { _conferir?: boolean; _cycle: string }
         Returns: Json
       }
+      acerto_finalizado: { Args: { _cycle: string }; Returns: boolean }
+      acerto_finalizar: { Args: { _cycle: string }; Returns: Json }
       acerto_forma_recebimento: {
         Args: { _installment: string; _settlement: string; _valor: number }
         Returns: string
@@ -24347,6 +24358,7 @@ export type Database = {
       acerto_pagamento_saldos: { Args: { _installment: string }; Returns: Json }
       acerto_parcela: { Args: { _inst: string }; Returns: string }
       acerto_parcela_cobravel: { Args: { _inst: string }; Returns: Json }
+      acerto_parcela_lancar: { Args: { _inst: string }; Returns: string }
       acerto_parte_registrar: {
         Args: {
           _chave: string
@@ -24368,6 +24380,10 @@ export type Database = {
       acerto_rascunho_ler: { Args: { _cycle: string }; Returns: Json }
       acerto_rascunho_salvar: {
         Args: { _cycle: string; _leituras: Json }
+        Returns: Json
+      }
+      acerto_reabrir: {
+        Args: { _cycle: string; _motivo: string }
         Returns: Json
       }
       acerto_remarcacao_cancelar: {
@@ -28944,6 +28960,16 @@ export type Database = {
       }
       pdv_entrar_iniciar: {
         Args: { _email: string; _numero: string; _senha: string }
+        Returns: Json
+      }
+      pdv_entrar_usuario: {
+        Args: {
+          _origem: string
+          _token_hash: string
+          _ua: string
+          _unidade: string
+          _user: string
+        }
         Returns: Json
       }
       pdv_estado: { Args: { _token_hash: string }; Returns: Json }

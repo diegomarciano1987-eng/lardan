@@ -10,8 +10,9 @@ import { LogOut, Search, Trash2, Printer, MessageCircle, Lock, Wallet, Receipt, 
 import { ClienteForm, Calculadora, Vendas, Clientes, LinksEnviados, clienteVazio } from "@/components/pdv/PdvExtras";
 import { abrirCupom } from "@/components/pdv/cupom";
 import { OperationalGlass } from "@/components/premium/OperationalGlass";
+import { supabase } from "@/integrations/supabase/client";
 import {
-  pdvEntrarIniciar, pdvEntrarConfirmar, pdvSair, pdvEstado, pdvOperadora, pdvOperadoraSair, pdvCaixaAbrir, pdvCaixaMov, pdvCaixaFechar,
+  pdvEntrarIniciar, pdvEntrarConfirmar, pdvEntrarSistema, pdvEntrarCodigo, type EntradaPdv, pdvSair, pdvEstado, pdvOperadora, pdvOperadoraSair, pdvCaixaAbrir, pdvCaixaMov, pdvCaixaFechar,
   pdvBuscar, pdvConcluir, pdvPixGerar, pdvPixSituacao, pdvCancelar, pdvComprovante, pdvClienteSalvar, pdvVendaVincularCliente, type PagamentoPdv, type ClientePdv,
 } from "@/lib/pdv.functions";
 
@@ -66,6 +67,60 @@ function Entrar() {
     ev.preventDefault(); if (!desafio) return; setBusy(true);
     try { await conf({ data: { desafio: desafio.desafio, codigo } }); qc.invalidateQueries({ queryKey: ["pdv-loja"] }); } catch (e) { erro(e); setCodigo(""); } finally { setBusy(false); }
   };
+  // 0509: quem já entrou no sistema abre o PDV sem senha de novo; colaboradora entra com o código de acesso
+  const sis = useServerFn(pdvEntrarSistema); const cod = useServerFn(pdvEntrarCodigo);
+  const [modo, setModo] = React.useState<"codigo" | "loja">("codigo");
+  const [acesso, setAcesso] = React.useState(""); const [senhaAcesso, setSenhaAcesso] = React.useState("");
+  const [auto, setAuto] = React.useState<"conferindo" | "nao">("conferindo");
+  const [temSessao, setTemSessao] = React.useState(false);
+  const entrarSistema = async () => {
+    setBusy(true);
+    try { window.sessionStorage.removeItem("pdv-saiu"); if (!resolver(await sis({ data: { unidade: null } }), "sistema") ) toast.error("Seu acesso do sistema não está liberado para o PDV."); } catch (e) { erro(e); } finally { setBusy(false); }
+  };
+  const [lojas, setLojas] = React.useState<{ via: "sistema" | "codigo"; lista: NonNullable<EntradaPdv["escolher"]> } | null>(null);
+  const resolver = (r: EntradaPdv, via: "sistema" | "codigo") => {
+    if (r.ok) { void qc.invalidateQueries({ queryKey: ["pdv-loja"] }); return true; }
+    if (r.escolher?.length) setLojas({ via, lista: r.escolher });
+    return false;
+  };
+  const tentou = React.useRef(false);
+  React.useEffect(() => {
+    if (tentou.current) return; tentou.current = true;
+    void (async () => {
+      try {
+        const { data } = await supabase.auth.getSession();
+        if (!data.session) return;
+        setTemSessao(true);
+        // saiu do PDV de propósito: não entra de novo sozinho, só pelo botão
+        if (window.sessionStorage.getItem("pdv-saiu")) return;
+        const loja = new URLSearchParams(window.location.search).get("loja");
+        resolver(await sis({ data: { unidade: loja } }), "sistema");
+      } catch { /* sem acesso por aqui: mostra a entrada normal */ } finally { setAuto("nao"); }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const entrarCodigo = async (ev?: React.FormEvent, unidade?: string) => {
+    ev?.preventDefault(); setBusy(true);
+    try { resolver(await cod({ data: { codigo: acesso, senha: senhaAcesso, unidade: unidade ?? null } }), "codigo"); } catch (e) { erro(e); } finally { setBusy(false); }
+  };
+  const escolherLoja = async (id: string) => {
+    if (!lojas) return;
+    if (lojas.via === "codigo") return entrarCodigo(undefined, id);
+    setBusy(true);
+    try { resolver(await sis({ data: { unidade: id } }), "sistema"); } catch (e) { erro(e); } finally { setBusy(false); }
+  };
+  if (auto === "conferindo") return <Tela><p className="text-muted-foreground">Abrindo o PDV…</p></Tela>;
+  if (lojas) return (
+    <Tela>
+      <div className="w-full max-w-sm space-y-4 rounded-2xl border border-border bg-card p-8" data-testid="pdv-escolher-loja">
+        <div><p className="ledger-eyebrow">Lardan</p><h1 className="font-display text-3xl">Qual loja?</h1></div>
+        <div className="grid gap-2">
+          {lojas.lista.map((l) => <button key={l.id} type="button" disabled={busy} onClick={() => void escolherLoja(l.id)} className={btn2 + " w-full text-left"}>{l.nome} <span className="text-muted-foreground">nº {l.numero}</span></button>)}
+        </div>
+        <button type="button" className="text-sm text-muted-foreground underline" onClick={() => setLojas(null)}>Voltar</button>
+      </div>
+    </Tela>
+  );
   if (desafio) return (
     <Tela>
       <form onSubmit={confirmar} className="w-full max-w-sm space-y-4 rounded-2xl border border-border bg-card p-8">
@@ -79,10 +134,30 @@ function Entrar() {
       </form>
     </Tela>
   );
+  const abas = (
+    <div role="tablist" className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1 text-sm">
+      {([["codigo", "Código de acesso"], ["loja", "Loja e e-mail"]] as const).map(([k, r]) => (
+        <button key={k} type="button" role="tab" aria-selected={modo === k} onClick={() => setModo(k)} className={`h-10 rounded-md px-2 font-medium ${modo === k ? "bg-background shadow-sm" : "text-muted-foreground"}`}>{r}</button>
+      ))}
+      {temSessao && <button type="button" data-testid="pdv-entrar-sistema" disabled={busy} onClick={() => void entrarSistema()} className="col-span-2 h-10 rounded-md bg-background px-2 font-medium shadow-sm">Abrir com o meu acesso do sistema</button>}
+    </div>
+  );
+  if (modo === "codigo") return (
+    <Tela>
+      <form onSubmit={entrarCodigo} className="w-full max-w-sm space-y-4 rounded-2xl border border-border bg-card p-8" data-testid="pdv-entrar-codigo">
+        <div><p className="ledger-eyebrow">Lardan</p><h1 className="font-display text-3xl">PDV da loja</h1></div>
+        {abas}
+        <label className="block space-y-1 text-sm"><span>Código ou nome de acesso</span><input className={inp} autoComplete="username" value={acesso} onChange={(e) => setAcesso(e.target.value)} autoFocus /></label>
+        <label className="block space-y-1 text-sm"><span>Senha</span><input className={inp} type="password" autoComplete="current-password" value={senhaAcesso} onChange={(e) => setSenhaAcesso(e.target.value)} /></label>
+        <button disabled={busy || acesso.trim().length < 3 || !senhaAcesso} className={btn + " w-full"}>{busy ? "Entrando…" : "Entrar no PDV"}</button>
+      </form>
+    </Tela>
+  );
   return (
     <Tela>
       <form onSubmit={pedir} className="w-full max-w-sm space-y-4 rounded-2xl border border-border bg-card p-8">
         <div><p className="ledger-eyebrow">Lardan</p><h1 className="font-display text-3xl">PDV da loja</h1><p className="text-sm text-muted-foreground">Digite o número da loja, a senha criada pela gestão e o seu e-mail. Você vai receber um código para entrar.</p></div>
+        {abas}
         <label className="block space-y-1 text-sm"><span>Número da loja</span><input className={inp} inputMode="numeric" value={numero} onChange={(e) => setNumero(e.target.value)} autoFocus /></label>
         <label className="block space-y-1 text-sm"><span>Senha da loja</span><input className={inp} type="password" value={senha} onChange={(e) => setSenha(e.target.value)} /></label>
         <label className="block space-y-1 text-sm"><span>Seu e-mail</span><input className={inp} type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
@@ -111,7 +186,7 @@ function Loja({ e }: { e: any }) {
             <button onClick={() => setTela("links")} className={tela === "links" ? btn : btn2}><Link2 className="mr-1 inline h-4 w-4" />Links</button>
             <button onClick={async () => { await opSair(); recarregar(); }} className={btn2}><Lock className="mr-1 inline h-4 w-4" />{e.operadora.nome} · trocar</button>
           </>}
-          <button onClick={async () => { await sair(); recarregar(); }} className={btn2} title="Desconectar este aparelho"><LogOut className="h-4 w-4" /></button>
+          <button onClick={async () => { window.sessionStorage.setItem("pdv-saiu", "1"); await sair(); recarregar(); }} className={btn2} title="Desconectar este aparelho" aria-label="Desconectar este aparelho"><LogOut className="h-4 w-4" /></button>
         </div>
       </header>
       {!e.operadora ? <EscolherVendedora e={e} ok={recarregar} /> : !e.caixa ? <AbrirCaixa ok={recarregar} /> : tela === "caixa" ? <Caixa e={e} ok={recarregar} /> : tela === "vendas" ? <Vendas Comprovante={Comprovante} ok={recarregar} /> : tela === "clientes" ? <Clientes vender={(c) => { setCliPre(c); setTela("venda"); }} /> : tela === "links" ? <LinksEnviados /> : <Venda e={e} ok={recarregar} pre={cliPre} limparPre={() => setCliPre(null)} />}

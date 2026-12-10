@@ -51,7 +51,9 @@ export interface Conferido {
   };
   final: null | { vendido_final_cents: number; valor_final_cents: number; diferenca_cents: number; motivo: string | null; conferida_em: string | null };
   itens: ItemAcerto[];
-  pode: { escrever: boolean; conferir_aqui: boolean };
+  /** 0509 — acerto finalizado: as formas de pagamento não mudam mais por esta tela */
+  finalizado_em?: string | null; finalizado_por?: string | null;
+  pode: { escrever: boolean; conferir_aqui: boolean; reabrir?: boolean };
 }
 
 export const acertosLista = (f: { remessa?: string | null | undefined; consultora?: string | null | undefined; rep?: string | null | undefined; busca?: string | undefined; situacao?: string | undefined; de?: string | null | undefined; ate?: string | null | undefined }) =>
@@ -65,6 +67,9 @@ export const acertoDevolucao = (cycle: string, leituras: { variant_id: string; q
 export const acertoFechar = (cycle: string, conferir: boolean) =>
   rpc<{ installment_id: string | null; valor_pagar_cents: number; repetida?: boolean; conferido: Conferido;
         conferencia: { cycle_id: string; status: string; diferenca_cents: number }[] }>("acerto_fechar", { _cycle: cycle, _conferir: conferir });
+/** 0509 — Finalizar trava as formas de pagamento; só o Master reabre, com motivo. */
+export const acertoFinalizar = (cycle: string) => rpc<Conferido>("acerto_finalizar", { _cycle: cycle });
+export const acertoReabrir = (cycle: string, motivo: string) => rpc<Conferido>("acerto_reabrir", { _cycle: cycle, _motivo: motivo });
 export const acertoDinheiro = (installment: string, valorCents: number, chave: string, obs: string) =>
   rpc<{ quem: "equipe" | "representante"; numero?: number; repetido?: boolean; saldo_restante_cents: number; aviso_asaas?: boolean }>(
     "acerto_dinheiro_receber", { _installment: installment, _valor_cents: valorCents, _chave: chave, _obs: obs || null });

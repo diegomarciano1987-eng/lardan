@@ -9,7 +9,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { CheckCircle2, Minus, PackageCheck, RotateCcw, Save, ScanBarcode } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { acertoConferido, acertoDevolucao, acertoFechar, acertoRascunhoLer, acertoRascunhoSalvar, acertoResetar, bipLocalApagar, bipLocalGravar, bipLocalLer, somarLeituras } from "@/lib/acertos";
+import { acertoConferido, acertoDevolucao, acertoFechar, acertoFinalizar, acertoReabrir, type Conferido, acertoRascunhoLer, acertoRascunhoSalvar, acertoResetar, bipLocalApagar, bipLocalGravar, bipLocalLer, somarLeituras } from "@/lib/acertos";
 import { ConferidoResumo, brl } from "@/components/acertos/ConferidoResumo";
 import { NomePeca } from "@/components/NomePeca";
 import { PagamentoAcerto } from "@/components/acertos/PagamentoAcerto";
@@ -198,6 +198,18 @@ export function AcertoTela({ cycle, onClose }: { cycle: string | null; onClose: 
     onError: (e: Error) => { toast.error(e.message); setResetando(false); },
   });
 
+  // 0509: finalizar trava as formas de pagamento; só o Master reabre, com motivo
+  const [confirmaFim, setConfirmaFim] = React.useState(false);
+  const [reabrindo, setReabrindo] = React.useState<string | null>(null);
+  React.useEffect(() => { setConfirmaFim(false); setReabrindo(null); }, [cycle]);
+  const finalizado = !!c?.finalizado_em;
+  const aposFim = (r: Conferido, msg: string) => {
+    qc.setQueryData(["acertos", "conferido", cycle], r); setConfirmaFim(false); setReabrindo(null); toast.success(msg);
+    void qc.invalidateQueries({ queryKey: ["acertos", "lista"] });
+  };
+  const finalizar = useMutation({ mutationFn: () => acertoFinalizar(cycle ?? ""), onSuccess: (r) => aposFim(r, "Acerto finalizado."), onError: (e: Error) => toast.error(e.message) });
+  const reabrir = useMutation({ mutationFn: () => acertoReabrir(cycle ?? "", (reabrindo ?? "").trim()), onSuccess: (r) => aposFim(r, "Acerto reaberto: as formas de pagamento voltaram a aceitar lançamento."), onError: (e: Error) => toast.error(e.message) });
+
   const passos: [Passo, string][] = [["bipar", "1. Bipar"], ["conferido", "2. Conferido"], ["pagamento", "3. Pagamento"]];
   const somenteLeitura = !!c && !c.pode.escrever;
 
@@ -360,10 +372,28 @@ export function AcertoTela({ cycle, onClose }: { cycle: string | null; onClose: 
                   <p className="flex items-center gap-2 rounded-lg bg-muted px-3 py-2 text-sm"><PackageCheck className="size-4" /> Pago. A maleta volta para a Lardan e a equipe confere as peças.</p>
                 )}
                 {c.situacao === "encerrada" && <p className="flex items-center gap-2 rounded-lg bg-success/10 px-3 py-2 text-sm text-success"><CheckCircle2 className="size-4" /> Maleta conferida e encerrada.</p>}
-                {c.pagamento ? (c.pode.escrever ? <PagamentoAcerto c={c} onPago={() => void q.refetch()} /> : null)
+                {c.pagamento ? ((c.pode.escrever || finalizado) ? <PagamentoAcerto c={c} conferencia={finalizado} onPago={() => void q.refetch()} /> : null)
                   : <p className="rounded-lg bg-success/10 px-4 py-3 text-center text-sm font-semibold text-success">Nada a pagar: as clientes já pagaram à Lardan o que ela devia.</p>}
-                {cycle && <RemarcarPecas cycle={cycle} podeEscrever={c.pode.escrever} />}
-                {(() => {
+                {finalizado && cycle && <RemarcarPecas cycle={cycle} podeEscrever={c.pode.escrever} />}
+                {finalizado ? (
+                  <div className="space-y-2 border-t border-border pt-3" data-testid="acerto-finalizado">
+                    <p className="flex items-center gap-2 rounded-lg bg-success/10 px-3 py-2 text-sm font-semibold text-success">
+                      <CheckCircle2 aria-hidden className="size-4" />Acerto finalizado em {new Date(c.finalizado_em ?? "").toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" })}{c.finalizado_por ? ` por ${c.finalizado_por}` : ""}
+                    </p>
+                    {c.pode.reabrir && (reabrindo === null ? (
+                      <Button type="button" variant="outline" data-testid="btn-reabrir-acerto" onClick={() => setReabrindo("")} className="h-auto w-full whitespace-normal rounded-lg px-3 py-2 text-xs">Reabrir acerto (só o Master)</Button>
+                    ) : (
+                      <div className="space-y-2 rounded-lg border-2 border-primary p-3" data-testid="acerto-reabrir">
+                        <input aria-label="Motivo da reabertura" placeholder="Motivo da reabertura" value={reabrindo} onChange={(e) => setReabrindo(e.target.value)} className="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm" />
+                        <div className="grid grid-cols-2 gap-2">
+                          <Button type="button" data-testid="btn-confirmar-reabrir" disabled={reabrir.isPending || reabrindo.trim().length < 5} onClick={() => reabrir.mutate()} className="h-auto whitespace-normal rounded-lg px-3 py-2.5 font-semibold disabled:opacity-50">{reabrir.isPending ? "Reabrindo…" : "Reabrir"}</Button>
+                          <Button type="button" variant="outline" onClick={() => setReabrindo(null)} className="h-auto whitespace-normal rounded-lg px-3 py-2.5 font-semibold">Voltar</Button>
+                        </div>
+                      </div>
+                    ))}
+                    <Button type="button" variant="outline" data-testid="btn-fechar-acerto" onClick={onClose} className="h-auto w-full whitespace-normal rounded-lg px-4 py-3 font-semibold">Fechar</Button>
+                  </div>
+                ) : c.pode.escrever && (() => {
                   const pg = c.pagamento;
                   const reservado = (pg?.cheques ?? []).filter((x) => ["em_maos", "depositado"].includes(x.situacao)).reduce((t, x) => t + Number(x.valor_cents), 0)
                     + (pg?.cartoes ?? []).filter((x) => x.situacao === "a_conciliar").reduce((t, x) => t + Number(x.valor_cents) - Number(x.conciliado_cents), 0);
@@ -372,9 +402,19 @@ export function AcertoTela({ cycle, onClose }: { cycle: string | null; onClose: 
                   return (
                     <div className="space-y-2 border-t border-border pt-3">
                       {falta > 0 && <p role="status" data-testid="acerto-falta-lancar" className="rounded-lg bg-warning/15 px-3 py-2 text-xs text-warning">Falta lançar {brl(falta)}: se finalizar agora, esse valor fica em aberto nos débitos dela.</p>}
-                      <Button type="button" data-testid="btn-finalizar-acerto" onClick={onClose} className="h-auto w-full whitespace-normal rounded-lg bg-primary px-4 py-3 font-semibold text-primary-foreground">
-                        <CheckCircle2 aria-hidden className="size-4" />Finalizar acerto
-                      </Button>
+                      {!confirmaFim ? (
+                        <Button type="button" data-testid="btn-finalizar-acerto" onClick={() => setConfirmaFim(true)} className="h-auto w-full whitespace-normal rounded-lg bg-primary px-4 py-3 font-semibold text-primary-foreground">
+                          <CheckCircle2 aria-hidden className="size-4" />Finalizar acerto
+                        </Button>
+                      ) : (
+                        <div role="alertdialog" aria-label="Finalizar o acerto" data-testid="acerto-confirmar-finalizar" className="space-y-2 rounded-lg border-2 border-primary p-3 text-sm">
+                          <p className="font-semibold">Finalizar o acerto? Depois disso as formas de pagamento não mudam mais.</p>
+                          <div className="grid grid-cols-2 gap-2">
+                            <Button type="button" data-testid="btn-confirmar-finalizar" disabled={finalizar.isPending} onClick={() => finalizar.mutate()} className="h-auto whitespace-normal rounded-lg bg-primary px-3 py-3 font-semibold text-primary-foreground disabled:opacity-50">{finalizar.isPending ? "Finalizando…" : "Finalizar"}</Button>
+                            <Button type="button" variant="outline" disabled={finalizar.isPending} onClick={() => setConfirmaFim(false)} className="h-auto whitespace-normal rounded-lg px-3 py-3 font-semibold">Voltar</Button>
+                          </div>
+                        </div>
+                      )}
                     </div>
                   );
                 })()}

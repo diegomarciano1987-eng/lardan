@@ -27,7 +27,7 @@ const PAPEL: Record<string, string> = { operadora: "Operadora/vendedora", superv
 
 function PdvConfig() {
   const qc = useQueryClient();
-  const unidades = useQuery({ queryKey: ["pdv", "unidades"], queryFn: () => ok<any[]>(db.from("pdv_unidades").select("id,nome,location_id,business_entity_id,conta_dinheiro_id,conta_cartao_id,conta_pix_id,regra_preco,desconto_max_operadora_pct,desconto_max_supervisora_pct,reserva_minutos,comissao_libera_em,texto_comprovante,ativo,updated_at,created_at,numero,senha_alterada_em,pix_responsavel_user_id").order("nome")) });
+  const unidades = useQuery({ queryKey: ["pdv", "unidades"], queryFn: () => ok<any[]>(db.from("pdv_unidades").select("id,nome,location_id,business_entity_id,conta_dinheiro_id,conta_cartao_id,conta_pix_id,regra_preco,desconto_max_operadora_pct,desconto_max_supervisora_pct,reserva_minutos,comissao_libera_em,texto_comprovante,ativo,updated_at,created_at,numero,senha_alterada_em,pix_responsavel_user_id,acesso_colaboradoras").order("nome")) });
   const [uid, setUid] = React.useState<string>("");
   React.useEffect(() => { if (!uid && unidades.data?.[0]) setUid(unidades.data[0].id); }, [unidades.data, uid]);
   const u = unidades.data?.find((x) => x.id === uid);
@@ -44,7 +44,7 @@ function PdvConfig() {
         </div>
         <div className="flex items-end gap-2">
         <CriarLoja onCriada={(id) => { refetch(); setUid(id); }} />
-        <a href="/pdv" target="_blank" rel="noreferrer" className="inline-flex h-10 items-center rounded-lg border border-border px-4 text-sm">Abrir PDV (lardan.com.br/pdv)</a>
+        <a href={uid ? `/pdv?loja=${uid}` : "/pdv"} target="_blank" rel="noreferrer" className="inline-flex h-10 items-center rounded-lg border border-border px-4 text-sm">Abrir PDV (lardan.com.br/pdv)</a>
         {(unidades.data?.length ?? 0) > 1 && (
           <SmartSelect className="w-72" value={uid} onChange={setUid} options={(unidades.data ?? []).map((x) => ({ value: x.id, label: `${x.nome}${x.numero ? " · nº " + x.numero : ""}` }))} />
         )}
@@ -132,7 +132,7 @@ function Unidade({ u, onSaved }: { u: any; onSaved: () => void }) {
   const opC = (contas.data ?? []).map((c) => ({ value: c.id, label: c.nome, hint: c.kind }));
   const salvar = async () => {
     try {
-      await ok(db.from("pdv_unidades").update({ business_entity_id: f.business_entity_id, conta_dinheiro_id: f.conta_dinheiro_id, conta_cartao_id: f.conta_cartao_id, conta_pix_id: f.conta_pix_id, texto_comprovante: f.texto_comprovante, ativo: f.ativo, updated_at: new Date().toISOString() }).eq("id", u.id));
+      await ok(db.from("pdv_unidades").update({ business_entity_id: f.business_entity_id, conta_dinheiro_id: f.conta_dinheiro_id, conta_cartao_id: f.conta_cartao_id, conta_pix_id: f.conta_pix_id, texto_comprovante: f.texto_comprovante, ativo: f.ativo, acesso_colaboradoras: !!f.acesso_colaboradoras, updated_at: new Date().toISOString() }).eq("id", u.id));
       toast.success("Unidade salva."); onSaved();
     } catch (e) { toast.error((e as Error).message); }
   };
@@ -147,6 +147,7 @@ function Unidade({ u, onSaved }: { u: any; onSaved: () => void }) {
         <Campo r="Texto no rodapé do comprovante"><input className={inp} value={f.texto_comprovante ?? ""} onChange={(e) => setF({ ...f, texto_comprovante: e.target.value })} placeholder="Ex.: Trocas em até 7 dias com este comprovante" /></Campo>
       </div>
       <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={f.ativo} onChange={(e) => setF({ ...f, ativo: e.target.checked })} /> Loja ativa</label>
+      <label className="flex items-center gap-2 text-sm"><input type="checkbox" data-testid="pdv-acesso-colaboradoras" checked={!!f.acesso_colaboradoras} onChange={(e) => setF({ ...f, acesso_colaboradoras: e.target.checked })} /> Colaboradoras entram e vendem nesta loja com o código de acesso</label>
       <button onClick={salvar} className="h-10 rounded-lg bg-primary px-5 text-sm text-primary-foreground">Salvar unidade</button>
     </Panel>
   );

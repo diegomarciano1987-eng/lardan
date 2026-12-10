@@ -5,6 +5,7 @@
  */
 import { createServerFn, createServerOnlyFn } from "@tanstack/react-start";
 import { getCookie, setCookie, deleteCookie, getRequestHeader } from "@tanstack/react-start/server";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 const COOKIE = "lardan_pdv";
 
@@ -53,6 +54,37 @@ export const pdvEntrarConfirmar = createServerFn({ method: "POST" })
     const r = await rpc<{ ok: boolean; erro?: string }>("pdv_entrar_confirmar", { _desafio: data.desafio, _codigo: data.codigo, _token_hash: await sha256(bruto), _ua: getRequestHeader("user-agent") ?? "" });
     if (!r.ok) throw new Error(r.erro || "Código incorreto.");
     setCookie(COOKIE, bruto, { httpOnly: true, secure: true, sameSite: "strict", path: "/", maxAge: 60 * 60 * 16 });
+    return r;
+  });
+
+export type EntradaPdv = { ok: boolean; motivo?: string; escolher?: { id: string; nome: string; numero: string }[] };
+const uuidOuNada = (v: unknown) => (typeof v === "string" && /^[0-9a-f-]{36}$/i.test(v) ? v : null);
+/** 0509: abre a sessão da loja para quem já provou quem é. A rotina do banco decide a loja e registra a entrada. */
+const abrirSessaoPdv = createServerOnlyFn(async (user: string, unidade: string | null, origem: "sistema" | "codigo"): Promise<EntradaPdv> => {
+  const bruto = crypto.randomUUID() + crypto.randomUUID();
+  const r = await rpc<EntradaPdv>("pdv_entrar_usuario", { _user: user, _unidade: unidade, _token_hash: await sha256(bruto), _ua: getRequestHeader("user-agent") ?? "", _origem: origem });
+  if (r.ok) setCookie(COOKIE, bruto, { httpOnly: true, secure: true, sameSite: "strict", path: "/", maxAge: 60 * 60 * 16 });
+  return { ok: r.ok, ...(r.motivo ? { motivo: r.motivo } : {}), ...(r.escolher ? { escolher: r.escolher } : {}) };
+});
+
+/** 0509: quem já entrou no sistema (gestão, equipe da loja ou colaboradora) abre o PDV sem senha de novo. */
+export const pdvEntrarSistema = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { unidade?: string | null }) => ({ unidade: uuidOuNada(d?.unidade) }))
+  .handler(async ({ data, context }) => abrirSessaoPdv(context.userId, data.unidade, "sistema"));
+
+/** 0509: colaboradora entra no PDV com o mesmo código de acesso (ou nome de acesso) e senha da Operação. */
+export const pdvEntrarCodigo = createServerFn({ method: "POST" })
+  .inputValidator((d: { codigo: string; senha: string; unidade?: string | null }) => {
+    const codigo = str(d?.codigo, 30).trim().toLowerCase(); const senha = str(d?.senha, 128);
+    if (!/^([0-9]{3,8}|[a-z][a-z0-9]{3,29})$/.test(codigo) || !senha) throw new Error("Confira o código de acesso e a senha.");
+    return { codigo, senha, unidade: uuidOuNada(d?.unidade) };
+  })
+  .handler(async ({ data }) => {
+    const { conferirColab } = await import("./colab-acesso.server");
+    const c = await conferirColab(data.codigo, data.senha);
+    const r = await abrirSessaoPdv(c.userId, data.unidade, "codigo");
+    if (!r.ok && !r.escolher) throw new Error("Seu código não está liberado para o PDV. Fale com a gestão.");
     return r;
   });
 

@@ -33,7 +33,10 @@ const FORMA_ASAAS: Record<string, string> = { PIX: "Pix", CREDIT_CARD: "Cartão"
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const emDias = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return iso(d); };
 
-export function PagamentoAcerto({ c, onPago }: { c: Conferido; onPago: () => void }) {
+const SITUACAO_ASAAS: Record<string, string> = { PENDING: "aguardando pagamento", OVERDUE: "vencida", RECEIVED: "paga", CONFIRMED: "paga", RECEIVED_IN_CASH: "paga", REFUNDED: "estornada" };
+
+/** `conferencia` (0509): acerto finalizado — mostra só o que foi lançado, sem lançar, retirar nem trocar forma de pagamento. */
+export function PagamentoAcerto({ c, onPago, conferencia = false }: { c: Conferido; onPago: () => void; conferencia?: boolean }) {
   const qc = useQueryClient();
   const cobrarNoServidor = useServerFn(acertoCobrar);
   const pg = c.pagamento;
@@ -111,16 +114,17 @@ export function PagamentoAcerto({ c, onPago }: { c: Conferido; onPago: () => voi
 
   return (
     <div className="space-y-3 text-sm">
+      {conferencia && <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Formas de pagamento deste acerto</p>}
       <dl className="grid grid-cols-3 gap-2 text-center" data-testid="acerto-pagamento-resumo">
         <div className="rounded-lg border border-border px-2 py-2"><dt className="text-xs text-muted-foreground">Total do acerto</dt><dd className="font-bold tabular-nums">{brl(saldo + recebido)}</dd></div>
         <div className="rounded-lg border border-border px-2 py-2"><dt className="text-xs text-muted-foreground">Já lançado</dt><dd className="font-bold tabular-nums">{brl(recebido + reservado)}</dd>
           {custodia > 0 && <dd className="text-[11px] text-muted-foreground">{brl(custodia)} em cheque a compensar</dd>}
           {noCartao > 0 && <dd className="text-[11px] text-muted-foreground">{brl(noCartao)} no cartão a conciliar</dd>}</div>
-        <div className="rounded-lg bg-primary/10 px-2 py-2"><dt className="text-xs uppercase tracking-wide text-muted-foreground">Falta lançar</dt><dd className="text-xl font-bold tabular-nums">{brl(disponivel)}</dd></div>
+        <div className="rounded-lg bg-primary/10 px-2 py-2"><dt className="text-xs uppercase tracking-wide text-muted-foreground">{conferencia ? "Em aberto" : "Falta lançar"}</dt><dd className="text-xl font-bold tabular-nums">{brl(disponivel)}</dd></div>
       </dl>
 
       {(pg.recebimentos.length > 0 || pg.cheques.length > 0 || pg.cobrancas.length > 0 || cartoes.length > 0) && (
-        <ul className="space-y-1 rounded-lg border border-border px-3 py-2 text-xs">
+        <ul data-testid="acerto-formas-lancadas" className="space-y-1 rounded-lg border border-border px-3 py-2 text-xs">
           {pg.recebimentos.map((r, i) => <li key={`r${i}`} className="flex justify-between"><span>Recebido {dataBR(r.data)} · {r.conta ?? r.referencia ?? ""}</span><span className="tabular-nums">{brl(r.valor_cents)}</span></li>)}
           {pg.cheques.map((q, i) => <li key={`q${i}`} className="flex justify-between"><span>Cheque nº {q.numero} · bom para {dataBR(q.bom_para)} · {q.situacao}</span><span className="tabular-nums">{brl(q.valor_cents)}</span></li>)}
           {cartoes.map((k) => (
@@ -128,7 +132,7 @@ export function PagamentoAcerto({ c, onPago }: { c: Conferido; onPago: () => voi
               <div className="flex items-center justify-between gap-2">
                 <span>Cartão de crédito na maquininha · {k.parcelas}x{k.comprovante ? ` · comprovante ${k.comprovante}` : ""} · {k.situacao === "conciliado" ? "conciliado" : Number(k.conciliado_cents) > 0 ? `conciliado ${brl(k.conciliado_cents)}` : "a conciliar com o extrato"}</span>
                 <span className="flex items-center gap-2"><span className="tabular-nums">{brl(k.valor_cents)}</span>
-                  {k.situacao === "a_conciliar" && Number(k.conciliado_cents) === 0 && <Button type="button" variant="ghost" data-testid="btn-retirar-cartao" onClick={() => setRetirar({ id: k.id, motivo: "" })} className="h-auto px-1 py-0 text-[11px] text-destructive underline">retirar</Button>}</span>
+                  {!conferencia && k.situacao === "a_conciliar" && Number(k.conciliado_cents) === 0 && <Button type="button" variant="ghost" data-testid="btn-retirar-cartao" onClick={() => setRetirar({ id: k.id, motivo: "" })} className="h-auto px-1 py-0 text-[11px] text-destructive underline">retirar</Button>}</span>
               </div>
               {retirar?.id === k.id && (
                 <div className="flex gap-2">
@@ -139,14 +143,22 @@ export function PagamentoAcerto({ c, onPago }: { c: Conferido; onPago: () => voi
               )}
             </li>
           ))}
-          {pg.cobrancas.filter((x) => ["PENDING", "OVERDUE"].includes(x.situacao)).slice(0, 3).map((x, i) => (
+          {conferencia && pg.cobrancas.map((x, i) => (
+            <li key={`f${i}`} className="flex justify-between gap-2"><span>{FORMA_ASAAS[x.forma] ?? x.forma} pelo Asaas{x.vence ? ` · vence ${dataBR(x.vence)}` : ""} · {SITUACAO_ASAAS[x.situacao] ?? x.situacao}
+              {x.link && ["PENDING", "OVERDUE"].includes(x.situacao) && <> · <a href={x.link} target="_blank" rel="noreferrer" className="text-primary underline">abrir</a></>}</span>
+              <span className="tabular-nums">{brl(x.valor_cents)}</span></li>
+          ))}
+          {!conferencia && pg.cobrancas.filter((x) => ["PENDING", "OVERDUE"].includes(x.situacao)).slice(0, 3).map((x, i) => (
             <li key={`c${i}`} className="flex justify-between gap-2"><span>Link aberto · {FORMA_ASAAS[x.forma] ?? x.forma}{x.parcelas ? ` ${x.parcelas}x` : ""}{x.forma === "BOLETO" && x.vence ? ` · vence ${dataBR(x.vence)}` : ""}</span>
               {x.link && <a href={x.link} target="_blank" rel="noreferrer" className="text-primary underline">abrir</a>}</li>
           ))}
         </ul>
       )}
 
-      {saldo <= 0 ? <p className="rounded-lg bg-success/10 px-4 py-3 text-center font-semibold text-success">Acerto quitado.</p> : (
+      {conferencia ? (
+        pg.recebimentos.length + pg.cheques.length + pg.cobrancas.length + cartoes.length === 0
+          ? <p data-testid="acerto-sem-formas" className="rounded-lg bg-muted px-4 py-3 text-center">Nenhuma forma de pagamento foi lançada neste acerto.</p> : null
+      ) : saldo <= 0 ? <p className="rounded-lg bg-success/10 px-4 py-3 text-center font-semibold text-success">Acerto quitado.</p> : (
         <>
           {disponivel <= 0 ? <p className="rounded-lg bg-muted px-4 py-3 text-center font-semibold">Tudo lançado: falta só {custodia > 0 ? "os cheques compensarem" : ""}{custodia > 0 && noCartao > 0 ? " e " : ""}{noCartao > 0 ? "o financeiro conciliar o cartão com o extrato" : ""}.</p> : <>
           {linkAberto && <p role="alert" className="rounded-lg bg-warning/15 px-3 py-2 text-xs text-warning">Já existe link do Asaas aberto para este acerto. Se receber dinheiro, cheque ou cartão agora, o financeiro recebe uma tarefa para cancelar o link e gerar outro pelo saldo.</p>}

@@ -3564,6 +3564,13 @@
       "when": 1796926362430,
       "tag": "0508_0508_acerto_fatura_nome",
       "breakpoints": true
+    },
+    {
+      "idx": 509,
+      "version": "7",
+      "when": 1796928184156,
+      "tag": "0509_0509_acerto_finalizado_pdv_acesso",
+      "breakpoints": true
     }
   ]
 }

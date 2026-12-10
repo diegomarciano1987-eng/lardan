@@ -385,3 +385,9 @@
 - [x] Tirar as instruções de uso da tela de acerto.
 - [ ] Publicar — aguarda o Diego.
 - [ ] Lista para o Daniel de cartões da maquininha a conciliar (hoje aparecem no acerto e no histórico do título) — aguarda o Diego dizer se quer.
+
+## 10/12 — Acerto finalizado e acesso ao PDV (0509)
+- [x] Acerto finalizado: só conferência das formas de pagamento + Remarcar peças; nada de lançar/retirar pagamento.
+- [x] Só o Master reabre acerto finalizado, com motivo e registro no histórico (resposta do Diego 10/12).
+- [x] PDV: colaboradoras entram com código de acesso + senha na loja liberada; quem já está no sistema abre sem senha.
+- [x] Testes, prints e provas.

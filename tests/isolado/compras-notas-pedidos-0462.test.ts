@@ -5,7 +5,7 @@
 import { beforeAll, describe, expect, test } from "bun:test";
 import { adm, criarConta, criarDeposito, rpc, rpcServico, type Conta } from "./base";
 import { lerXmlNfe, dvChave, ErroXmlNfe } from "../../src/lib/compras/nfe-xml";
-import { sincronizarNotasRecebidas } from "../../src/lib/compras/sincronizar-notas";
+import { confirmarRecebimentoNota, sincronizarNotasRecebidas } from "../../src/lib/compras/sincronizar-notas";
 import { lerRespostaCiencia, type DocFocus, type TransporteRecebidas } from "../../src/lib/compras/focus-recebidas.server";
 
 const marca = `${Date.now().toString(36)}${Math.floor(Math.random() * 1e4)}`;
@@ -41,7 +41,7 @@ ${o.itens.map((i, n) => `<det nItem="${n + 1}"><prod><cProd>${i.cod}</cProd><cEA
 
 /** Focus falsa: lista paginada por versão, XML por chave, consulta e ciência. */
 function focusFalsa(docs: DocFocus[], xmls: Map<string, string>) {
-  const chamadas = { baixar: [] as string[], ciencia: [] as string[], listar: 0 };
+  const chamadas = { baixar: [] as string[], ciencia: [] as string[], confirmacao: [] as string[], listar: 0 };
   const t: TransporteRecebidas = {
     async listar(_c, versao) { chamadas.listar += 1; const d = docs.filter((x) => x.versao > versao).sort((a, b) => a.versao - b.versao).slice(0, 100); return { docs: d, maxVersao: Math.max(versao, ...d.map((x) => x.versao)) }; },
     async baixarXml(_c, ch) { chamadas.baixar.push(ch); const d = docs.find((x) => x.chave === ch); return d?.completa ? xmls.get(ch) ?? null : null; },
@@ -51,6 +51,12 @@ function focusFalsa(docs: DocFocus[], xmls: Map<string, string>) {
       const d = docs.find((x) => x.chave === ch);
       if (d) { d.manifestacao = "ciencia"; if (xmls.has(ch)) d.completa = true; }   // a Focus libera o XML após a ciência
       return { ok: true, mensagem: '{"status":"ok","protocolo":"141260000000099"}' };
+    },
+    async confirmarOperacao(_c, ch) {
+      chamadas.confirmacao.push(ch);
+      const d = docs.find((x) => x.chave === ch);
+      if (d) { d.manifestacao = "confirmacao"; if (xmls.has(ch)) d.completa = true; }   // a confirmação também libera o XML
+      return { ok: true, mensagem: '{"status_sefaz":"135","status":"evento_registrado","protocolo":"141260000000100"}' };
     },
   };
   return { t, chamadas };
@@ -182,7 +188,7 @@ describe("0462 — Sincronização com a SEFAZ (Focus falsa, banco real)", () =>
     const r1 = await sincronizarNotasRecebidas(depsBanco(f.t, v0, master.uid!));
     expect(r1.manifestadas).toBe(0);
     expect(r1.foraDoPrazo).toBe(1);
-    expect(r1.mensagem).toContain("peça o XML ao fornecedor");
+    expect(r1.mensagem).toContain("Confirmar recebimento e buscar XML");
     expect(r1.mensagem).not.toContain("ciência(s) enviada(s)");
     expect((await um<{ s: string }>("select status s from nfe_manifestacoes where chave=$1", [chV])).s).toBe("fora_do_prazo");
     const id = (await um<{ id: string }>("select id from nfe_recebidas where chave=$1", [chV])).id;
@@ -192,6 +198,44 @@ describe("0462 — Sincronização com a SEFAZ (Focus falsa, banco real)", () =>
     // segundo clique: a nota segue aguardando, mas a ciência não é reenviada
     await sincronizarNotasRecebidas(depsBanco(f.t, r1.ultVersao, master.uid!));
     expect(f.chamadas.ciencia).toEqual([chV]);
+  });
+
+  test("nota fora do prazo da ciência: confirmar o recebimento registra a confirmação, baixa o XML e completa a nota", async () => {
+    const nC = seqNf++;
+    const chC = chave(FORN, nC);
+    const v0 = Number((await um<{ v: string }>("select ult_versao v from nfe_sync_estado")).v);
+    const xs = new Map<string, string>([[chC, xmlNota({ chave: chC, emit: FORN, dest: LARDAN, nNF: nC, itens: [{ cod: "AN-9", desc: "ANEL LISO", q: 4, vu: 0.5 }] })]]);
+    const f = focusFalsa([base(chC, v0 + 1, false, { data_emissao: "2026-11-19" })], xs);
+    f.t.manifestarCiencia = async (_c, ch) => { f.chamadas.ciencia.push(ch); return { ok: false, foraDoPrazo: true, mensagem: "Rejeicao: [10 dias]" }; };
+    const r1 = await sincronizarNotasRecebidas(depsBanco(f.t, v0, master.uid!));
+    expect(r1.foraDoPrazo).toBe(1);
+    const id = (await um<{ id: string }>("select id from nfe_recebidas where chave=$1", [chC])).id;
+    // a sincronização nunca confirma sozinha
+    expect(f.chamadas.confirmacao).toEqual([]);
+
+    const dep = depsBanco(f.t, v0, master.uid!);
+    const c = await confirmarRecebimentoNota({ transporte: f.t, cnpj: LARDAN, chave: chC, ator: master.uid!, gravar: dep.gravar, registrarManifestacao: dep.registrarManifestacao, esperar: async () => {} });
+    expect(c).toMatchObject({ confirmada: true, xml: true });
+    expect(f.chamadas.confirmacao).toEqual([chC]);
+    expect((await um<{ t: string; s: string }>("select tipo t, status s from nfe_manifestacoes where chave=$1 order by created_at desc limit 1", [chC]))).toMatchObject({ t: "confirmacao", s: "enviada" });
+    const d = await rpc<{ completa: boolean; status: string; itens: unknown[] }>(master, "nfe_recebida_detalhe", { _id: id });
+    expect(d.dados.completa).toBe(true);
+    expect(d.dados.status).toBe("nova");
+    expect(d.dados.itens.length).toBe(1);
+
+    // SEFAZ recusa a confirmação: nada é gravado como completo e a pessoa é avisada
+    const chR = chave(FORN, seqNf++);
+    const fr = focusFalsa([], new Map());
+    fr.t.confirmarOperacao = async () => ({ ok: false, mensagem: "SEFAZ 217: Rejeicao: NF-e nao consta na base de dados da SEFAZ" });
+    const cr = await confirmarRecebimentoNota({ transporte: fr.t, cnpj: LARDAN, chave: chR, ator: master.uid!, gravar: dep.gravar, registrarManifestacao: dep.registrarManifestacao, esperar: async () => {} });
+    expect(cr).toMatchObject({ confirmada: false, xml: false });
+    expect(fr.chamadas.baixar).toEqual([]);
+    // confirmada, mas o XML ainda não saiu: avisa para sincronizar depois
+    const chS = chave(FORN, seqNf++);
+    const fs = focusFalsa([base(chS, v0 + 9, false)], new Map());
+    const cs = await confirmarRecebimentoNota({ transporte: fs.t, cnpj: LARDAN, chave: chS, ator: master.uid!, gravar: dep.gravar, registrarManifestacao: dep.registrarManifestacao, tentativas: 2, esperar: async () => {} });
+    expect(cs).toMatchObject({ confirmada: true, xml: false });
+    expect(cs.mensagem).toContain("Sincronizar");
   });
 
   test("0466 — data de corte 30/11: nota anterior não entra, não recebe ciência nem baixa XML; a de 30/11 em diante entra", async () => {

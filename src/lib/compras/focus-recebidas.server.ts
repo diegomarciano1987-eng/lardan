@@ -33,6 +33,8 @@ export interface TransporteRecebidas {
   baixarXml(cnpj: string, chave: string): Promise<string | null>;
   consultar(cnpj: string, chave: string): Promise<{ completa: boolean; manifestacao: string | null; situacao: string | null } | null>;
   manifestarCiencia(cnpj: string, chave: string): Promise<{ ok: boolean; mensagem: string; foraDoPrazo?: boolean }>;
+  /** Confirmação da operação (mercadoria recebida): a SEFAZ aceita até 180 dias e também libera o XML completo. */
+  confirmarOperacao(cnpj: string, chave: string): Promise<{ ok: boolean; mensagem: string; foraDoPrazo?: boolean }>;
 }
 
 export class ErroRecebidas extends Error {}
@@ -90,6 +92,14 @@ export function transporteFocus(ambiente: AmbienteRecebidas = "producao"): Trans
   const ir = (url: string, init: RequestInit = {}, aceita = "application/json") =>
     fetch(url, { ...init, signal: AbortSignal.timeout(30_000), headers: { Authorization: auth, Accept: aceita, ...(init.headers ?? {}) } });
 
+  const manifestar = async (cnpj: string, chave: string, tipo: "ciencia" | "confirmacao") => {
+    try {
+      const r = await ir(`${base}${CAMINHO}/${chave}/manifesto?cnpj=${cnpj}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tipo }) });
+      // 573 = duplicidade de evento: o evento já existe — não é erro
+      return lerRespostaCiencia(r.ok, await r.text());
+    } catch (e) { return { ok: false, mensagem: e instanceof Error ? e.message : "falha de rede" }; }
+  };
+
   return {
     async listar(cnpj, versao) {
       let r: Response;
@@ -124,13 +134,7 @@ export function transporteFocus(ambiente: AmbienteRecebidas = "producao"): Trans
         return { completa: sim(d["nfe_completa"]), manifestacao: (d["manifestacao_destinatario"] as string | null) ?? null, situacao: (d["situacao"] as string | null) ?? null };
       } catch { return null; }
     },
-    async manifestarCiencia(cnpj, chave) {
-      try {
-        const r = await ir(`${base}${CAMINHO}/${chave}/manifesto?cnpj=${cnpj}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tipo: "ciencia" }) });
-        const t = await r.text();
-        // 573 = duplicidade de evento: a ciência já existe — não é erro
-        return lerRespostaCiencia(r.ok, t);
-      } catch (e) { return { ok: false, mensagem: e instanceof Error ? e.message : "falha de rede" }; }
-    },
+    manifestarCiencia: (cnpj, chave) => manifestar(cnpj, chave, "ciencia"),
+    confirmarOperacao: (cnpj, chave) => manifestar(cnpj, chave, "confirmacao"),
   };
 }

@@ -20,7 +20,7 @@ export interface DepsSincronizacao {
   /** 0466 — data de corte (AAAA-MM-DD): nota emitida antes dela não entra pela sincronização. */
   dataCorte?: string | null;
   gravar(carga: Record<string, unknown>): Promise<{ novo: boolean; completada: boolean }>;
-  registrarManifestacao(m: { chave: string; status: "enviada" | "erro" | "fora_do_prazo"; protocolo: string | null; resposta: unknown; ator: string | null }): Promise<void>;
+  registrarManifestacao(m: { chave: string; tipo?: "ciencia" | "confirmacao"; status: "enviada" | "erro" | "fora_do_prazo"; protocolo: string | null; resposta: unknown; ator: string | null }): Promise<void>;
   aguardandoXml(): Promise<{ chave: string; manifestada: boolean }[]>;
   chavesCompletas(chaves: string[]): Promise<Set<string>>;
   limites?: { paginas?: number; xmls?: number; manifestos?: number; repescagem?: number };
@@ -172,9 +172,39 @@ export async function sincronizarNotasRecebidas(d: DepsSincronizacao): Promise<R
   if (r.antigas && corte) partes.push(`${r.antigas} anterior(es) a ${corte.slice(8, 10)}/${corte.slice(5, 7)}/${corte.slice(0, 4)}, fora da lista`);
   r.mensagem = partes.length ? `${partes.join(" · ")}.` : "Nenhuma nota nova.";
   if (r.manifestadas) r.mensagem += " O XML completo costuma chegar alguns minutos depois da ciência: sincronize de novo.";
-  if (r.foraDoPrazo) r.mensagem += ` ${r.foraDoPrazo} nota(s) com mais de 10 dias: a SEFAZ não aceita mais a ciência — peça o XML ao fornecedor e use Enviar XML.`;
+  if (r.foraDoPrazo) r.mensagem += ` ${r.foraDoPrazo} nota(s) com mais de 10 dias: a SEFAZ não aceita mais a ciência — abra a nota e use "Confirmar recebimento e buscar XML", ou peça o XML ao fornecedor e use Enviar XML.`;
   if (travaEm !== null) r.mensagem += " Uma nota com XML defeituoso será tentada de novo no próximo clique.";
   return r;
+}
+
+export interface ResultadoConfirmacao { confirmada: boolean; xml: boolean; mensagem: string }
+
+/**
+ * Nota que passou dos 10 dias da ciência: a pessoa confirma que a mercadoria chegou (confirmação da operação, aceita
+ * pela SEFAZ até 180 dias) e isso também libera o XML completo. Só por clique de quem recebeu — nunca automático.
+ */
+export async function confirmarRecebimentoNota(d: Pick<DepsSincronizacao, "transporte" | "cnpj" | "ator" | "gravar" | "registrarManifestacao"> & { chave: string; tentativas?: number; esperar?: (ms: number) => Promise<void> }): Promise<ResultadoConfirmacao> {
+  const cnpj = d.cnpj.replace(/\D/g, "");
+  if (cnpj.length !== 14) throw new Error("CNPJ da Lardan não definido (Integrações > Nota fiscal > emissor).");
+  const m = await d.transporte.confirmarOperacao(cnpj, d.chave);
+  await d.registrarManifestacao({ chave: d.chave, tipo: "confirmacao", status: m.ok ? "enviada" : m.foraDoPrazo ? "fora_do_prazo" : "erro", protocolo: protocoloDe(m.mensagem), resposta: m, ator: d.ator });
+  if (!m.ok) {
+    return { confirmada: false, xml: false, mensagem: m.foraDoPrazo
+      ? "A SEFAZ também não aceita mais a confirmação desta nota (passou de 180 dias). Agora só com o arquivo do fornecedor, em Enviar XML."
+      : `A SEFAZ não registrou a confirmação: ${m.mensagem.slice(0, 200)}` };
+  }
+  const espera = d.esperar ?? ((ms: number) => new Promise<void>((ok) => setTimeout(ok, ms)));
+  const vezes = Math.max(1, d.tentativas ?? 3);
+  for (let i = 0; i < vezes; i += 1) {
+    if (i) await espera(4000);
+    const xml = await d.transporte.baixarXml(cnpj, d.chave);
+    if (!xml) continue;
+    const nota = lerXmlNfe(xml);
+    if (nota.chave !== d.chave) throw new ErroXmlNfe("O XML baixado é de outra chave.");
+    await d.gravar(cargaDaNota(nota, { xml, sha: await sha256Hex(xml), origem: "sefaz", nsu: null, manifestacao: "confirmacao", situacao: "autorizada", ator: d.ator }));
+    return { confirmada: true, xml: true, mensagem: `Recebimento confirmado na SEFAZ e XML completo baixado: ${nota.itens.length} item(ns).` };
+  }
+  return { confirmada: true, xml: false, mensagem: "Recebimento confirmado na SEFAZ. O XML completo costuma ser liberado em alguns minutos: clique em Sincronizar daqui a pouco." };
 }
 
 export function normalizarSituacao(s: string | null | undefined): string {

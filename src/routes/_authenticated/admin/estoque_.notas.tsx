@@ -11,7 +11,7 @@ import { toast } from "sonner";
 import { EmptyState, ErrorState, PageHeader, Panel, Skeleton, StatusBadge, formatBRLFromCents, formatDateTime } from "@/components/admin/ui";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { EstoqueNav } from "@/components/admin/compras/EstoqueNav";
-import { importarXmlNota, sincronizarNotasSefaz } from "@/lib/compras/notas.functions";
+import { confirmarRecebimentoNotaSefaz, importarXmlNota, sincronizarNotasSefaz } from "@/lib/compras/notas.functions";
 import {
   COMO_SUGESTAO, STATUS_NOTA, STATUS_PEDIDO, dataBR, formatarCnpj, notaDetalhe, notaIgnorar, notaReativar, notaXml, notasLista, pedidoDaNota, type NotaLinha,
 } from "@/lib/compras";
@@ -162,10 +162,19 @@ function ConferirNota({ id, fechar, pode }: { id: string | null; fechar: () => v
   });
   const reativar = useMutation({ mutationFn: () => notaReativar(id!), onSuccess: () => void qc.invalidateQueries({ queryKey: ["compras"] }), onError: (e) => toast.error((e as Error).message) });
   const xml = useMutation({ mutationFn: () => notaXml(id!), onSuccess: (x) => baixar(`NFe-${n?.numero ?? ""}-${n?.chave}.xml`, x), onError: (e) => toast.error((e as Error).message) });
+  const [confirmando, setConfirmando] = React.useState(false);
+  const confirmarFn = useServerFn(confirmarRecebimentoNotaSefaz);
+  const confirmar = useMutation({
+    mutationFn: () => confirmarFn({ data: { id: id! } }),
+    onSuccess: (r) => { (r.xml ? toast.success : r.confirmada ? toast.info : toast.error)(r.mensagem, { duration: 12000 }); setConfirmando(false); },
+    onError: (e) => toast.error((e as Error).message, { duration: 10000 }),
+    onSettled: () => void qc.invalidateQueries({ queryKey: ["compras"] }),
+  });
+  const foraDoPrazo = !!n && !n.completa && n.ciencia?.status === "fora_do_prazo" && n.situacao !== "cancelada" && n.status !== "ignorada";
   const vinculados = n?.itens.filter((i) => i.sugestao).length ?? 0;
 
   return (
-    <Dialog open={!!id} onOpenChange={(o) => { if (!o) { setMotivo(null); fechar(); } }}>
+    <Dialog open={!!id} onOpenChange={(o) => { if (!o) { setMotivo(null); setConfirmando(false); fechar(); } }}>
       <DialogContent className="max-h-[94vh] max-w-6xl overflow-y-auto">
         <DialogHeader>
           <DialogTitle>NF-e {n ? `nº ${n.numero ?? "—"}${n.serie ? ` / série ${n.serie}` : ""}` : "…"}</DialogTitle>
@@ -181,13 +190,28 @@ function ConferirNota({ id, fechar, pode }: { id: string | null; fechar: () => v
               <div className="rounded-[12px] bg-cream-2 px-4 py-3"><p className="ledger-eyebrow">Situação</p><p className="text-base font-semibold">{n.situacao === "cancelada" ? "Cancelada pelo fornecedor" : STATUS_NOTA[n.status].rotulo}</p></div>
             </div>
             {!n.completa ? (
+              foraDoPrazo ? (
+                <div className="space-y-3 rounded-[10px] bg-warning/10 px-4 py-3 text-warning" data-testid="nota-fora-do-prazo">
+                  <p>A SEFAZ entregou só o resumo desta nota, porque ela chegou aqui com mais de 10 dias. {pode ? <>Se a mercadoria já chegou, <b>confirme o recebimento</b>: a SEFAZ libera o XML completo. Ou use <b>Enviar XML</b> com o arquivo do fornecedor.</> : <>Quem cuida das notas pode confirmar o recebimento para a SEFAZ liberar o XML completo.</>}</p>
+                  {pode && (confirmando ? (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-ledger-text">A Lardan recebeu a mercadoria desta nota? Isso fica registrado na SEFAZ.</span>
+                      <button type="button" className="admin-btn" disabled={confirmar.isPending} onClick={() => setConfirmando(false)}>Voltar</button>
+                      <button type="button" className="admin-btn-primary" disabled={confirmar.isPending} onClick={() => confirmar.mutate()}>
+                        {confirmar.isPending ? <Loader2 aria-hidden className="mr-2 inline size-4 animate-spin" /> : null}Sim, recebemos
+                      </button>
+                    </div>
+                  ) : (
+                    <button type="button" className="admin-btn-primary" onClick={() => setConfirmando(true)}>Confirmar recebimento e buscar XML</button>
+                  ))}
+                </div>
+              ) : (
               <p className="rounded-[10px] bg-warning/10 px-4 py-3 text-warning">
-                {n.ciencia?.status === "fora_do_prazo"
-                  ? <>A SEFAZ entregou só o resumo desta nota e <b>não aceita mais a ciência</b>, porque a nota tem mais de 10 dias. O XML completo não vai chegar sozinho: peça o arquivo ao fornecedor e use <b>Enviar XML</b>.</>
-                  : n.ciencia?.status === "enviada"
-                    ? <>A SEFAZ entregou só o resumo desta nota. A ciência da operação já foi enviada: o XML completo costuma chegar em alguns minutos — clique em <b>Sincronizar</b> de novo, ou use <b>Enviar XML</b> com o arquivo que o fornecedor mandou.</>
+                {n.ciencia?.status === "enviada"
+                    ? <>A SEFAZ entregou só o resumo desta nota. O pedido do XML completo já foi enviado: ele costuma chegar em alguns minutos — clique em <b>Sincronizar</b> de novo, ou use <b>Enviar XML</b> com o arquivo que o fornecedor mandou.</>
                     : <>A SEFAZ entregou só o resumo desta nota. Clique em <b>Sincronizar</b> de novo para pedir o XML completo, ou use <b>Enviar XML</b> com o arquivo que o fornecedor mandou.</>}
               </p>
+              )
             ) : (
               <>
                 <p className="rounded-[10px] border border-line bg-surface-muted px-4 py-3 text-ledger-text">

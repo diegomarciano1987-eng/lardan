@@ -1,6 +1,6 @@
 # Purchases (notas recebidas + pedido de compra)
 
-- A "ciência" SEFAZ refuses after 10 days (status_sefaz 596 inside an HTTP 200 from Focus) is stored as fora_do_prazo and never resent; the screen asks for the supplier XML (Enviar XML). Why: the full XML will never arrive by itself for those notes.
+- A "ciência" SEFAZ refuses after 10 days (status_sefaz 596 inside an HTTP 200 from Focus) is stored as fora_do_prazo and never resent. For those notes the screen offers "Confirmar recebimento e buscar XML" (confirmarRecebimentoNota: Focus manifesto tipo confirmacao, accepted up to 180 days, releases the full XML; nfe_manifestacoes.tipo = confirmacao) — only by a person's click with nfe_pode_sincronizar, never by the sync; Enviar XML stays as the alternative. Why: Daniel cannot get the XML from suppliers, and confirming receipt is a fiscal statement only a person can make.
 - Supplier options for the order come from compras_fornecedores (stock.view). Why: suppliers has no direct client read, so a table select returns 403 and the field shows empty.
 - Sync runs by click (nfe_sync_abrir) and by schedule (service-only nfe_sync_abrir_servico, ator null); both go through executarSincronizacao in sincronizar-notas.server.ts. Why: one path, one concurrency lock.
 - nfe_sync_estado.data_corte: notes issued before it are skipped by the sync (not stored, no ciência, no XML download); manual Enviar XML is not restricted. Why: Diego wants only notes from the cutoff forward, and old ones can still be brought in on purpose.

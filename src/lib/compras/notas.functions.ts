@@ -58,3 +58,26 @@ export const importarXmlNota = createServerFn({ method: "POST" })
     });
     return { id: r.id, novo: r.novo, completada: r.completada, numero: nota.numero, emitente: nota.emitente_nome, itens: nota.itens.length };
   });
+
+/** Nota com mais de 10 dias (ciência recusada): confirma o recebimento na SEFAZ e busca o XML completo. Só por clique. */
+export const confirmarRecebimentoNotaSefaz = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { id: string }) => {
+    if (typeof d?.id !== "string" || !/^[0-9a-f-]{36}$/i.test(d.id)) throw new Error("Nota inválida.");
+    return d;
+  })
+  .handler(async ({ data, context }) => {
+    const c = context as unknown as Ctx;
+    if (!(await rpcUsuario<boolean>(c, "nfe_pode_sincronizar"))) throw new Error("Seu perfil não confirma notas de compra.");
+    const n = await rpcUsuario<{ chave: string; completa: boolean; situacao: string }>(c, "nfe_recebida_detalhe", { _id: data.id });
+    if (n.completa) return { confirmada: true, xml: true, mensagem: "Esta nota já está com o XML completo." };
+    if (n.situacao !== "autorizada") throw new Error("Esta nota não está autorizada na SEFAZ: não dá para confirmar o recebimento.");
+    const cnpj = (await rpcServidor<string | null>("nfe_cnpj_lardan")) || process.env["FOCUS_CNPJ_EMITENTE"] || "";
+    const { transporteFocus } = await import("./focus-recebidas.server");
+    const { confirmarRecebimentoNota } = await import("./sincronizar-notas");
+    return confirmarRecebimentoNota({
+      transporte: transporteFocus("producao"), cnpj, chave: n.chave, ator: c.userId,
+      gravar: (carga) => rpcServidor<{ novo: boolean; completada: boolean }>("nfe_recebida_gravar", { _p: carga }),
+      registrarManifestacao: (m) => rpcServidor<void>("nfe_manifestacao_registrar", { _p: m }),
+    });
+  });

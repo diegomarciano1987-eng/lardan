@@ -2,7 +2,7 @@ import { PortaoSegundoFator } from "@/components/admin/acessos/Autenticador";
 import { createContext, useContext, useEffect, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Search, Bell } from "lucide-react";
+import { Search } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { fetchMyRoles, type AppRole } from "@/lib/session";
 import { findModule } from "@/lib/admin-modules";
@@ -12,6 +12,7 @@ import { CommandPalette } from "@/components/admin/CommandPalette";
 import { QuickRail } from "@/components/admin/QuickRail";
 import { ModuleAvailabilityBadge, PageHeader, Panel } from "@/components/admin/ui";
 import { UserMenu } from "@/components/admin/UserMenu";
+import { CentralAvisos } from "@/components/admin/avisos/CentralAvisos";
 import { ROLE_LABEL } from "@/lib/roles";
 import logo from "@/assets/lardan-logo-rose.png.asset.json";
 import { OperationalGlass } from "@/components/premium/OperationalGlass";
@@ -98,14 +99,7 @@ export function AdminShell({
             <Search className="size-4" />
           </button>
 
-          <button
-            type="button"
-            aria-label="Notificações"
-            title="Notificações — nenhuma fonte de alerta está ativa nesta fase"
-            className="relative rounded-[10px] border border-line-soft p-2 text-ledger-muted"
-          >
-            <Bell className="size-4" />
-          </button>
+          <CentralAvisos />
 
           <UserMenu email={email} roles={roles} onSignOut={() => void sair()} />
 

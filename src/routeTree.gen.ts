@@ -151,6 +151,7 @@ import { Route as ApiPublicAsaasExtratoHoraRouteImport } from './routes/api/publ
 import { Route as ApiPublicAsaasSaldoSyncRouteImport } from './routes/api/public/asaas/saldo-sync'
 import { Route as ApiPublicAsaasSyncMatinalRouteImport } from './routes/api/public/asaas/sync-matinal'
 import { Route as ApiPublicAsaasWebhookRouteImport } from './routes/api/public/asaas/webhook'
+import { Route as ApiPublicAvisosContasAPagarRouteImport } from './routes/api/public/avisos/contas-a-pagar'
 import { Route as ApiPublicCaptacaoProcessarRouteImport } from './routes/api/public/captacao/processar'
 import { Route as ApiPublicCentralLeadsEnviarRouteImport } from './routes/api/public/central-leads/enviar'
 import { Route as ApiPublicClicksignWebhookRouteImport } from './routes/api/public/clicksign/webhook'
@@ -976,6 +977,12 @@ const ApiPublicAsaasWebhookRoute = ApiPublicAsaasWebhookRouteImport.update({
   path: '/api/public/asaas/webhook',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicAvisosContasAPagarRoute =
+  ApiPublicAvisosContasAPagarRouteImport.update({
+    id: '/api/public/avisos/contas-a-pagar',
+    path: '/api/public/avisos/contas-a-pagar',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicCaptacaoProcessarRoute =
   ApiPublicCaptacaoProcessarRouteImport.update({
     id: '/api/public/captacao/processar',
@@ -1270,6 +1277,7 @@ export interface FileRoutesByFullPath {
   '/api/public/asaas/saldo-sync': typeof ApiPublicAsaasSaldoSyncRoute
   '/api/public/asaas/sync-matinal': typeof ApiPublicAsaasSyncMatinalRoute
   '/api/public/asaas/webhook': typeof ApiPublicAsaasWebhookRoute
+  '/api/public/avisos/contas-a-pagar': typeof ApiPublicAvisosContasAPagarRoute
   '/api/public/captacao/processar': typeof ApiPublicCaptacaoProcessarRoute
   '/api/public/central-leads/enviar': typeof ApiPublicCentralLeadsEnviarRoute
   '/api/public/clicksign/webhook': typeof ApiPublicClicksignWebhookRoute
@@ -1438,6 +1446,7 @@ export interface FileRoutesByTo {
   '/api/public/asaas/saldo-sync': typeof ApiPublicAsaasSaldoSyncRoute
   '/api/public/asaas/sync-matinal': typeof ApiPublicAsaasSyncMatinalRoute
   '/api/public/asaas/webhook': typeof ApiPublicAsaasWebhookRoute
+  '/api/public/avisos/contas-a-pagar': typeof ApiPublicAvisosContasAPagarRoute
   '/api/public/captacao/processar': typeof ApiPublicCaptacaoProcessarRoute
   '/api/public/central-leads/enviar': typeof ApiPublicCentralLeadsEnviarRoute
   '/api/public/clicksign/webhook': typeof ApiPublicClicksignWebhookRoute
@@ -1610,6 +1619,7 @@ export interface FileRoutesById {
   '/api/public/asaas/saldo-sync': typeof ApiPublicAsaasSaldoSyncRoute
   '/api/public/asaas/sync-matinal': typeof ApiPublicAsaasSyncMatinalRoute
   '/api/public/asaas/webhook': typeof ApiPublicAsaasWebhookRoute
+  '/api/public/avisos/contas-a-pagar': typeof ApiPublicAvisosContasAPagarRoute
   '/api/public/captacao/processar': typeof ApiPublicCaptacaoProcessarRoute
   '/api/public/central-leads/enviar': typeof ApiPublicCentralLeadsEnviarRoute
   '/api/public/clicksign/webhook': typeof ApiPublicClicksignWebhookRoute
@@ -1782,6 +1792,7 @@ export interface FileRouteTypes {
     | '/api/public/asaas/saldo-sync'
     | '/api/public/asaas/sync-matinal'
     | '/api/public/asaas/webhook'
+    | '/api/public/avisos/contas-a-pagar'
     | '/api/public/captacao/processar'
     | '/api/public/central-leads/enviar'
     | '/api/public/clicksign/webhook'
@@ -1950,6 +1961,7 @@ export interface FileRouteTypes {
     | '/api/public/asaas/saldo-sync'
     | '/api/public/asaas/sync-matinal'
     | '/api/public/asaas/webhook'
+    | '/api/public/avisos/contas-a-pagar'
     | '/api/public/captacao/processar'
     | '/api/public/central-leads/enviar'
     | '/api/public/clicksign/webhook'
@@ -2121,6 +2133,7 @@ export interface FileRouteTypes {
     | '/api/public/asaas/saldo-sync'
     | '/api/public/asaas/sync-matinal'
     | '/api/public/asaas/webhook'
+    | '/api/public/avisos/contas-a-pagar'
     | '/api/public/captacao/processar'
     | '/api/public/central-leads/enviar'
     | '/api/public/clicksign/webhook'
@@ -2221,6 +2234,7 @@ export interface RootRouteChildren {
   ApiPublicAsaasSaldoSyncRoute: typeof ApiPublicAsaasSaldoSyncRoute
   ApiPublicAsaasSyncMatinalRoute: typeof ApiPublicAsaasSyncMatinalRoute
   ApiPublicAsaasWebhookRoute: typeof ApiPublicAsaasWebhookRoute
+  ApiPublicAvisosContasAPagarRoute: typeof ApiPublicAvisosContasAPagarRoute
   ApiPublicCaptacaoProcessarRoute: typeof ApiPublicCaptacaoProcessarRoute
   ApiPublicCentralLeadsEnviarRoute: typeof ApiPublicCentralLeadsEnviarRoute
   ApiPublicClicksignWebhookRoute: typeof ApiPublicClicksignWebhookRoute
@@ -3239,6 +3253,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicAsaasWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/avisos/contas-a-pagar': {
+      id: '/api/public/avisos/contas-a-pagar'
+      path: '/api/public/avisos/contas-a-pagar'
+      fullPath: '/api/public/avisos/contas-a-pagar'
+      preLoaderRoute: typeof ApiPublicAvisosContasAPagarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/captacao/processar': {
       id: '/api/public/captacao/processar'
       path: '/api/public/captacao/processar'
@@ -3752,6 +3773,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicAsaasSaldoSyncRoute: ApiPublicAsaasSaldoSyncRoute,
   ApiPublicAsaasSyncMatinalRoute: ApiPublicAsaasSyncMatinalRoute,
   ApiPublicAsaasWebhookRoute: ApiPublicAsaasWebhookRoute,
+  ApiPublicAvisosContasAPagarRoute: ApiPublicAvisosContasAPagarRoute,
   ApiPublicCaptacaoProcessarRoute: ApiPublicCaptacaoProcessarRoute,
   ApiPublicCentralLeadsEnviarRoute: ApiPublicCentralLeadsEnviarRoute,
   ApiPublicClicksignWebhookRoute: ApiPublicClicksignWebhookRoute,

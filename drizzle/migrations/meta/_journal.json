@@ -3641,6 +3641,20 @@
       "when": 1796934216453,
       "tag": "0519_0519_auditoria_remarcar_cartao_acertos_rep",
       "breakpoints": true
+    },
+    {
+      "idx": 520,
+      "version": "7",
+      "when": 1796934490245,
+      "tag": "0520_0520_central_avisos_email_contas_pagar",
+      "breakpoints": true
+    },
+    {
+      "idx": 521,
+      "version": "7",
+      "when": 1796934607779,
+      "tag": "0521_0521_central_avisos_estado_where",
+      "breakpoints": true
     }
   ]
 }

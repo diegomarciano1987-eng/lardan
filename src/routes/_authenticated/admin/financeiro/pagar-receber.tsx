@@ -33,6 +33,8 @@ export interface BuscaPR {
   busca?: string;
   pagina?: number;
   visao?: "parcela" | "titulo" | "liquidacoes";
+  /** abre a ficha deste título (links do e-mail das contas do dia e da central de avisos) */
+  titulo?: string;
 }
 
 type PatchPR = { [K in keyof BuscaPR]?: BuscaPR[K] | undefined };
@@ -55,6 +57,8 @@ export const validarBuscaPR = (s: Record<string, unknown>): BuscaPR => {
   const p = Number(s["pagina"]);
   if (Number.isInteger(p) && p > 0) out.pagina = p;
   if (s["visao"] === "titulo" || s["visao"] === "liquidacoes") out.visao = s["visao"];
+  const tit = str(s["titulo"]);
+  if (tit && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(tit)) out.titulo = tit;
   return out;
 };
 
@@ -209,6 +213,7 @@ function PagarReceber() {
               setBusca={setBusca}
               onFiltro={ir}
               pagina={pagina}
+              tituloInicial={s.titulo ?? null}
             />
           </>
         )}
@@ -223,7 +228,9 @@ function ListaUnificada({
   setBusca,
   onFiltro,
   pagina,
+  tituloInicial,
 }: {
+  tituloInicial: string | null;
   filtros: Parameters<typeof fetchPagarReceber>[0];
   busca: string;
   setBusca: (v: string) => void;
@@ -242,6 +249,9 @@ function ListaUnificada({
   const podeBaixar = caps.includes("finance.settlement.create");
   const [aberto, setAberto] = React.useState<{ titulo: string; parcela: string | null; baixa: boolean } | null>(null);
   const [cobranca, setCobranca] = React.useState<LinhaPR | null>(null);
+  React.useEffect(() => {
+    if (tituloInicial) setAberto({ titulo: tituloInicial, parcela: null, baixa: false });
+  }, [tituloInicial]);
   const abrir = (r: LinhaPR, baixa = false) => {
     if (r.tipo === "cobranca_asaas") setCobranca(r);
     else if (r.title_id) setAberto({ titulo: r.title_id, parcela: r.id, baixa });
@@ -256,6 +266,7 @@ function ListaUnificada({
         onOpenChange={(v) => {
           if (!v) {
             setAberto(null);
+            if (tituloInicial) onFiltro({ titulo: undefined }, false);
             void q.refetch();
           }
         }}

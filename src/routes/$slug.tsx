@@ -1,5 +1,8 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
+import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { vitrineVisita } from "@/lib/vitrine-visita.functions";
 import { vitrinePublica, type VitrineItem } from "@/lib/maletas";
 import { VitrineView } from "@/components/vitrine/VitrineView";
 import { urlPublica } from "@/lib/pedido-publico";
@@ -54,6 +57,16 @@ function VitrineConsultora() {
     refetchOnWindowFocus: true,
   });
   const v = vitrine.data ?? dados;
+  // 0520: conta a visita uma vez por aba (o servidor ainda limita por visitante).
+  const contarVisita = useServerFn(vitrineVisita);
+  useEffect(() => {
+    const chave = `lardan:visita:${slug}`;
+    try {
+      if (sessionStorage.getItem(chave)) return;
+      sessionStorage.setItem(chave, "1");
+    } catch { /* sem armazenamento: o limite do servidor resolve */ }
+    void contarVisita({ data: { slug } }).catch(() => undefined);
+  }, [slug, contarVisita]);
   return (
     <VitrineView
       design={v.design ?? { perfil: { nome: "", frase: v.headline ?? "", bio: v.bio ?? "" } as DesignVitrine["perfil"], contato: { whatsapp: v.whatsapp ?? "" } as DesignVitrine["contato"] }}

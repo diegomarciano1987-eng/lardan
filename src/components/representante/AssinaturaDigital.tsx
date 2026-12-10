@@ -101,8 +101,9 @@ export function useAssinaturas(party: string, rep: string | null) {
 
 /**
  * soMaleta (0332): mostra só a promissória desta maleta (cartão "Para entregar em mãos"), sem o contrato.
+ * inicio (10/12, Diego): "celular" já manda o link para ela assinar; "papel" já abre a foto da folha assinada.
  */
-export function AssinaturaDigital({ party, rep, telefone, soMaleta }: { party: string; rep: string | null; telefone?: string | null; soMaleta?: string }) {
+export function AssinaturaDigital({ party, rep, telefone, soMaleta, inicio }: { party: string; rep: string | null; telefone?: string | null; soMaleta?: string; inicio?: "celular" | "papel" }) {
   const qc = useQueryClient();
   const enviarFn = useServerFn(zapsignEnviar);
   const arquivoFn = useServerFn(zapsignArquivo);
@@ -131,6 +132,20 @@ export function AssinaturaDigital({ party, rep, telefone, soMaleta }: { party: s
   const docs = q.data?.documentos ?? [];
   const contrato = docs.find((d) => d.tipo === "contrato" && d.status !== "cancelado");
   const promissoriaDa = (cycle: string) => docs.find((d) => d.tipo === "promissoria" && d.cycle_id === cycle && d.status !== "cancelado" && !d.invalidada_em);
+
+  // "No celular": manda o link uma vez, sozinho, quando a maleta ainda não tem promissória enviada nem papel registrado.
+  const disparado = React.useRef(false);
+  const dados = q.data;
+  const enviarPromissoria = enviar.mutate;
+  React.useEffect(() => {
+    if (inicio !== "celular" || !soMaleta || disparado.current || !dados) return;
+    if (!dados.maletas.some((m) => m.cycle_id === soMaleta)) return;
+    disparado.current = true;
+    const p = dados.documentos.find((d) => d.tipo === "promissoria" && d.cycle_id === soMaleta && d.status !== "cancelado" && !d.invalidada_em);
+    const papel = (dados.papel ?? []).some((x) => x.cycle_id === soMaleta);
+    if (papel || (p && p.status !== "recusado" && p.status !== "erro")) return;
+    enviarPromissoria({ tipo: "promissoria", cycleId: soMaleta });
+  }, [inicio, soMaleta, dados, enviarPromissoria]);
 
   const Linha = ({ d }: { d: DocAssinatura }) => (
     <div className="space-y-2">
@@ -207,7 +222,7 @@ export function AssinaturaDigital({ party, rep, telefone, soMaleta }: { party: s
                 </div>
                 {p && (!papel || p.status === "assinado") && <Linha d={p} />}
                 {p?.status !== "assinado" && (
-                  <PromissoriaNoPapel party={party} rep={rep} cycleId={m.cycle_id} papel={papel} aoMudar={() => { void qc.invalidateQueries({ queryKey: chave }); void qc.invalidateQueries({ queryKey: ["rep"] }); }} />
+                  <PromissoriaNoPapel party={party} rep={rep} cycleId={m.cycle_id} papel={papel} abrirJa={inicio === "papel"} aoMudar={() => { void qc.invalidateQueries({ queryKey: chave }); void qc.invalidateQueries({ queryKey: ["rep"] }); }} />
                 )}
               </div>
             );
@@ -234,11 +249,11 @@ export function SeloContrato({ party, rep }: { party: string; rep: string | null
  * 0332 (Diego 17/11): consultora mais velha assina a promissória no papel. Imprime a mesma promissória A4
  * da montagem e registra "ela assinou no papel" (foto da folha opcional). Nunca trava a entrega.
  */
-function PromissoriaNoPapel({ party, rep, cycleId, papel, aoMudar }: {
-  party: string; rep: string | null; cycleId: string; papel: PromissoriaPapel | null; aoMudar: () => void;
+function PromissoriaNoPapel({ party, rep, cycleId, papel, aoMudar, abrirJa }: {
+  party: string; rep: string | null; cycleId: string; papel: PromissoriaPapel | null; aoMudar: () => void; abrirJa?: boolean;
 }) {
   const registrarFn = useServerFn(promissoriaPapelComFoto);
-  const [abrindo, setAbrindo] = React.useState(false);
+  const [abrindo, setAbrindo] = React.useState(Boolean(abrirJa));
   const [foto, setFoto] = React.useState<File | null>(null);
   const [imprimindo, setImprimindo] = React.useState(false);
   const registrar = useMutation({
@@ -292,14 +307,14 @@ function PromissoriaNoPapel({ party, rep, cycleId, papel, aoMudar }: {
       </div>
       {abrindo && (
         <div className="space-y-2 rounded-lg border border-dashed border-border p-3">
-          <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm">
+          <label className={`flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-lg px-3 text-sm font-semibold ${foto ? "border border-border" : "bg-primary text-primary-foreground"}`}>
             <Camera className="size-4" aria-hidden />
-            <span>{foto ? `Foto: ${foto.name}` : "Tirar foto da folha assinada (opcional)"}</span>
+            <span>{foto ? `Foto pronta: ${foto.name} (trocar)` : "Tirar foto da promissória assinada"}</span>
             <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => setFoto(e.target.files?.[0] ?? null)} />
           </label>
           <button type="button" disabled={registrar.isPending} onClick={() => registrar.mutate()}
-            className="min-h-11 w-full rounded-lg bg-primary px-3 text-sm font-semibold text-primary-foreground disabled:opacity-60">
-            {registrar.isPending ? "Registrando…" : "Confirmar: ela assinou a promissória no papel"}
+            className={`min-h-11 w-full rounded-lg px-3 text-sm font-semibold disabled:opacity-60 ${foto ? "bg-primary text-primary-foreground" : "border border-border"}`}>
+            {registrar.isPending ? "Registrando…" : foto ? "Confirmar: promissória assinada no papel" : "Confirmar sem foto: ela assinou no papel"}
           </button>
           <p className="text-xs text-muted-foreground">Guarde a folha assinada e entregue na Lardan.</p>
         </div>

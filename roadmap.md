@@ -1,5 +1,16 @@
 # Roadmap — correções imediatas 17/11
 
+## 10/12 noite — promissória antes da entrega, e-mail das 6h30 e central de avisos (0520)
+
+- [x] Representante: promissória (celular ou papel com foto) aparece antes de "Entreguei em mãos"; entrega continua liberada.
+- [x] E-mail diário das contas a pagar do dia para lardansemijoias@gmail.com às 6h30, com link para cada título.
+- [x] Sino do topo vira central de avisos (financeiro, anomalias, comercial, captação).
+- [x] Contar visitas na vitrine de cada consultora e avisar quando uma tiver muito acesso.
+- [x] Aplicar no banco a 0519 do repositório (auditoria: remarcar, cartão e acertos do representante), igual ao arquivo, e conferir rep_semana do Daniel e cob_parcelas_abertas.
+- [ ] Publicar para valer no site (Diego pediu às 17h34: publicar ao terminar a conferência).
+- [ ] Não conferido: "No celular" mandando o link de verdade, a foto da promissória num celular, o primeiro e-mail real das 6h30 e a contagem de visitas no site publicado.
+- [ ] Não entrou: aviso de falha nas rotinas automáticas (o banco não deixa ler esse histórico).
+
 ## 10/12 — acerto: salvar bipagem, resetar e Pix a prazo (0504–0505)
 
 - [x] Fechar a tela do acerto com bipagem pergunta: salvar e continuar depois, perder tudo ou continuar bipando; cada bip fica guardado sozinho.

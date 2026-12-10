@@ -4439,6 +4439,129 @@ export type Database = {
           },
         ]
       }
+      central_avisos: {
+        Row: {
+          atualizado_em: string
+          capability: string | null
+          categoria: string
+          chave: string
+          criado_em: string
+          dados: NonNullable<Json>
+          encerrado_em: string | null
+          gravidade: string
+          id: string
+          link: string | null
+          medida: number | null
+          texto: string
+          titulo: string
+        }
+        ComputedFields: never
+        Insert: {
+          atualizado_em?: string
+          capability?: string | null
+          categoria: string
+          chave: string
+          criado_em?: string
+          dados?: NonNullable<Json>
+          encerrado_em?: string | null
+          gravidade?: string
+          id?: string
+          link?: string | null
+          medida?: number | null
+          texto?: string
+          titulo: string
+        }
+        Update: {
+          atualizado_em?: string
+          capability?: string | null
+          categoria?: string
+          chave?: string
+          criado_em?: string
+          dados?: NonNullable<Json>
+          encerrado_em?: string | null
+          gravidade?: string
+          id?: string
+          link?: string | null
+          medida?: number | null
+          texto?: string
+          titulo?: string
+        }
+        Relationships: []
+      }
+      central_avisos_estado: {
+        Row: {
+          gerado_em: string | null
+          id: boolean
+          ultimo_erro: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          gerado_em?: string | null
+          id?: boolean
+          ultimo_erro?: string | null
+        }
+        Update: {
+          gerado_em?: string | null
+          id?: boolean
+          ultimo_erro?: string | null
+        }
+        Relationships: []
+      }
+      central_avisos_lidos: {
+        Row: {
+          aviso_id: string
+          lido_em: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          aviso_id: string
+          lido_em?: string
+          user_id: string
+        }
+        Update: {
+          aviso_id?: string
+          lido_em?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "central_avisos_lidos_aviso_id_fkey"
+            columns: ["aviso_id"]
+            isOneToOne: false
+            referencedRelation: "central_avisos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      central_emails: {
+        Row: {
+          destinatario: string
+          ligado: boolean
+          tipo: string
+          ultimo_dia: string | null
+          ultimo_envio_em: string | null
+          ultimo_erro: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          destinatario: string
+          ligado?: boolean
+          tipo: string
+          ultimo_dia?: string | null
+          ultimo_envio_em?: string | null
+          ultimo_erro?: string | null
+        }
+        Update: {
+          destinatario?: string
+          ligado?: boolean
+          tipo?: string
+          ultimo_dia?: string | null
+          ultimo_envio_em?: string | null
+          ultimo_erro?: string | null
+        }
+        Relationships: []
+      }
       central_leads_estado: {
         Row: {
           atualizado_em: string
@@ -22954,6 +23077,25 @@ export type Database = {
           },
         ]
       }
+      vitrine_visitas_dia: {
+        Row: {
+          dia: string
+          party_id: string
+          visitas: number
+        }
+        ComputedFields: never
+        Insert: {
+          dia: string
+          party_id: string
+          visitas?: number
+        }
+        Update: {
+          dia?: string
+          party_id?: string
+          visitas?: number
+        }
+        Relationships: []
+      }
     }
     Views: {
       colab_v_cob_pracas: {
@@ -25809,6 +25951,36 @@ export type Database = {
       }
       catalog_street_value: { Args: Record<PropertyKey, never>; Returns: Json }
       categoria_por_nome: { Args: { _nome: string }; Returns: string }
+      central_aviso_por: {
+        Args: {
+          _capability?: string
+          _categoria: string
+          _chave: string
+          _dados?: Json
+          _gravidade: string
+          _link: string
+          _medida?: number
+          _texto: string
+          _titulo: string
+        }
+        Returns: string
+      }
+      central_aviso_visivel: { Args: { _cap: string }; Returns: boolean }
+      central_avisos_gerar: { Args: { _so_se_velho?: boolean }; Returns: Json }
+      central_avisos_marcar_lidos: {
+        Args: { _ids?: string[] }
+        Returns: number
+      }
+      central_avisos_meus: { Args: { _limite?: number }; Returns: Json }
+      central_brl: { Args: { _cents: number }; Returns: string }
+      central_email_falhou: {
+        Args: { _dia: string; _erro: string; _tipo: string }
+        Returns: undefined
+      }
+      central_email_reservar: {
+        Args: { _dia: string; _tipo: string }
+        Returns: string
+      }
       central_leads_payload: {
         Args: {
           l: Omit<
@@ -26721,6 +26893,7 @@ export type Database = {
         }
         Returns: Json
       }
+      contas_pagar_resumo: { Args: { _dia: string }; Returns: Json }
       contatos_duplicados_aplicar: {
         Args: { _confirmacao: string }
         Returns: Json
@@ -31284,6 +31457,7 @@ export type Database = {
         Returns: Json
       }
       vitrine_pagamento_situacao: { Args: { _token: string }; Returns: Json }
+      vitrine_visita_registrar: { Args: { _slug: string }; Returns: boolean }
       vitrine_whatsapp_registrar: { Args: { _numero: string }; Returns: Json }
     }
     Enums: {

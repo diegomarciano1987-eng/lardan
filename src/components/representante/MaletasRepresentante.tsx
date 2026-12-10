@@ -7,6 +7,7 @@
 import * as React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { Camera, Smartphone } from "lucide-react";
 import {
   brl,
   dataBr,
@@ -117,6 +118,8 @@ export function MaletasRepresentante({ rep, onRepasse, semPromissoriasPendentes 
                 <p className="font-medium">{m.consultora}{m.consultora_codigo ? <span className="text-muted-foreground"> · cód. {m.consultora_codigo}</span> : null}</p>
                 <p className="text-xs text-muted-foreground">{[m.cidade, `Maleta ${m.maleta}`, m.remessa ? `remessa ${m.remessa}` : null, `${m.pecas} peças`, brl(m.valor_cents)].filter(Boolean).join(" · ")}</p>
               </div>
+              {/* 0332 + 10/12 (Diego): primeiro a promissória (celular ou papel com foto), depois a entrega; não trava a entrega */}
+              {m.consultora_party_id && <PromissoriaDaMaleta party={m.consultora_party_id} rep={rep} telefone={m.telefone} cycleId={m.cycle_id} />}
               <div className="flex flex-wrap gap-2">
                 {m.telefone && (
                   <a className="inline-flex h-11 items-center rounded-lg border border-border px-4 text-sm font-medium"
@@ -128,8 +131,6 @@ export function MaletasRepresentante({ rep, onRepasse, semPromissoriasPendentes 
                   {entregar.isPending && entregar.variables === m.cycle_id ? "Registrando…" : "Entreguei em mãos"}
                 </button>
               </div>
-              {/* 0332: promissória desta maleta no mesmo cartão — ZapSign ou papel A4; não trava a entrega */}
-              {m.consultora_party_id && <PromissoriaDaMaleta party={m.consultora_party_id} rep={rep} telefone={m.telefone} cycleId={m.cycle_id} />}
               {/* 0273: ele pode deixar esta maleta para uma abertura (outra consultora/candidata) */}
               {trocando === m.cycle_id ? (
                 <div className="space-y-2 rounded-lg border border-dashed border-primary/40 p-3">
@@ -313,13 +314,22 @@ function Repasse({ rep, maleta, onFeito, trocarDe }: {
  * maletas e cada uma consultaria a assinatura); ao abrir: ZapSign (enviar/copiar/SMS) ou papel A4.
  */
 function PromissoriaDaMaleta({ party, rep, telefone, cycleId }: { party: string; rep: string; telefone: string | null; cycleId: string }) {
-  const [aberta, setAberta] = React.useState(false);
-  if (aberta) return <AssinaturaDigital party={party} rep={rep} telefone={telefone} soMaleta={cycleId} />;
+  const [modo, setModo] = React.useState<"celular" | "papel" | null>(null);
+  if (modo) return <AssinaturaDigital party={party} rep={rep} telefone={telefone} soMaleta={cycleId} inicio={modo} />;
   return (
-    <button type="button" onClick={() => setAberta(true)}
-      className="h-11 w-full rounded-lg border border-border px-4 text-sm font-medium">
-      Promissória: assinar no celular ou no papel
-    </button>
+    <div className="space-y-2" data-testid="promissoria-escolha">
+      <p className="text-sm font-medium">Promissória: como ela vai assinar?</p>
+      <div className="grid grid-cols-2 gap-2">
+        <button type="button" onClick={() => setModo("celular")}
+          className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-border px-3 text-sm font-semibold">
+          <Smartphone className="size-4" aria-hidden /> No celular
+        </button>
+        <button type="button" onClick={() => setModo("papel")}
+          className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-border px-3 text-sm font-semibold">
+          <Camera className="size-4" aria-hidden /> No papel
+        </button>
+      </div>
+    </div>
   );
 }
 

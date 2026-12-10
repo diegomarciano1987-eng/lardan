@@ -13082,11 +13082,13 @@ export type Database = {
           pre_baixa_comissao_final: number | null
           pre_baixa_pago: boolean | null
           pre_baixa_situacao: string | null
+          rep_acerto_valores: Json | null
         }
         ComputedFields:
           | "pre_baixa_comissao_final"
           | "pre_baixa_pago"
           | "pre_baixa_situacao"
+          | "rep_acerto_valores"
         Insert: {
           adiantado_cents?: number
           base_faixa_cents?: number
@@ -20659,6 +20661,37 @@ export type Database = {
           },
         ]
       }
+      rep_app_comissao_faixas: {
+        Row: {
+          atualizado_em: string
+          atualizado_por: string | null
+          id: string
+          max_pct: number | null
+          min_pct: number
+          nome: string
+          taxa: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          atualizado_em?: string
+          atualizado_por?: string | null
+          id?: string
+          max_pct?: number | null
+          min_pct: number
+          nome: string
+          taxa?: number | null
+        }
+        Update: {
+          atualizado_em?: string
+          atualizado_por?: string | null
+          id?: string
+          max_pct?: number | null
+          min_pct?: number
+          nome?: string
+          taxa?: number | null
+        }
+        Relationships: []
+      }
       rep_cobrancas_parciais: {
         Row: {
           chave: string
@@ -20825,6 +20858,138 @@ export type Database = {
             foreignKeyName: "rep_crm_etapas_rep_party_id_fkey"
             columns: ["rep_party_id"]
             isOneToOne: false
+            referencedRelation: "v_network_consultants"
+            referencedColumns: ["party_id"]
+          },
+        ]
+      }
+      rep_gastos_viagem: {
+        Row: {
+          chave: string
+          comprovante_path: string | null
+          criado_em: string
+          criado_por: string | null
+          data: string
+          descricao: string
+          excluido_em: string | null
+          excluido_motivo: string | null
+          excluido_por: string | null
+          id: string
+          remessa_id: string
+          rep_party_id: string
+          valor_cents: number
+        }
+        ComputedFields: never
+        Insert: {
+          chave: string
+          comprovante_path?: string | null
+          criado_em?: string
+          criado_por?: string | null
+          data: string
+          descricao: string
+          excluido_em?: string | null
+          excluido_motivo?: string | null
+          excluido_por?: string | null
+          id?: string
+          remessa_id: string
+          rep_party_id: string
+          valor_cents: number
+        }
+        Update: {
+          chave?: string
+          comprovante_path?: string | null
+          criado_em?: string
+          criado_por?: string | null
+          data?: string
+          descricao?: string
+          excluido_em?: string | null
+          excluido_motivo?: string | null
+          excluido_por?: string | null
+          id?: string
+          remessa_id?: string
+          rep_party_id?: string
+          valor_cents?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rep_gastos_viagem_remessa_id_fkey"
+            columns: ["remessa_id"]
+            isOneToOne: false
+            referencedRelation: "colab_v_remessas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rep_gastos_viagem_remessa_id_fkey"
+            columns: ["remessa_id"]
+            isOneToOne: false
+            referencedRelation: "remessas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rep_gastos_viagem_rep_party_id_fkey"
+            columns: ["rep_party_id"]
+            isOneToOne: false
+            referencedRelation: "colab_v_parties"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rep_gastos_viagem_rep_party_id_fkey"
+            columns: ["rep_party_id"]
+            isOneToOne: false
+            referencedRelation: "parties"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rep_gastos_viagem_rep_party_id_fkey"
+            columns: ["rep_party_id"]
+            isOneToOne: false
+            referencedRelation: "v_network_consultants"
+            referencedColumns: ["party_id"]
+          },
+        ]
+      }
+      rep_metas: {
+        Row: {
+          atualizado_em: string
+          atualizado_por: string | null
+          meta_acertos: number | null
+          meta_vendido_cents: number | null
+          rep_party_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          atualizado_em?: string
+          atualizado_por?: string | null
+          meta_acertos?: number | null
+          meta_vendido_cents?: number | null
+          rep_party_id: string
+        }
+        Update: {
+          atualizado_em?: string
+          atualizado_por?: string | null
+          meta_acertos?: number | null
+          meta_vendido_cents?: number | null
+          rep_party_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rep_metas_rep_party_id_fkey"
+            columns: ["rep_party_id"]
+            isOneToOne: true
+            referencedRelation: "colab_v_parties"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rep_metas_rep_party_id_fkey"
+            columns: ["rep_party_id"]
+            isOneToOne: true
+            referencedRelation: "parties"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rep_metas_rep_party_id_fkey"
+            columns: ["rep_party_id"]
+            isOneToOne: true
             referencedRelation: "v_network_consultants"
             referencedColumns: ["party_id"]
           },
@@ -21034,6 +21199,68 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "financial_settlements"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      rep_semana_pagamentos: {
+        Row: {
+          desfeito_em: string | null
+          desfeito_motivo: string | null
+          desfeito_por: string | null
+          id: string
+          observacao: string | null
+          pago_em: string
+          pago_por: string | null
+          rep_party_id: string
+          semana_inicio: string
+          valor_cents: number
+        }
+        ComputedFields: never
+        Insert: {
+          desfeito_em?: string | null
+          desfeito_motivo?: string | null
+          desfeito_por?: string | null
+          id?: string
+          observacao?: string | null
+          pago_em?: string
+          pago_por?: string | null
+          rep_party_id: string
+          semana_inicio: string
+          valor_cents: number
+        }
+        Update: {
+          desfeito_em?: string | null
+          desfeito_motivo?: string | null
+          desfeito_por?: string | null
+          id?: string
+          observacao?: string | null
+          pago_em?: string
+          pago_por?: string | null
+          rep_party_id?: string
+          semana_inicio?: string
+          valor_cents?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rep_semana_pagamentos_rep_party_id_fkey"
+            columns: ["rep_party_id"]
+            isOneToOne: false
+            referencedRelation: "colab_v_parties"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rep_semana_pagamentos_rep_party_id_fkey"
+            columns: ["rep_party_id"]
+            isOneToOne: false
+            referencedRelation: "parties"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rep_semana_pagamentos_rep_party_id_fkey"
+            columns: ["rep_party_id"]
+            isOneToOne: false
+            referencedRelation: "v_network_consultants"
+            referencedColumns: ["party_id"]
           },
         ]
       }
@@ -30225,9 +30452,31 @@ export type Database = {
       }
       rep_acerto_pode_editar: { Args: { _uid: string }; Returns: boolean }
       rep_acerto_salvar: { Args: { _d: Json }; Returns: string }
+      rep_acerto_valores: {
+        Args: {
+          _pb: Omit<
+            Database["public"]["Tables"]["kit_pre_baixas"]["Row"],
+            Database["public"]["Tables"]["kit_pre_baixas"]["ComputedFields"]
+          >
+        }
+        Returns: Json
+      }
       rep_acertos: {
         Args: { _ate: string; _de: string; _rep: string }
         Returns: Json
+      }
+      rep_acertos_fechados: {
+        Args: { _ate: string; _de: string; _remessa?: string; _rep: string }
+        Returns: {
+          bruto_cents: number
+          cycle_id: string
+          dia: string
+          liquido_cents: number
+          party_id: string
+          pre_baixa_id: string
+          recebido_cents: number
+          remessa_id: string
+        }[]
       }
       rep_acertos_lista: {
         Args: { _ano?: number; _rep?: string }
@@ -30237,6 +30486,13 @@ export type Database = {
         Args: { _ate?: string; _de?: string; _rep: string }
         Returns: Json
       }
+      rep_app_comissao_faixas_ler: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      rep_app_comissao_faixas_salvar: { Args: { _faixas: Json }; Returns: Json }
+      rep_app_gestao: { Args: Record<PropertyKey, never>; Returns: boolean }
+      rep_app_taxa: { Args: { _pct: number }; Returns: Json }
       rep_asaas_preparar: {
         Args: { _actor: string; _payload: Json; _rep_user: string }
         Returns: Json
@@ -30286,6 +30542,16 @@ export type Database = {
         }
         Returns: string
       }
+      rep_cobranca_painel: {
+        Args: {
+          _busca?: string
+          _filtro?: string
+          _pagina?: number
+          _praca?: string
+          _rep: string
+        }
+        Returns: Json
+      }
       rep_cobranca_parcial: {
         Args: { _chave: string; _installment: string; _valor_cents: number }
         Returns: string
@@ -30298,6 +30564,10 @@ export type Database = {
           _pagina?: number
           _rep: string
         }
+        Returns: Json
+      }
+      rep_comissao_calc: {
+        Args: { _liquido: number; _recebido: number }
         Returns: Json
       }
       rep_consultora_assumir: {
@@ -30367,7 +30637,24 @@ export type Database = {
         Returns: Json
       }
       rep_dono_da_consultora: { Args: { _party: string }; Returns: string }
+      rep_endereco_txt: { Args: { _party: string }; Returns: Json }
       rep_eu: { Args: Record<PropertyKey, never>; Returns: string }
+      rep_gasto_comprovante_pode: { Args: { _id: string }; Returns: Json }
+      rep_gasto_excluir: {
+        Args: { _id: string; _motivo: string }
+        Returns: boolean
+      }
+      rep_gasto_lancar: {
+        Args: {
+          _chave: string
+          _data: string
+          _descricao: string
+          _remessa: string
+          _rep: string
+          _valor_cents: number
+        }
+        Returns: Json
+      }
       rep_lead_atendimento: {
         Args: { _dados: Json; _lead: string; _perfil: Json; _rep: string }
         Returns: Json
@@ -30433,7 +30720,15 @@ export type Database = {
         Returns: Json
       }
       rep_maletas_carteira: { Args: { _rep: string }; Returns: Json }
+      rep_meta_definir: {
+        Args: { _acertos: number; _rep: string; _vendido_cents: number }
+        Returns: Json
+      }
       rep_nome_norm: { Args: { _nome: string }; Returns: string }
+      rep_painel_semana: {
+        Args: { _inicio?: string; _rep: string }
+        Returns: Json
+      }
       rep_parcela_cobravel: { Args: { _inst: string }; Returns: Json }
       rep_parcela_dono: { Args: { _inst: string }; Returns: string }
       rep_pode_assumir: {
@@ -30481,6 +30776,10 @@ export type Database = {
       }
       rep_portal_resumo: { Args: { _rep: string }; Returns: Json }
       rep_praca_ids: { Args: { _rep: string }; Returns: string[] }
+      rep_pracas_da_semana: {
+        Args: { _rep: string; _seg: string }
+        Returns: Json
+      }
       rep_pracas_vinculo: {
         Args: { _consultora?: string; _rep: string }
         Returns: Json
@@ -30540,14 +30839,35 @@ export type Database = {
         Args: { _remessa: string; _rep: string }
         Returns: Json
       }
+      rep_remessa_resultado: {
+        Args: { _remessa: string; _rep: string }
+        Returns: Json
+      }
       rep_remessas: {
         Args: { _ate: string; _de: string; _rep: string }
+        Returns: Json
+      }
+      rep_remessas_ids: { Args: { _rep: string }; Returns: string[] }
+      rep_remessas_todas: {
+        Args: { _filtro?: string; _rep: string }
         Returns: Json
       }
       rep_representantes_lista: {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      rep_semana: { Args: { _inicio?: string; _rep: string }; Returns: Json }
+      rep_semana_acerto: { Args: { _rep: string; _seg: string }; Returns: Json }
+      rep_semana_pagamento_desfazer: {
+        Args: { _inicio: string; _motivo: string; _rep: string }
+        Returns: boolean
+      }
+      rep_semana_pagar: {
+        Args: { _inicio: string; _obs: string; _rep: string }
+        Returns: Json
+      }
+      rep_semana_seg: { Args: { _d: string }; Returns: string }
+      rep_telefone: { Args: { _party: string }; Returns: string }
       rep_titulos_gerados: {
         Args: Record<PropertyKey, never>
         Returns: {

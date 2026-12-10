@@ -13,12 +13,14 @@ import { Panel, StatusBadge } from "@/components/admin/ui";
 import { EtiquetasImprimir } from "@/components/admin/EtiquetasImprimir";
 import { conferirPreBaixa, desfazerPreBaixa, lerPreBaixa, marcarEtiquetas, resolverPendencia, ROTULO_SITUACAO, type Conferencia } from "@/lib/pre-baixa";
 import { traduzir } from "@/lib/maletas";
+import { acharPecas, codigosDoAcerto } from "@/lib/bip-acerto";
 
 const brl = (c: number) => (Number(c) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
 export function ConferenciaPreBaixa({ cycleId, podeConferir }: { cycleId: string; podeConferir: boolean }) {
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ["maletas", "pre-baixa", cycleId], queryFn: () => lerPreBaixa(cycleId) });
+  const codigosQ = useQuery({ queryKey: ["acertos", "codigos", cycleId], queryFn: () => codigosDoAcerto(cycleId), staleTime: 5 * 60_000, retry: false });
   const [lidas, setLidas] = React.useState<Record<string, number>>({});
   const [codigo, setCodigo] = React.useState("");
   const [prev, setPrev] = React.useState<Conferencia | null>(null);
@@ -53,7 +55,11 @@ export function ConferenciaPreBaixa({ cycleId, podeConferir }: { cycleId: string
     e.preventDefault();
     const t = codigo.trim().toUpperCase();
     if (!t) return;
-    const it = d.itens.find((i) => [i.barcode, i.sku].some((x) => x && x.toUpperCase() === t));
+    // 0499: mesmo reconhecimento do acerto (zeros, "U" fora de anel, referência, código antigo, base do anel)
+    const ids = codigosQ.data ? acharPecas(t, codigosQ.data) : [];
+    const achadas = d.itens.filter((i) => ids.includes(i.variant_id));
+    const it = achadas.find((i) => (lidas[i.variant_id] ?? 0) < i.enviada) ?? achadas[0]
+      ?? d.itens.find((i) => [i.barcode, i.sku].some((x) => x && x.toUpperCase() === t));
     setCodigo("");
     campo.current?.focus();
     if (!it) { toast.error(`Código ${t} não é desta maleta.`); return; }

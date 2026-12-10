@@ -13,6 +13,7 @@ import { acertoConferido, acertoDevolucao, acertoFechar, somarLeituras, type Con
 import { ConferidoResumo, brl } from "@/components/acertos/ConferidoResumo";
 import { NomePeca } from "@/components/NomePeca";
 import { PagamentoAcerto } from "@/components/acertos/PagamentoAcerto";
+import { acharPecas, codigoForaDoAcerto, codigosDoAcerto, explicarCodigoFora } from "@/lib/bip-acerto";
 
 type Passo = "bipar" | "conferido" | "pagamento";
 
@@ -20,6 +21,8 @@ export function AcertoTela({ cycle, onClose }: { cycle: string | null; onClose: 
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ["acertos", "conferido", cycle], queryFn: () => acertoConferido((cycle ?? "")), enabled: !!cycle });
   const c = q.data;
+  // 0499: todos os códigos que identificam cada peça (barras, referência da etiqueta, código antigo, base do anel)
+  const codigosQ = useQuery({ queryKey: ["acertos", "codigos", cycle], queryFn: () => codigosDoAcerto(cycle ?? ""), enabled: !!cycle, staleTime: 5 * 60_000 });
   const [passo, setPasso] = React.useState<Passo>("bipar");
   const [lidas, setLidas] = React.useState<Record<string, number>>({});
   const [sujo, setSujo] = React.useState(false);
@@ -27,6 +30,10 @@ export function AcertoTela({ cycle, onClose }: { cycle: string | null; onClose: 
   const [confirmar, setConfirmar] = React.useState(false);
   const [conferirAqui, setConferirAqui] = React.useState(true);
   const campo = React.useRef<HTMLInputElement>(null);
+  /** 0499: código lido que não está na lista (explicado) e código que serve para mais de uma peça da lista */
+  const [fora, setFora] = React.useState<string | null>(null);
+  const [escolha, setEscolha] = React.useState<{ codigo: string; ids: string[] } | null>(null);
+  const consultaFora = React.useRef(0);
 
   // ao abrir: passo certo e leituras já registradas
   const iniciado = React.useRef<string | null>(null);
@@ -38,7 +45,7 @@ export function AcertoTela({ cycle, onClose }: { cycle: string | null; onClose: 
     setLidas(l); setSujo(false); setConfirmar(false);
     setPasso(c.status === "fechada" ? "pagamento" : c.escaneado ? "conferido" : "bipar");
   }, [c]);
-  React.useEffect(() => { if (!cycle) { iniciado.current = null; setCodigo(""); } }, [cycle]);
+  React.useEffect(() => { if (!cycle) { iniciado.current = null; setCodigo(""); setFora(null); setEscolha(null); } }, [cycle]);
 
   // peças por variante somando as maletas (a leitura não precisa saber de qual maleta é)
   const pecas = React.useMemo(() => {
@@ -53,13 +60,9 @@ export function AcertoTela({ cycle, onClose }: { cycle: string | null; onClose: 
   const voltaram = Object.values(lidas).reduce((a, n) => a + n, 0);
   const enviadas = pecas.reduce((a, p) => a + p.enviada, 0);
 
-  const ler = (e: React.FormEvent) => {
-    e.preventDefault();
-    const t = codigo.trim().toUpperCase();
-    setCodigo(""); campo.current?.focus();
-    if (!t) return;
-    const p = pecas.find((x) => [x.barcode, x.sku].some((y) => y && y.toUpperCase() === t));
-    if (!p) { toast.error(`Código ${t} não é de nenhuma maleta deste acerto.`); return; }
+  type Peca = (typeof pecas)[number];
+  const restante = (p: Peca) => p.enviada - p.app - (lidas[p.variant_id] ?? 0);
+  const contar = (p: Peca) => {
     const atual = lidas[p.variant_id] ?? 0;
     const max = p.enviada - p.app;
     if (atual >= max) {
@@ -69,6 +72,32 @@ export function AcertoTela({ cycle, onClose }: { cycle: string | null; onClose: 
       return;
     }
     setLidas({ ...lidas, [p.variant_id]: atual + 1 }); setSujo(true);
+  };
+
+  const ler = (e: React.FormEvent) => {
+    e.preventDefault();
+    const t = codigo.trim().toUpperCase();
+    setCodigo(""); campo.current?.focus();
+    if (!t) return;
+    consultaFora.current++; setFora(null); setEscolha(null);
+    // lista de códigos carregada: reconhece barras (com zeros ou "U"), referência, código antigo e base do anel
+    const ids = codigosQ.data ? acharPecas(t, codigosQ.data) : [];
+    let achadas = pecas.filter((x) => ids.includes(x.variant_id));
+    if (!achadas.length) achadas = pecas.filter((x) => [x.barcode, x.sku].some((y) => y && y.toUpperCase() === t));
+    if (!achadas.length) {
+      toast.error(`Código ${t} não está na lista deste acerto.`);
+      setFora(`Código ${t}: conferindo que peça é…`);
+      const vez = ++consultaFora.current; // só a última leitura escreve o aviso
+      codigoForaDoAcerto(cycle ?? "", t)
+        .then((r) => { if (consultaFora.current === vez) setFora(explicarCodigoFora(t, r)); })
+        .catch(() => { if (consultaFora.current === vez) setFora(`Código ${t} não está na lista deste acerto.`); });
+      return;
+    }
+    // o mesmo código serve para mais de uma peça (ex.: anel lido sem o aro): conta a única que ainda falta ou pergunta
+    const faltam = achadas.filter((x) => restante(x) > 0);
+    const [unica] = faltam.length ? faltam : achadas;
+    if (faltam.length > 1) { setEscolha({ codigo: t, ids: faltam.map((x) => x.variant_id) }); return; }
+    if (unica) contar(unica);
   };
 
   const conferir = useMutation({
@@ -121,10 +150,26 @@ export function AcertoTela({ cycle, onClose }: { cycle: string | null; onClose: 
                 <form onSubmit={ler} className="flex gap-2">
                   <label className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-border px-3">
                     <ScanBarcode aria-hidden className="size-4 text-muted-foreground" />
-                    <input ref={campo} autoFocus value={codigo} onChange={(e) => setCodigo(e.target.value)} placeholder="Bipe o código da peça que voltou" className="h-12 min-w-0 flex-1 bg-transparent outline-none" />
+                    <input ref={campo} autoFocus value={codigo} onChange={(e) => setCodigo(e.target.value)} placeholder="Bipe ou digite: código de barras ou referência" className="h-12 min-w-0 flex-1 bg-transparent outline-none" />
                   </label>
                   <Button type="submit" className="rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground">Ler</Button>
                 </form>
+                {escolha && (
+                  <div className="space-y-2 rounded-lg border-2 border-primary p-3" data-testid="acerto-escolher-peca">
+                    <p className="font-semibold">O código {escolha.codigo} serve para mais de uma peça desta lista. Qual voltou?</p>
+                    <div className="flex flex-wrap gap-2">
+                      {pecas.filter((x) => escolha.ids.includes(x.variant_id)).map((x) => (
+                        <Button key={x.variant_id} type="button" onClick={() => { contar(x); setEscolha(null); campo.current?.focus(); }}
+                          className="h-auto whitespace-normal rounded-lg border border-border px-3 py-2 text-left text-xs font-semibold">
+                          <NomePeca variantId={x.variant_id} nome={`${x.produto}${x.variante ? ` · ${x.variante}` : ""}`} />
+                        </Button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {fora && (
+                  <p role="alert" data-testid="acerto-codigo-fora" className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm">{fora}</p>
+                )}
                 <p className="text-xs text-muted-foreground">Voltaram <strong>{voltaram}</strong> de {enviadas} peça(s) · vendidas até agora: <strong>{enviadas - voltaram}</strong></p>
                 <ul className="max-h-[40vh] divide-y divide-border overflow-auto rounded-lg border border-border">
                   {pecas.map((p) => {

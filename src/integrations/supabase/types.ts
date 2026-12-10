@@ -24002,6 +24002,11 @@ export type Database = {
         Args: { _installment: string; _payload: Json }
         Returns: string
       }
+      acerto_codigo_fora: {
+        Args: { _code: string; _cycle: string }
+        Returns: Json
+      }
+      acerto_codigos: { Args: { _cycle: string }; Returns: Json }
       acerto_conferido: { Args: { _cycle: string }; Returns: Json }
       acerto_conta_caixa: { Args: { _empresa: string }; Returns: string }
       acerto_contabil_reprocessar: { Args: { _chave?: string }; Returns: Json }
@@ -25596,6 +25601,10 @@ export type Database = {
       cob_vincular_asaas_fiado: {
         Args: { _actor: string; _desde?: string }
         Returns: Json
+      }
+      codigo_leitura_norm: {
+        Args: { _c: string; _sem_u?: boolean }
+        Returns: string
       }
       colab_acesso_ativo_definir: {
         Args: { _actor: string; _ativo: boolean; _user_id: string }
@@ -29577,6 +29586,15 @@ export type Database = {
       }
       remessa_maleta_transferir: {
         Args: { _consultora: string; _cycle: string; _motivo: string }
+        Returns: Json
+      }
+      remessa_maleta_transferir_destino: {
+        Args: {
+          _consultora: string
+          _cycle: string
+          _motivo: string
+          _remessa: string
+        }
         Returns: Json
       }
       remessa_maleta_transferir_entregue: {

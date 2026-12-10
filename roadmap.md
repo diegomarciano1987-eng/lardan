@@ -347,3 +347,11 @@
 
 - [x] Fiado antigo repetido (caso Patricia 7890): aviso na ficha financeira para o Daniel decidir (0469). Falta só o Daniel escolher na ficha dela; nada foi alterado no saldo.
 - [ ] Escolha de aro na impressão: ainda não entra nos botões de etiquetas do Pedido de compra (lá a etiqueta sai da peça já vinculada).
+
+## 10/12 — Pacote 0499/0500: bip do acerto, consultoras da praça e transferência completa
+- [x] Acerto: lê a peça por código de barras (zeros na frente, "U" de unidade só fora de anel), referência, código antigo e base do anel; avisa que peça é e em que maleta da remessa está quando não é da lista.
+- [x] Remessa: lista só com consultoras da praça + botão "Procurar em outra praça".
+- [x] Transferir maleta pronta escolhendo remessa/praça e consultora (etiqueta, pedido e representante seguem o destino; carteira da anterior não vai junto).
+- [x] 12 testes isolados novos + regressão; provas em /mnt/documents/provas-bip-acerto-transferencia-0499.
+- [ ] Publicar — aguarda o Diego.
+- [ ] Maleta 928 (Edlaine, remessa 941): sistema tem 50 peças bipadas na montagem; as peças a mais da bolsa física precisam ser conferidas pelo Daniel (extra na ficha ou peça de outra maleta).

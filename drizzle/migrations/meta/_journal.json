@@ -3494,6 +3494,20 @@
       "when": 1796918490559,
       "tag": "0498_0498_asaas_tempo_real_dividas_pessoa",
       "breakpoints": true
+    },
+    {
+      "idx": 499,
+      "version": "7",
+      "when": 1796920975555,
+      "tag": "0499_0499_bip_acerto_e_transferir_destino",
+      "breakpoints": true
+    },
+    {
+      "idx": 500,
+      "version": "7",
+      "when": 1796921344531,
+      "tag": "0500_0500_acerto_codigo_fora_rapida",
+      "breakpoints": true
     }
   ]
 }

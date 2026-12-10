@@ -136,9 +136,11 @@ function RemessaPage() {
     onError: (e) => toast.error(traduzir(e)),
   });
   const r = remessa.data;
+  // 0499: a lista abre só com as consultoras da praça da remessa; "Procurar em outra praça" abre a rede toda
+  const [outraPraca, setOutraPraca] = React.useState(false);
   const consultoras = useQuery({
-    queryKey: ["remessas", "consultoras-busca-unica", id, busca],
-    queryFn: () => buscarConsultorasDaRemessa(id, busca),
+    queryKey: ["remessas", "consultoras-busca-unica", id, busca, outraPraca],
+    queryFn: () => buscarConsultorasDaRemessa(id, busca, outraPraca),
     enabled: !!r && podeMontar,
   });
   const jaTem = new Set((maletas.data ?? []).map((m) => m.consultora_party_id));
@@ -548,9 +550,21 @@ function RemessaPage() {
             <label className="grid min-w-80 flex-1 gap-1.5 text-sm">
               <span className="ledger-eyebrow">{escopo.data?.carteira ? `Consultora da praça ${r.praca}` : "Consultora"}</span>
               <SmartSelect value={consultora} onChange={setConsultora} options={opcoes} onSearch={setBusca}
-                loading={consultoras.isFetching} searchPlaceholder="Nome, código ou CPF" placeholder="Escolher consultora" />
-              <span className="text-xs text-ledger-muted">
-                {consultoras.error ? "Não foi possível buscar agora. Tente novamente." : consultoras.data ? `${consultoras.data.length} consultora(s) encontradas${consultoras.data.length === 100 ? " · refine a busca" : ""}` : "Carregando consultoras…"}
+                loading={consultoras.isFetching} searchPlaceholder="Nome, código ou CPF"
+                placeholder={outraPraca ? "Escolher consultora (todas as praças)" : `Escolher consultora da praça ${r.praca ?? ""}`}
+                emptyLabel={outraPraca ? "Nenhuma consultora encontrada" : "Nenhuma consultora desta praça com esse nome. Use Procurar em outra praça."} />
+              <span className="flex flex-wrap items-center gap-2 text-xs text-ledger-muted">
+                <span data-testid="consultoras-contagem">
+                  {consultoras.error ? "Não foi possível buscar agora. Tente novamente." : consultoras.data
+                    ? `${consultoras.data.length} consultora(s) ${outraPraca ? "em todas as praças" : `da praça ${r.praca ?? ""}`}${consultoras.data.length >= 100 ? " · refine a busca" : ""}`
+                    : "Carregando consultoras…"}
+                </span>
+                {!escopo.data?.carteira && (
+                  <button type="button" data-testid="btn-outra-praca" className="admin-btn h-7 px-2.5 text-xs" aria-pressed={outraPraca}
+                    onClick={() => { setOutraPraca((v) => !v); setConsultora(""); }}>
+                    {outraPraca ? `Voltar para só a praça ${r.praca ?? ""}` : "Procurar em outra praça"}
+                  </button>
+                )}
               </span>
             </label>
             <button type="button" className="admin-btn admin-btn-primary" disabled={abrir.isPending} onClick={() => abrir.mutate()}>

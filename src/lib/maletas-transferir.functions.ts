@@ -22,6 +22,8 @@ export interface PedidoTransferencia {
   segunda?: boolean;
   /** 0306: (equipe) o representante já deixou a maleta com ela — registra a entrega; ela confirma e aceita no app. */
   jaComEla?: boolean;
+  /** 0499: (equipe) remessa de destino quando a maleta troca de remessa/praça junto com a consultora. */
+  remessaId?: string | null;
 }
 
 export interface ResultadoTransferencia {
@@ -35,6 +37,8 @@ export interface ResultadoTransferencia {
   entregas_canceladas: number;
   voltou_do_recebimento: boolean;
   entrega_registrada: boolean;
+  /** 0499: troca de remessa na mesma operação */
+  mudou_remessa?: boolean; remessa?: number | null; praca?: string | null; representante_nome?: string | null;
   promissoria: { antiga_recusada: number; antiga_pendente_fila: number; nova: "enviada" | "ja_existia" | "nao_precisa" | "falhou"; aviso?: string; signUrl?: string | null };
 }
 
@@ -51,9 +55,12 @@ export const maletaTransferir = createServerFn({ method: "POST" })
     if (d.segunda && !d.consultoraId) throw new Error("A segunda maleta é para uma consultora que já tem maleta.");
     if (d.segunda && (d.motivo ?? "").trim().length < 5) throw new Error("Escreva o motivo da segunda maleta (mínimo 5 letras).");
     if (d.jaComEla && (d.modo !== "equipe" || !d.consultoraId)) throw new Error("A entrega em mãos é registrada pela equipe, para uma consultora.");
+    if (d.remessaId && !UUID.test(d.remessaId)) throw new Error("Remessa inválida.");
+    if (d.remessaId && (d.modo !== "equipe" || d.segunda || d.jaComEla)) throw new Error("A troca de remessa é feita pela equipe, sem segunda maleta nem entrega em mãos na mesma operação.");
     return {
       cycleId: d.cycleId, modo: d.modo, consultoraId: d.consultoraId ?? null, leadId: d.leadId ?? null,
       rep: d.rep ?? null, motivo: (d.motivo ?? "").trim().slice(0, 500), segunda: d.segunda === true, jaComEla: d.jaComEla === true,
+      remessaId: d.remessaId ?? null,
     };
   })
   .handler(async ({ data, context }): Promise<ResultadoTransferencia> => {
@@ -65,7 +72,8 @@ export const maletaTransferir = createServerFn({ method: "POST" })
         ? c.supabase.rpc("remessa_maleta_segunda", { _cycle: data.cycleId, _consultora: data.consultoraId, _motivo: data.motivo })
         : c.supabase.rpc("rep_maleta_segunda", { _rep: data.rep, _cycle: data.cycleId, _consultora: data.consultoraId, _motivo: data.motivo }))
       : data.modo === "equipe"
-      ? c.supabase.rpc("remessa_maleta_transferir", { _cycle: data.cycleId, _consultora: data.consultoraId, _motivo: data.motivo })
+      // 0499: um caminho só para a equipe — troca consultora e, quando pedido, remessa/praça/representante
+      ? c.supabase.rpc("remessa_maleta_transferir_destino", { _cycle: data.cycleId, _remessa: data.remessaId, _consultora: data.consultoraId, _motivo: data.motivo })
       : c.supabase.rpc("rep_maleta_trocar_destino", { _rep: data.rep, _cycle: data.cycleId, _consultora: data.consultoraId, _lead: data.leadId });
     const { data: bruto, error } = await chamada;
     if (error) throw new Error(error.message);
@@ -104,6 +112,10 @@ export const maletaTransferir = createServerFn({ method: "POST" })
       entregas_canceladas: Number(r["entregas_canceladas"] ?? 0),
       voltou_do_recebimento: r["voltou_do_recebimento"] === true,
       entrega_registrada: r["entrega_registrada"] === true,
+      mudou_remessa: r["mudou_remessa"] === true,
+      remessa: (r["remessa"] as number | null) ?? null,
+      praca: (r["praca"] as string | null) ?? null,
+      representante_nome: (r["representante_nome"] as string | null) ?? null,
       promissoria,
     };
   });

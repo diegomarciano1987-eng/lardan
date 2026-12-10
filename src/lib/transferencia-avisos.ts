@@ -4,6 +4,7 @@ import type { ResultadoTransferencia } from "@/lib/maletas-transferir.functions"
 export function avisosTransferencia(r: Partial<ResultadoTransferencia> | null | undefined): string[] {
   if (!r) return [];
   const a: string[] = [];
+  if (r.mudou_remessa) a.push(`A maleta agora é da remessa ${r.remessa ?? "—"}${r.praca ? ` · ${r.praca}` : ""}${r.representante_nome ? `, com ${r.representante_nome}` : ""}. Imprima de novo a etiqueta da maleta e o pedido: eles saem com o destino novo.`);
   if (r.voltou_do_recebimento) a.push(`${r.consultora_anterior ?? "A consultora anterior"} tinha confirmado o recebimento: o representante precisa buscar a maleta com ela.`);
   if (r.entregas_canceladas) a.push(`A entrega em mãos para ${r.consultora_anterior ?? "a consultora anterior"} foi cancelada.`);
   const p = r.promissoria;

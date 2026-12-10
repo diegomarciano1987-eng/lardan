@@ -81,14 +81,17 @@ export const criarRemessa = (p: {
 export const abrirMaletaNaRemessa = (remessa: string, consultora: string) =>
   rpc<{ cycle_id: string; repetida?: boolean }>("remessa_abrir_maleta", { _remessa: remessa, _consultora: consultora });
 
-/** Busca única: rede toda inclui sem praça e outras praças; o servidor preserva carteiras restritas. */
-export const buscarConsultorasDaRemessa = async (remessa: string, termo: string) => {
+/**
+ * Consultoras para a remessa. 0499 (Diego, 10/12): por padrão só as da praça da remessa; com `outrasPracas`
+ * (botão "Procurar em outra praça") entra a rede toda, inclusive quem está sem praça. O servidor preserva carteiras restritas.
+ */
+export const buscarConsultorasDaRemessa = async (remessa: string, termo: string, outrasPracas = false) => {
   const linhas = await rpc<{ party_id: string; display_name: string; code: string | null; cpf: string | null; praca: string | null; mesma_praca: boolean }[]>("remessa_consultoras_buscar", {
     _remessa: remessa, _search: termo.trim() || null,
   });
-  return linhas.map((p) => ({ value: p.party_id, label: rotuloConsultora(p),
+  return linhas.filter((p) => outrasPracas || p.mesma_praca).map((p) => ({ value: p.party_id, label: rotuloConsultora(p),
     group: p.mesma_praca ? "Nesta praça" : p.praca ? "Outras praças" : "Sem praça",
-    hint: [p.cpf ? `CPF ${p.cpf}` : null, p.praca ? `Praça ${p.praca}` : "Sem praça"].filter(Boolean).join(" · ") }));
+    hint: [p.cpf ? `CPF ${p.cpf}` : null, p.mesma_praca ? `Praça ${p.praca ?? ""}`.trim() : p.praca ? `Praça ${p.praca} (vem para esta)` : "Sem praça (vem para esta)"].filter(Boolean).join(" · ") }));
 };
 
 /** Vínculo e abertura atômicos: falha na abertura não muda a praça da consultora. */

@@ -103,7 +103,7 @@ export function HomeAbertura() {
         <div className="relative md:col-span-5">
           <figure
             data-abertura-foto
-            className="home-arco home-revela relative mx-auto aspect-[4/5] w-[86%] max-w-[30rem] overflow-hidden bg-secondary md:h-[min(37.5rem,calc(100svh-15.5rem))] md:w-auto md:max-w-full"
+            className="home-arco home-revela relative mx-auto aspect-[4/5] w-[86%] max-w-[30rem] overflow-hidden bg-secondary md:-my-6 md:h-[min(45rem,calc(100svh-13.25rem))] md:w-auto md:max-w-none"
             style={{ ["--d" as string]: "0.25s" }}
           >
             <img
@@ -127,7 +127,7 @@ export function HomeAbertura() {
           <figure
             data-abertura-detalhe
             data-quadro
-            className="home-entra absolute -bottom-8 -left-2 hidden w-40 bg-card p-2 shadow-[0_30px_60px_-30px_oklch(0.29_0.02_30/0.45)] md:block lg:-left-14 lg:w-48"
+            className="home-entra absolute -bottom-3 -left-2 hidden w-24 bg-card p-1.5 shadow-[0_30px_60px_-30px_oklch(0.29_0.02_30/0.45)] md:block lg:-left-10 lg:w-28"
             style={{ ["--d" as string]: "1.2s" }}
           >
             <img
@@ -140,7 +140,7 @@ export function HomeAbertura() {
               height={1200}
               onError={ocultarQuadro}
             />
-            <figcaption className="px-1 pb-1 pt-2 text-[0.6rem] uppercase leading-snug tracking-[0.2em] text-muted-foreground">
+            <figcaption className="px-0.5 pb-0.5 pt-1.5 text-[0.5rem] uppercase leading-snug tracking-[0.14em] text-muted-foreground">
               {FOTO_ABERTURA_DETALHE.nome}
             </figcaption>
           </figure>

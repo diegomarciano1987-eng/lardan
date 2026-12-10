@@ -8,7 +8,7 @@
 - [x] Extrato: várias entradas contra as dívidas de uma pessoa.
 - [x] 8 testes novos na bancada isolada; telas conferidas como Master, sem gravar nada.
 - [ ] Publicar: a chegada da cliente nova em tempo real e a rotina em passos só valem no site publicado.
-- [ ] Acordos vencidos (6 acordos, 22 cobranças): cancelamento parado até o Diego decidir.
+- [x] Acordos vencidos: Diego mandou cancelar pela regra (10/12); a rotina da manhã volta a cancelar, começando pelos 6 acumulados (22 cobranças), depois de publicar.
 - [ ] Não conferido: uma conciliação real de várias entradas e a troca da cobrança pelo saldo no Asaas depois de criar a dívida.
 
 ## 10/12 — Peças extras em maleta fechada, tela da maleta e convite do Guilherme (0497)

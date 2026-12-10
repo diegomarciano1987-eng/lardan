@@ -28,11 +28,9 @@ export const Route = createFileRoute("/api/public/asaas/sync-matinal")({
           const { abrirSyncAsaas } = await import("@/lib/asaas/espelho.server");
           const r = await abrirSyncAsaas({ actor, de: modo === "completo" ? "2020-01-01" : inicio, ate: hoje, modo });
           // Acordos sem 1º pagamento até venc. + 5 dias: cancela no Asaas e avisa quem fez o acordo.
-          // 10/12/2026: esta etapa não rodava desde 13/11 (a rotina morria antes de chegar aqui) e acumulou 6 acordos.
-          // Fica parada até o Diego decidir se cancela esse acumulado; ligar de novo = trocar para true.
-          const ENCERRAR_ACORDOS_VENCIDOS = false as boolean;
-          let acordos: unknown = { parado: true };
-          if (ENCERRAR_ACORDOS_VENCIDOS) try {
+          // 10/12/2026: esta etapa não rodava desde 13/11 (a rotina morria antes de chegar aqui); Diego mandou voltar a cancelar pela regra.
+          let acordos: unknown;
+          try {
             const { encerrarAcordosVencidos } = await import("@/lib/asaas/cancelar.server");
             acordos = await encerrarAcordosVencidos(actor);
           } catch (e) { acordos = { erro: (e as Error).message }; }

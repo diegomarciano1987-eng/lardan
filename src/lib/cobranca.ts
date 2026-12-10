@@ -222,3 +222,14 @@ export interface FechamentoConsultora {
 }
 export const notasEFechamentos = (party: string) =>
   call<{ notas: NotaConsultora[]; fechamentos: FechamentoConsultora[] }>("consultora_notas_e_fechamentos", { _party: party });
+
+/** 0501: situação do processo judicial da pessoa — a trava só vale com acordo vigente ou dívida que já existia no encaminhamento. */
+export interface SituacaoJudicial {
+  tem_processo: boolean; encerrado: boolean; acordo_vigente: boolean; divida_judicial_cents: number; trava: boolean; processos: string[];
+  encerrado_em?: string | null; encerrado_tipo?: "quitado" | "encerrado" | null; encerrado_motivo?: string | null; encerrado_por?: string | null;
+}
+export const situacaoJudicial = (party: string) => call<SituacaoJudicial>("cob_judicial_situacao", { _party: party });
+export const encerrarProcessoJudicial = (party: string, tipo: "quitado" | "encerrado", motivo: string) =>
+  call<SituacaoJudicial>("cob_judicial_encerrar", { _party: party, _tipo: tipo, _motivo: motivo });
+export const reabrirProcessoJudicial = (party: string, motivo: string) =>
+  call<SituacaoJudicial>("cob_judicial_reabrir", { _party: party, _motivo: motivo });

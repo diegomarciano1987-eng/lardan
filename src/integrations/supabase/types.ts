@@ -4915,6 +4915,10 @@ export type Database = {
           data_ajuizamento: string | null
           encaminhado_em: string
           encaminhado_por: string | null
+          encerrado_em: string | null
+          encerrado_motivo: string | null
+          encerrado_por: string | null
+          encerrado_tipo: string | null
           observacao: string | null
           party_id: string
           processo: string | null
@@ -4929,6 +4933,10 @@ export type Database = {
           data_ajuizamento?: string | null
           encaminhado_em?: string
           encaminhado_por?: string | null
+          encerrado_em?: string | null
+          encerrado_motivo?: string | null
+          encerrado_por?: string | null
+          encerrado_tipo?: string | null
           observacao?: string | null
           party_id: string
           processo?: string | null
@@ -4942,6 +4950,10 @@ export type Database = {
           data_ajuizamento?: string | null
           encaminhado_em?: string
           encaminhado_por?: string | null
+          encerrado_em?: string | null
+          encerrado_motivo?: string | null
+          encerrado_por?: string | null
+          encerrado_tipo?: string | null
           observacao?: string | null
           party_id?: string
           processo?: string | null
@@ -13071,6 +13083,144 @@ export type Database = {
             columns: ["title_id"]
             isOneToOne: false
             referencedRelation: "financial_titles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      kit_remarcacoes: {
+        Row: {
+          aplicada_em: string | null
+          cancelada_em: string | null
+          cancelada_motivo: string | null
+          cancelada_por: string | null
+          consultora_party_id: string
+          created_at: string
+          criado_por: string | null
+          destino_cycle_id: string | null
+          id: string
+          lote: string
+          movement_id: string | null
+          observacao: string | null
+          origem_cycle_id: string
+          pre_baixa_id: string
+          preco_cents: number
+          quantidade: number
+          status: string
+          ultimo_erro: string | null
+          variant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          aplicada_em?: string | null
+          cancelada_em?: string | null
+          cancelada_motivo?: string | null
+          cancelada_por?: string | null
+          consultora_party_id: string
+          created_at?: string
+          criado_por?: string | null
+          destino_cycle_id?: string | null
+          id?: string
+          lote: string
+          movement_id?: string | null
+          observacao?: string | null
+          origem_cycle_id: string
+          pre_baixa_id: string
+          preco_cents: number
+          quantidade: number
+          status?: string
+          ultimo_erro?: string | null
+          variant_id: string
+        }
+        Update: {
+          aplicada_em?: string | null
+          cancelada_em?: string | null
+          cancelada_motivo?: string | null
+          cancelada_por?: string | null
+          consultora_party_id?: string
+          created_at?: string
+          criado_por?: string | null
+          destino_cycle_id?: string | null
+          id?: string
+          lote?: string
+          movement_id?: string | null
+          observacao?: string | null
+          origem_cycle_id?: string
+          pre_baixa_id?: string
+          preco_cents?: number
+          quantidade?: number
+          status?: string
+          ultimo_erro?: string | null
+          variant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "kit_remarcacoes_consultora_party_id_fkey"
+            columns: ["consultora_party_id"]
+            isOneToOne: false
+            referencedRelation: "colab_v_parties"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "kit_remarcacoes_consultora_party_id_fkey"
+            columns: ["consultora_party_id"]
+            isOneToOne: false
+            referencedRelation: "parties"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "kit_remarcacoes_consultora_party_id_fkey"
+            columns: ["consultora_party_id"]
+            isOneToOne: false
+            referencedRelation: "v_network_consultants"
+            referencedColumns: ["party_id"]
+          },
+          {
+            foreignKeyName: "kit_remarcacoes_destino_cycle_id_fkey"
+            columns: ["destino_cycle_id"]
+            isOneToOne: false
+            referencedRelation: "colab_v_kit_cycles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "kit_remarcacoes_destino_cycle_id_fkey"
+            columns: ["destino_cycle_id"]
+            isOneToOne: false
+            referencedRelation: "kit_cycles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "kit_remarcacoes_movement_id_fkey"
+            columns: ["movement_id"]
+            isOneToOne: false
+            referencedRelation: "kit_movements"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "kit_remarcacoes_origem_cycle_id_fkey"
+            columns: ["origem_cycle_id"]
+            isOneToOne: false
+            referencedRelation: "colab_v_kit_cycles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "kit_remarcacoes_origem_cycle_id_fkey"
+            columns: ["origem_cycle_id"]
+            isOneToOne: false
+            referencedRelation: "kit_cycles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "kit_remarcacoes_pre_baixa_id_fkey"
+            columns: ["pre_baixa_id"]
+            isOneToOne: false
+            referencedRelation: "kit_pre_baixas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "kit_remarcacoes_variant_id_fkey"
+            columns: ["variant_id"]
+            isOneToOne: false
+            referencedRelation: "product_variants"
             referencedColumns: ["id"]
           },
         ]
@@ -24050,6 +24200,15 @@ export type Database = {
         Args: { _cycle: string; _escrever?: boolean }
         Returns: boolean
       }
+      acerto_remarcacao_cancelar: {
+        Args: { _id: string; _motivo: string }
+        Returns: Json
+      }
+      acerto_remarcadas: { Args: { _cycle: string }; Returns: Json }
+      acerto_remarcar: {
+        Args: { _cycle: string; _itens: Json; _observacao?: string }
+        Returns: Json
+      }
       acertos_lista: {
         Args: {
           _ate?: string
@@ -25489,6 +25648,11 @@ export type Database = {
         Args: { _d: Json; _party: string }
         Returns: undefined
       }
+      cob_judicial_encerrar: {
+        Args: { _motivo: string; _party: string; _tipo: string }
+        Returns: Json
+      }
+      cob_judicial_estado: { Args: { _party: string }; Returns: Json }
       cob_judicial_estorno_desconto: {
         Args: { _estorno: string; _original: string }
         Returns: undefined
@@ -25497,6 +25661,12 @@ export type Database = {
         Args: { _aplicar: boolean; _linhas: Json }
         Returns: Json
       }
+      cob_judicial_reabrir: {
+        Args: { _motivo: string; _party: string }
+        Returns: Json
+      }
+      cob_judicial_situacao: { Args: { _party: string }; Returns: Json }
+      cob_judicial_trava: { Args: { _party: string }; Returns: boolean }
       cob_kpis: { Args: Record<PropertyKey, never>; Returns: Json }
       cob_kpis_periodo: { Args: { _ate: string; _de: string }; Returns: Json }
       cob_lembretes: {
@@ -26072,6 +26242,7 @@ export type Database = {
         Returns: undefined
       }
       consultora_pos_venda_prazo: { Args: { _order: string }; Returns: Json }
+      consultora_remarcadas: { Args: Record<PropertyKey, never>; Returns: Json }
       consultora_rep_pela_praca: { Args: { _praca: string }; Returns: string }
       consultora_termo_casa: {
         Args: {
@@ -26699,6 +26870,7 @@ export type Database = {
         Args: { _ids: string[]; _lote: string; _motivo: string }
         Returns: Json
       }
+      fin_extrato_pessoas: { Args: { _lines: string[] }; Returns: Json }
       fin_fatia_lancar: { Args: { _payload: Json }; Returns: string }
       fin_fatias_conta: { Args: { _account: string }; Returns: Json }
       fin_fingerprint: { Args: { _intent: Json }; Returns: string }
@@ -29475,6 +29647,31 @@ export type Database = {
           _reservation_id: string
         }
         Returns: Json
+      }
+      remarcacao_aplicar: {
+        Args: { _ator: string; _consultora: string; _destino: string }
+        Returns: number
+      }
+      remarcacao_destino: {
+        Args: { _consultora: string; _fora: string[] }
+        Returns: string
+      }
+      remarcacao_entrar_agora: { Args: { _destino: string }; Returns: number }
+      remarcacao_livre: {
+        Args: {
+          _devolvida: number
+          _enviada: number
+          _lida: number
+          _pre_baixa: string
+          _status: string
+          _variant: string
+          _vendida: number
+        }
+        Returns: number
+      }
+      remarcadas_qtd: {
+        Args: { _pre_baixa: string; _variant: string }
+        Returns: number
       }
       remessa_abrir_maleta: {
         Args: { _consultora: string; _remessa: string }

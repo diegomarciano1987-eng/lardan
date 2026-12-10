@@ -2,7 +2,7 @@ import { comReferencia, useReferencias } from "@/lib/referencias-pecas";
 import { marcarAppConsultora } from "@/components/vitrine/VoltarAoApp";
 import { Biblioteca } from "@/components/consultora/Biblioteca";
 import { AcertoApp } from "@/components/consultora/AcertoApp";
-import { PecasExtrasConsultora } from "@/components/consultora/PecasExtrasConsultora";
+import { PecasExtrasConsultora, RemarcadasConsultora } from "@/components/consultora/PecasExtrasConsultora";
 import { MeuFinanceiro } from "@/components/consultora/MeuFinanceiro";
 import { Indicacoes } from "@/components/consultora/Indicacoes";
 import { PedidosConsultora } from "@/components/consultora/PedidosConsultora";
@@ -189,12 +189,15 @@ function MinhaMaleta({ cycleId, obrigatoria = false }: { cycleId: string | null;
   const refDe = (variantId: string) => (ficha.data?.composicao ?? []).find((c) => c.variant_id === variantId)?.referencia || refs.data?.get(variantId) || null;
   if (!cycleId) {
     return (
-      <Cartao>
-        <p className="font-semibold">Nenhuma maleta com você no momento.</p>
-        <p className="mt-1 text-sm text-ledger-muted">
-          Assim que a matriz expedir uma maleta para o seu nome, ela aparece aqui para conferência.
-        </p>
-      </Cartao>
+      <div className="space-y-4">
+        <Cartao>
+          <p className="font-semibold">Nenhuma maleta com você no momento.</p>
+          <p className="mt-1 text-sm text-ledger-muted">
+            Assim que a matriz expedir uma maleta para o seu nome, ela aparece aqui para conferência.
+          </p>
+        </Cartao>
+        <RemarcadasConsultora />
+      </div>
     );
   }
   if (ficha.isLoading) return <Cartao>Carregando sua maleta…</Cartao>;
@@ -239,6 +242,7 @@ function MinhaMaleta({ cycleId, obrigatoria = false }: { cycleId: string | null;
 
       {["operacao", "acerto", "encerrada"].includes(d.ciclo.status) && <AcertoApp cycleId={cycleId} podeComecar={d.ciclo.status !== "encerrada"} />}
       {cycleId && <PecasExtrasConsultora cycleIds={[cycleId]} />}
+      <RemarcadasConsultora />
 
       {comRepresentante && (
         <Cartao className="border-primary">
@@ -471,6 +475,7 @@ function MaletaUnida({ cycleIds }: { cycleIds: string[] }) {
 
       <AcertoApp cycleId={cycleIds[0]!} />
       <PecasExtrasConsultora cycleIds={cycleIds} />
+      <RemarcadasConsultora />
 
       {saldos.length > 0 && (
         <Cartao>

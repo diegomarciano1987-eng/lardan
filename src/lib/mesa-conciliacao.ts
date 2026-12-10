@@ -102,8 +102,14 @@ export type PlanoDocumento = {
   distribuido_cents?: number;
   sobra_cents?: number;
   parcelas?: { installment_id: string; vencimento: string; titulo: string; titulo_numero: string | null; aberto_cents: number; aloc_cents: number; em_acordo: boolean; parcial: boolean }[];
+  /** 0501: cobranças dela em aberto no Asaas que ainda não viraram dívida no Lardan */
+  sem_titulo?: { charge_id: string; external_id: string; valor_cents: number; vencimento: string | null; descricao: string | null; acordo: boolean }[];
 };
 export const planoPorDocumento = (line: string) => rpc<PlanoDocumento>("fin_mesa_por_documento", { _line: line });
+
+/** 0501: de quem é cada Pix/TED da lista do extrato que traz CPF/CNPJ (nome só quando há um único cadastro). */
+export type PessoaDaLinha = { cadastros: number; party_id: string | null; nome: string | null; code: string | null };
+export const pessoasDoExtrato = (lines: string[]) => rpc<Record<string, PessoaDaLinha>>("fin_extrato_pessoas", { _lines: lines });
 
 /** Novo lançamento + conciliação numa só transação no banco (sem título órfão, repetível). */
 export const novoLancamentoConciliar = (payload: {

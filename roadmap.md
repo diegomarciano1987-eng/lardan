@@ -1,5 +1,16 @@
 # Roadmap — correções imediatas 17/11
 
+## 10/12 fim da tarde — trava judicial, Pix com CPF, tela da maleta, remarcar peça e título do site (0501–0503)
+
+- [x] Trava "cliente judicial" só com acordo vigente ou dívida judicial em aberto; processo pode ser encerrado/quitado e reaberto na ficha de cobrança.
+- [x] Extrato: Pix/TED com CPF mostra o nome da pessoa na lista e, ao abrir, as dívidas e as cobranças do Asaas dela para abater.
+- [x] Tela da maleta: lista peça por peça recolhida; "Movimentações do ciclo" saiu (fica só o que aguarda conferência).
+- [x] Remarcar peça no fim do acerto (equipe e representante), no app da consultora e na maleta nova; sem maleta nova, entra sozinha na próxima.
+- [x] Título da página inicial: "Todo brilho começa em um lar."
+- [x] 10 testes novos na bancada isolada + 166 antigos de acerto, judicial, extras e Asaas verdes.
+- [ ] Publicar para valer no site.
+- [ ] Não conferido: remarcar numa maleta real (nenhum acerto fechado aguardando conferência hoje), nota fiscal da peça remarcada e uma baixa real da Lidia/Juliana com a troca da cobrança no Asaas.
+
 ## 10/12 tarde — Asaas em tempo real, aba única e várias entradas (0498)
 
 - [x] Cobrança lançada direto no Asaas entra na ficha pelo aviso, com a pessoa da cliente; rotina da manhã em passos (não terminava desde 13/11).

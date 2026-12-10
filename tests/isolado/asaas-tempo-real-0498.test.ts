@@ -230,6 +230,8 @@ describe("0498 — cobrança do Asaas sem título vira dívida só por decisão"
       await adm.unsafe(`insert into public.cob_judicial_processos (party_id, numero) values ($1,$2)`, [j, `ISO-${marca()}`]);
     });
     const cj = await cobrancaSolta(j, cusJ, 9000);
+    // 0501: só o processo cadastrado não trava mais; com acordo judicial vigente continua travando
+    await adm.unsafe(`insert into public.cob_judicial_acordos (party_id, data_acordo, total_cents, plano, status, autor_id) values ($1, current_date, 10000, '[]'::jsonb, 'vigente', $2)`, [j, financeiro.uid]);
     expect((await rpc(financeiro, "asaas_cobranca_titulo_criar", { _charge: cj.id, _motivo: "tentativa judicial", _confirmo_divida_nova: true })).erro).toContain("judicial");
   });
 });

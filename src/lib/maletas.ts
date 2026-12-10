@@ -338,13 +338,15 @@ export interface Movimento {
   para_local: string | null;
   observacao: string | null;
   /** 0495: como a peça extra chegou (null = lançamento antigo, não informado) */
-  entrega_via?: ViaExtra | null;
+  entrega_via?: ViaExtra | "remarcada" | null;
   autor?: string | null;
   correios?: ExtraCorreios | null;
   itens: ItemMovimento[];
 }
 
 export type ViaExtra = "representante" | "retirada" | "correios" | "extra";
+/** 0502: "remarcada" não é escolhida no formulário de extras — nasce no acerto (peça que ficou com a consultora). */
+export const VIA_MOVIMENTO: Record<string, string> = { representante: "Foi pelo representante", retirada: "Retirou na Lardan", correios: "Correios", extra: "Extra (maleta fechada)", remarcada: "Remarcada (ficou com ela no acerto anterior)" };
 export const VIA_EXTRA: Record<ViaExtra, string> = { representante: "Foi pelo representante", retirada: "Retirou na Lardan", correios: "Correios", extra: "Extra (maleta fechada)" };
 /** 0497: maleta já fechada na montagem, em trânsito ou com a consultora aceita peça extra. */
 export const STATUS_ACEITA_EXTRA: readonly string[] = ["conferida", "expedida", "transito", "recebida", "operacao"];

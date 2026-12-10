@@ -85,7 +85,7 @@ export function DividasPessoaLote({ linhas, onFeito }: { linhas: LinhaExtratoRow
     },
     onSuccess: () => {
       const ficou = totalAberto - alocado;
-      toast.success(`${linhas.length} entradas abatidas (${formatBRLFromCents(alocado)}). ${ficou > 0 ? `Saldo que continua em aberto: ${formatBRLFromCents(ficou)}.` : "Dívida quitada."}`);
+      toast.success(`${linhas.length === 1 ? "Entrada abatida" : `${linhas.length} entradas abatidas`} (${formatBRLFromCents(alocado)}). ${ficou > 0 ? `Saldo que continua em aberto: ${formatBRLFromCents(ficou)}.` : "Dívida quitada."}`);
       void qc.invalidateQueries({ queryKey: ["mesa-dividas-pessoa"] });
       void qc.invalidateQueries({ queryKey: ["cob"] });
       onFeito();
@@ -111,7 +111,7 @@ export function DividasPessoaLote({ linhas, onFeito }: { linhas: LinhaExtratoRow
         <>
           {dividas.data.judicial && (
             <p className="rounded-[10px] border border-bronze/40 bg-bronze/10 p-3 text-xs text-ledger-text">
-              Esta pessoa tem cobrança judicial. Se o dinheiro é de acordo ou alvará, use "Acordo judicial / alvará".
+              Esta pessoa tem acordo ou dívida judicial em aberto. Se o dinheiro é de acordo ou alvará, use "Acordo judicial / alvará".
             </p>
           )}
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -163,7 +163,7 @@ export function DividasPessoaLote({ linhas, onFeito }: { linhas: LinhaExtratoRow
           </ul>
 
           <dl className="space-y-1 rounded-[10px] bg-muted/40 p-3 text-sm">
-            <div className="flex justify-between"><dt>Soma das {linhas.length} entradas</dt><dd className="font-semibold tabular-nums">{formatBRLFromCents(soma)}</dd></div>
+            <div className="flex justify-between"><dt>{linhas.length === 1 ? "Valor da entrada" : `Soma das ${linhas.length} entradas`}</dt><dd className="font-semibold tabular-nums">{formatBRLFromCents(soma)}</dd></div>
             <div className="flex justify-between"><dt>Abatido das dívidas</dt><dd className="tabular-nums">{formatBRLFromCents(alocado)}</dd></div>
             <div className={`flex justify-between font-semibold ${falta === 0 ? "text-ledger-text" : "text-destructive"}`}>
               <dt>{falta < 0 ? "Passou das entradas" : "Falta distribuir"}</dt><dd className="tabular-nums">{formatBRLFromCents(Math.abs(falta))}</dd>
@@ -171,7 +171,7 @@ export function DividasPessoaLote({ linhas, onFeito }: { linhas: LinhaExtratoRow
             <div className="flex justify-between text-ledger-muted"><dt>Saldo que continua em aberto</dt><dd className="tabular-nums">{formatBRLFromCents(Math.max(totalAberto - alocado, 0))}</dd></div>
           </dl>
           {acima && <p className="text-xs text-destructive">Um dos valores é maior que o saldo da dívida.</p>}
-          <p className="text-xs text-ledger-muted">O saldo fica em aberto no Lardan. Nenhuma cobrança nova é criada por aqui: quem decide cobrar é a equipe.</p>
+          <p className="text-xs text-ledger-muted">O saldo fica em aberto no Lardan. Dívida com cobrança no Asaas: a cobrança antiga é cancelada e sai outra só com o saldo, em cerca de 1 minuto.</p>
           <button type="button" className="admin-btn-primary" data-testid="btn-abater-lote"
             disabled={aplicar.isPending || falta !== 0 || alocado === 0 || acima} onClick={() => aplicar.mutate()}>
             {aplicar.isPending ? "Abatendo…" : `Abater ${formatBRLFromCents(alocado)} da dívida`}

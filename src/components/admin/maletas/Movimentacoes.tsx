@@ -1,10 +1,10 @@
 import * as React from "react";
 import { ExtrasCorreios } from "@/components/admin/maletas/ExtrasCorreios";
-import { VIA_EXTRA, type ViaExtra } from "@/lib/maletas";
+import { VIA_EXTRA, VIA_MOVIMENTO, type ViaExtra } from "@/lib/maletas";
 import { FotoPeca } from "@/components/FotoPeca";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { EmptyState, ErrorState, Panel, Skeleton, StatusBadge, formatDateTime } from "@/components/admin/ui";
+import { ErrorState, Panel, Skeleton, StatusBadge, formatDateTime } from "@/components/admin/ui";
 import { VariantPicker, type VariantOption } from "@/components/admin/VariantPicker";
 import { SmartSelect } from "@/components/premium/SmartSelect";
 import { comReferencia, useReferencias } from "@/lib/referencias-pecas";
@@ -76,6 +76,7 @@ function Conferencia({
     );
   const d = estado.data!;
   const t = d.totais;
+  const [aberta, setAberta] = React.useState(false);
 
   const colunas: { chave: keyof typeof t; rotulo: string }[] = [
     { chave: "enviado", rotulo: "Remessa inicial" },
@@ -128,7 +129,18 @@ function Conferencia({
       </p>
 
       {d.linhas.length > 0 && (
-        <div className="mt-5 overflow-x-auto">
+        <button type="button" aria-expanded={aberta} aria-controls="conferencia-por-peca-lista" data-testid="btn-conferencia-lista"
+          onClick={() => setAberta((v) => !v)}
+          className="mt-4 flex w-full items-center justify-between gap-3 rounded-xl border border-line-soft px-4 py-3 text-left text-sm hover:bg-surface-muted">
+          <span className="ledger-eyebrow">Lista peça por peça</span>
+          <span className="flex items-center gap-3 font-medium text-ledger-muted">
+            {d.linhas.length} {d.linhas.length === 1 ? "item" : "itens"}
+            <span className="font-semibold text-ledger-text">{aberta ? "Recolher" : "Ver lista"}</span>
+          </span>
+        </button>
+      )}
+      {d.linhas.length > 0 && aberta && (
+        <div id="conferencia-por-peca-lista" className="mt-3 overflow-x-auto">
           <table className="w-full min-w-[46rem] text-sm">
             <thead>
               <tr className="border-b border-line text-left text-[0.7rem] uppercase tracking-[0.08em] text-ledger-muted">
@@ -229,7 +241,7 @@ function ExtraEnviado({ m, nome, podeGerir, onFeito }: { m: Movimento; nome: (id
     <div className="rounded-xl border border-line-soft px-4 py-3">
       <div className="flex flex-wrap items-center gap-2">
         <StatusBadge tone="success">Na maleta</StatusBadge>
-        <StatusBadge tone={m.entrega_via ? "info" : "neutral"}>{m.entrega_via ? VIA_EXTRA[m.entrega_via] : "Forma de entrega não informada"}</StatusBadge>
+        <StatusBadge tone={m.entrega_via ? "info" : "neutral"}>{m.entrega_via ? (VIA_MOVIMENTO[m.entrega_via] ?? m.entrega_via) : "Forma de entrega não informada"}</StatusBadge>
         <span className="text-xs text-ledger-muted">
           {m.itens.reduce((s, i) => s + i.quantidade, 0)} peça(s) · {formatDateTime(m.quando)}{m.autor ? ` · lançado por ${m.autor}` : ""}
         </span>
@@ -591,20 +603,14 @@ function Historico({
         <ErrorState message={traduzir(estado.error)} onRetry={() => void estado.refetch()} />
       </Panel>
     );
-  const movs = estado.data?.movimentos ?? [];
+  // Diego 10/12: a lista "Movimentações do ciclo" saiu da tela; fica só o que ainda pede uma ação da equipe
+  // (retorno aguardando conferência na Matriz ou acréscimo antigo aguardando recebimento).
+  const movs = (estado.data?.movimentos ?? []).filter((m) => m.situacao === "pendente" && (m.tipo === "retorno" || m.tipo === "acrescimo"));
+  if (movs.length === 0) return null;
 
   return (
-    <Panel title="Movimentações do ciclo" flush>
-      {movs.length === 0 ? (
-        <div className="px-6">
-          <EmptyState
-            title="Sem movimentações"
-            description="A remessa inicial aparece aqui assim que a maleta for expedida."
-          />
-        </div>
-      ) : (
-        movs.map((m) => <LinhaMovimento key={m.id} m={m} nome={nome} onFeito={onFeito} />)
-      )}
+    <Panel title="Aguardando conferência" flush>
+      {movs.map((m) => <LinhaMovimento key={m.id} m={m} nome={nome} onFeito={onFeito} />)}
     </Panel>
   );
 }

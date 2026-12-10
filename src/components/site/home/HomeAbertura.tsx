@@ -38,19 +38,14 @@ export function HomeAbertura() {
             className="mt-7 font-display text-[clamp(2.9rem,7.4vw,7.25rem)] font-light leading-[0.94] tracking-[-0.02em] text-foreground"
           >
             <span className="home-linha">
-              <span style={{ ["--d" as string]: "0.2s" }}>A beleza que</span>
+              <span style={{ ["--d" as string]: "0.2s" }}>Todo brilho</span>
             </span>
             <span className="home-linha">
-              <span style={{ ["--d" as string]: "0.32s" }}>você usa.</span>
+              <span style={{ ["--d" as string]: "0.32s" }}>começa</span>
             </span>
             <span className="home-linha">
               <span className="italic text-primary" style={{ ["--d" as string]: "0.5s" }}>
-                A palavra
-              </span>
-            </span>
-            <span className="home-linha">
-              <span className="italic text-primary" style={{ ["--d" as string]: "0.62s" }}>
-                que cumprimos.
+                em um lar.
               </span>
             </span>
           </h1>

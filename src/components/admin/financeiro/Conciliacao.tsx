@@ -38,6 +38,7 @@ import {
   type StatusLinha,
 } from "@/lib/conciliacao";
 import type { DateRange } from "react-day-picker";
+import { pessoasDoExtrato, planoPorDocumento } from "@/lib/mesa-conciliacao";
 import { DateRangeField } from "@/components/premium/DateRangeField";
 
 const isoLocal = (d: Date) =>
@@ -117,6 +118,15 @@ function PainelLinha({
       linha.status === "pendente" || linha.status === "parcial" || linha.status === "divergente",
   });
 
+  // 0501: Pix/TED com CPF no histórico — a pessoa e as dívidas dela vêm antes das parcelas parecidas
+  const pendente = linha.status === "pendente" || linha.status === "divergente";
+  const porDoc = useQuery({
+    queryKey: ["fin-linha-por-documento", linha.id],
+    queryFn: () => planoPorDocumento(linha.id),
+    enabled: pendente && linha.kind === "entrada" && linha.conciliado_cents === 0,
+  });
+  const dona = porDoc.data?.party_id ? porDoc.data : null;
+
   const aplicar = useMutation({
     mutationFn: async () => {
       const alocacoes = Object.entries(selecionadas)
@@ -190,9 +200,29 @@ function PainelLinha({
         </p>
       )}
 
-      {podeConciliar && (linha.status === "pendente" || linha.status === "divergente") && (
-        <div className="space-y-3">
-          <p className="ledger-eyebrow">Sugestões de correspondência</p>
+      {porDoc.data?.situacao === "varios_cadastros" && (
+        <p role="note" className="rounded-[10px] border border-champagne/60 bg-cream-2 p-3 text-sm text-ledger-text">
+          O {porDoc.data.tipo === "cnpj" ? "CNPJ" : "CPF"} deste lançamento aparece em {porDoc.data.cadastros?.length ?? 2} cadastros
+          ({(porDoc.data.cadastros ?? []).map((c) => `${c.code ? `[Cód. ${c.code}] ` : ""}${c.nome}`).join(", ")}). O sistema não escolhe sozinho.
+        </p>
+      )}
+      {porDoc.data?.situacao === "sem_cadastro" && (
+        <p role="note" className="rounded-[10px] bg-cream-2 p-3 text-sm text-ledger-muted">
+          {porDoc.data.tipo === "cnpj" ? "CNPJ" : "CPF"} {porDoc.data.documento}: nenhum cadastro com este documento.
+        </p>
+      )}
+      {podeConciliar && pendente && dona && (
+        <div className="space-y-3 rounded-[12px] border-2 border-bronze/60 p-3" data-testid="linha-pessoa-cpf">
+          <p className="text-sm font-semibold text-ledger-text">
+            Pelo {dona.tipo === "cnpj" ? "CNPJ" : "CPF"}: {dona.party_code ? `[Cód. ${dona.party_code}] ` : ""}{dona.party_nome}
+          </p>
+          <DividasPessoaLote key={linha.id} linhas={[linha]} onFeito={() => { onMudou(); onFechar(); }} />
+        </div>
+      )}
+
+      {podeConciliar && pendente && (
+        <details className="space-y-3" open={!dona}>
+          <summary className="ledger-eyebrow cursor-pointer">{dona ? "Outras parcelas parecidas (valor e data)" : "Sugestões de correspondência"}</summary>
           {sugestoes.isLoading && <Skeleton className="h-20 w-full" />}
           {sugestoes.data && sugestoes.data.length === 0 && (
             <p className="text-sm text-ledger-muted">
@@ -280,7 +310,7 @@ function PainelLinha({
           >
             {aplicar.isPending ? "Conciliando…" : "Conciliar"}
           </button>
-        </div>
+        </details>
       )}
 
       {podeMarcar && linha.status !== "conciliada" && (
@@ -673,6 +703,14 @@ export function Conciliacao({
       listarLinhasExtrato({ ...filtros, limit: PAGE_SIZE, offset: pagina * PAGE_SIZE }),
     enabled: podeVer && Boolean(conta),
   });
+  // 0501: de quem é cada Pix/TED com CPF/CNPJ (nome ao lado do lançamento)
+  const idsDaPagina = React.useMemo(() => (linhas.data?.rows ?? []).filter((r) => r.kind === "entrada").map((r) => r.id).sort(), [linhas.data]);
+  const pessoas = useQuery({
+    queryKey: ["fin-extrato-pessoas", idsDaPagina],
+    queryFn: () => pessoasDoExtrato(idsDaPagina),
+    enabled: podeVer && idsDaPagina.length > 0,
+    staleTime: 5 * 60_000,
+  });
   const resumo = useQuery({
     queryKey: ["fin-extrato-resumo", conta, de, ate],
     queryFn: () =>
@@ -797,6 +835,17 @@ export function Conciliacao({
           <p className="truncate font-semibold text-ledger-text">
             {historicoAmigavel(r.historico) || "Sem histórico"}
           </p>
+          {(() => {
+            const dona = pessoas.data?.[r.id];
+            if (!dona) return null;
+            return dona.party_id ? (
+              <p className="truncate text-xs font-semibold text-bronze" data-testid="extrato-pessoa">
+                {dona.code ? `[Cód. ${dona.code}] ` : ""}{dona.nome}
+              </p>
+            ) : dona.cadastros > 1 ? (
+              <p className="truncate text-xs text-ledger-muted">Documento em {dona.cadastros} cadastros</p>
+            ) : null;
+          })()}
           {!contaFixa && (
             <p className="truncate text-xs text-ledger-muted">
               linha {r.line_no}

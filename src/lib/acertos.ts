@@ -77,3 +77,16 @@ export const acertoParteRegistrar = (installment: string, forma: "dinheiro" | "c
 export function somarLeituras(lidas: Record<string, number>) {
   return Object.entries(lidas).filter(([, q]) => q > 0).map(([variant_id, qtd]) => ({ variant_id, qtd }));
 }
+
+/** 0502 — Remarcar peça: peça que voltou no acerto e fica com a consultora (não é venda, não volta para a Lardan). */
+export interface Remarcadas {
+  fechado: boolean;
+  maleta_nova: { cycle_id: string; maleta: string; status: string } | null;
+  disponiveis: { variant_id: string; produto: string; variante: string | null; referencia: string | null; barcode: string | null; sku: string | null; preco_cents: number; disponivel: number }[];
+  remarcadas: { id: string; variant_id: string; produto: string; variante: string | null; referencia: string | null; quantidade: number; preco_cents: number;
+    status: "aguardando_maleta" | "na_maleta"; maleta_destino: string | null; quando: string; por: string | null }[];
+  remarcadas_agora?: number; entraram_na_maleta?: number;
+}
+export const acertoRemarcadas = (cycle: string) => rpc<Remarcadas>("acerto_remarcadas", { _cycle: cycle });
+export const acertoRemarcar = (cycle: string, itens: { variant_id: string; qtd: number }[]) => rpc<Remarcadas>("acerto_remarcar", { _cycle: cycle, _itens: itens, _observacao: null });
+export const acertoRemarcacaoCancelar = (id: string, motivo: string) => rpc<Remarcadas>("acerto_remarcacao_cancelar", { _id: id, _motivo: motivo });

@@ -13,6 +13,7 @@ import { acertoConferido, acertoDevolucao, acertoFechar, somarLeituras, type Con
 import { ConferidoResumo, brl } from "@/components/acertos/ConferidoResumo";
 import { NomePeca } from "@/components/NomePeca";
 import { PagamentoAcerto } from "@/components/acertos/PagamentoAcerto";
+import { RemarcarPecas } from "@/components/acertos/RemarcarPecas";
 import { acharPecas, codigoForaDoAcerto, codigosDoAcerto, explicarCodigoFora } from "@/lib/bip-acerto";
 
 type Passo = "bipar" | "conferido" | "pagamento";
@@ -242,6 +243,7 @@ export function AcertoTela({ cycle, onClose }: { cycle: string | null; onClose: 
                 {c.situacao === "encerrada" && <p className="flex items-center gap-2 rounded-lg bg-success/10 px-3 py-2 text-sm text-success"><CheckCircle2 className="size-4" /> Maleta conferida e encerrada.</p>}
                 {c.pagamento ? (c.pode.escrever ? <PagamentoAcerto c={c} onPago={() => void q.refetch()} /> : null)
                   : <p className="rounded-lg bg-success/10 px-4 py-3 text-center text-sm font-semibold text-success">Nada a pagar: as clientes já pagaram à Lardan o que ela devia.</p>}
+                {cycle && <RemarcarPecas cycle={cycle} podeEscrever={c.pode.escrever} />}
               </div>
             )}
           </div>

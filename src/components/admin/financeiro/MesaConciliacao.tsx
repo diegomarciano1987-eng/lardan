@@ -1107,7 +1107,9 @@ function CartaoPorDocumento({ plano, onDistribuir, onNovoParaEla }: { plano: Pla
   if (plano.situacao === "sem_aberto")
     return (
       <div role="note" className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-[14px] bg-cream-2 p-3 text-sm text-ledger-text">
-        <span><BadgeCheck aria-hidden className="mr-1.5 inline size-4 text-bronze" />{doc} é de <strong>{nome}</strong>, sem dívida em aberto.</span>
+        <span><BadgeCheck aria-hidden className="mr-1.5 inline size-4 text-bronze" />{doc} é de <strong>{nome}</strong>, sem dívida em aberto no Lardan.
+          {(plano.sem_titulo ?? []).length > 0 && <strong className="mt-1 block text-asaas">Ela tem {(plano.sem_titulo ?? []).length} cobrança(s) no Asaas sem dívida no Lardan ({formatBRLFromCents((plano.sem_titulo ?? []).reduce((t, c) => t + c.valor_cents, 0))}). Feche a mesa, abra este lançamento na lista do extrato e use "Criar dívida para abater".</strong>}
+        </span>
         <button type="button" className="admin-btn" onClick={onNovoParaEla}>Lançar como novo para ela</button>
       </div>
     );

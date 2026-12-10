@@ -12,6 +12,7 @@ import { EditarDadosDialog } from "@/components/admin/cobranca/EditarDadosDialog
 import { HistoricoJFlexPessoa } from "@/components/admin/historico/HistoricoPessoa";
 import { DateField } from "@/components/premium/DateField";
 import { AbaJudicial, FormProcesso } from "@/components/admin/cobranca/Judicial";
+import { ProcessoJudicialSituacao } from "@/components/admin/cobranca/ProcessoJudicialSituacao";
 import { CockpitFinanceiroConsultora } from "@/components/admin/cobranca/CockpitFinanceiroConsultora";
 import { TituloSheet } from "@/components/admin/financeiro/TituloSheet";
 import { EspelhoAsaasCadastro } from "@/components/admin/cobranca/EspelhoAsaasCadastro";
@@ -181,6 +182,8 @@ function Cockpit() {
           <div className="flex gap-2"><button onClick={salvar} className="h-10 rounded-lg bg-primary px-5 text-sm text-primary-foreground">Salvar</button><button onClick={() => setAcao(null)} className="h-10 px-4 text-sm">Cancelar</button></div>
         </section>
       )}
+
+      <ProcessoJudicialSituacao partyId={id} leitura={leitura} />
 
       <nav aria-label="Seções da devedora" className="flex flex-wrap gap-1.5 rounded-2xl border border-border bg-muted/50 p-1.5">
         {(([["resumo", "Resumo", LayoutDashboard], ...(leitura ? [] : [["maletas", "Maletas", Package]]), ...(ehJudicial ? [["judicial", "Judicial", Gavel]] : [["acordos", "Acordos e simulações", Calculator]]), ["financeiro", "Financeiro completo", Wallet], ["titulos", "Títulos e parcelas", ListOrdered], ["linha", "Linha do tempo", History], ["promessas", "Negociações e promessas", Handshake], ["agenda", "Agenda", CalendarClock], ["dados", "Dados cadastrais", IdCard], ...(leitura ? [] : [["hist", "Histórico SmallData", Archive]])]) as [Aba, string, typeof Gavel][]).map(([k, r, I]) => (

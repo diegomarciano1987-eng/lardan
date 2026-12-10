@@ -161,16 +161,17 @@ function Equipe({ u }: { u: any }) {
     queryFn: async () => {
       const m = await ok<any[]>(db.from("pdv_membros").select("id,unidade_id,user_id,papel,vende,ativo,created_at").eq("unidade_id", u.id).order("created_at"));
       const ids = m.map((x) => x.id);
-      const [c, mt, users] = await Promise.all([
+      const [c, mt, users, nomes] = await Promise.all([
         ids.length ? ok<any[]>(db.from("pdv_comissoes").select("*").in("membro_id", ids).order("vigente_de", { ascending: false })) : [],
         ids.length ? ok<any[]>(db.from("pdv_metas").select("*").in("membro_id", ids).order("periodo_de", { ascending: false })) : [],
         ok<any[]>(db.rpc("pdv_usuarios_disponiveis")),
+        ok<any[]>(db.rpc("pdv_equipe_nomes", { _unidade: u.id })),
       ]);
-      return { m, c, mt, users };
+      return { m, c, mt, users, nomes };
     },
   });
   const [novo, setNovo] = React.useState({ user: "", papel: "operadora" });
-  const nome = (id: string) => q.data?.users.find((x) => x.user_id === id)?.nome ?? "Usuária";
+  const nome = (id: string) => q.data?.nomes.find((x) => x.user_id === id)?.nome ?? q.data?.users.find((x) => x.user_id === id)?.nome ?? "Usuária";
   const run = async (p: PromiseLike<any>, msg: string) => { try { await ok(p); toast.success(msg); qc.invalidateQueries({ queryKey: ["pdv"] }); } catch (e) { toast.error((e as Error).message); } };
 
   return (

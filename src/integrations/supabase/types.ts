@@ -28992,6 +28992,13 @@ export type Database = {
         }
         Returns: Json
       }
+      pdv_equipe_nomes: {
+        Args: { _unidade: string }
+        Returns: {
+          nome: string
+          user_id: string
+        }[]
+      }
       pdv_estado: { Args: { _token_hash: string }; Returns: Json }
       pdv_estoque_resumo: { Args: { _unidade: string }; Returns: Json }
       pdv_exigir_operadora: {

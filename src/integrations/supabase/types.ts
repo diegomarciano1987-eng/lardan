@@ -27095,6 +27095,14 @@ export type Database = {
         Args: { _title: string }
         Returns: boolean
       }
+      fin_periodo_data_aberta: {
+        Args: { _data: string; _ent: string }
+        Returns: string
+      }
+      fin_periodo_emissao_ajustada: {
+        Args: { _original: string; _title: string }
+        Returns: undefined
+      }
       fin_periodo_fechado: {
         Args: { _data: string; _ent: string }
         Returns: boolean
@@ -27103,9 +27111,17 @@ export type Database = {
         Args: { _ent: string; _mes: string; _motivo: string }
         Returns: Json
       }
+      fin_periodo_nota: {
+        Args: { _data: string; _ent: string }
+        Returns: string
+      }
       fin_periodo_reabrir: {
         Args: { _ent: string; _mes: string; _motivo: string }
         Returns: Json
+      }
+      fin_periodo_rotulo: {
+        Args: { _descricao: string; _numero: string; _party: string }
+        Returns: string
       }
       fin_projecao_diaria: {
         Args: { _dias?: number; _fiado_pct?: number }

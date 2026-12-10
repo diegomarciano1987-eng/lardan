@@ -3543,6 +3543,13 @@
       "when": 1796924391550,
       "tag": "0505_0505_pix_a_prazo_ate_90_dias",
       "breakpoints": true
+    },
+    {
+      "idx": 506,
+      "version": "7",
+      "when": 1796925580655,
+      "tag": "0506_0506_periodo_fechado_so_dentro_do_mes",
+      "breakpoints": true
     }
   ]
 }

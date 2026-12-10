@@ -3627,6 +3627,13 @@
       "when": 1796932290806,
       "tag": "0517_0515_app_representante_semana",
       "breakpoints": true
+    },
+    {
+      "idx": 518,
+      "version": "7",
+      "when": 1796932772789,
+      "tag": "0518_0518_colaborador_situacao_definir",
+      "breakpoints": true
     }
   ]
 }

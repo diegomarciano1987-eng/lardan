@@ -1,6 +1,10 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { useAdminRoles } from "@/components/admin/AdminShell";
+import { hasAny } from "@/lib/session";
+import { definirSituacaoColaborador } from "@/lib/colaborador-situacao";
 import { PageHeader, StatusBadge } from "@/components/admin/ui";
 import { DataTable } from "@/components/admin/DataTable";
 import { SmartSelect } from "@/components/premium/SmartSelect";
@@ -68,6 +72,21 @@ function PessoasPage() {
   const [pagina, setPagina] = useState(0);
   const [kind, setKind] = useState<PartyKind | "todos">("todos");
   const [status, setStatus] = useState<PartyStatus | "todos">("todos");
+
+  // Colaboradores: Master/Diretoria ativam e desativam direto na lista (0518).
+  const roles = useAdminRoles();
+  const podeSituacao = !colab && papel === "colaborador" && hasAny(roles, ["master", "diretoria"]);
+  const [confirmar, setConfirmar] = useState<string | null>(null);
+  const qc = useQueryClient();
+  const situacao = useMutation({
+    mutationFn: (v: { id: string; ativo: boolean }) => definirSituacaoColaborador(v.id, v.ativo),
+    onSuccess: (_r, v) => {
+      toast.success(v.ativo ? "Colaboradora ativada." : "Colaboradora desativada. Ela não entra mais no sistema.");
+      setConfirmar(null);
+      void qc.invalidateQueries({ queryKey: ["registry"] });
+    },
+    onError: (e) => toast.error(e instanceof Error ? e.message : "Não foi possível mudar a situação."),
+  });
 
   const role = (colab ? "consultora" : papel ?? "todos") as PartyRoleKind | "todos";
   const setRole = (v: PartyRoleKind | "todos") => {
@@ -195,6 +214,55 @@ function PessoasPage() {
             header: "Última alteração",
             render: (r) => <span className="num text-xs">{formatDateTime(r.updated_at)}</span>,
           },
+          ...(podeSituacao
+            ? [
+                {
+                  key: "situacao-acao",
+                  header: "Ação",
+                  render: (r: Party) => {
+                    const ativo = r.status === "ativo";
+                    if (r.status === "bloqueado" || r.status === "desligado") return <span className="text-ledger-muted">—</span>;
+                    if (confirmar === r.id) {
+                      return (
+                        <span className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
+                          <button
+                            type="button"
+                            data-testid="colaborador-situacao-confirmar"
+                            disabled={situacao.isPending}
+                            onClick={() => situacao.mutate({ id: r.id, ativo: !ativo })}
+                            className="rounded-lg bg-destructive px-3 py-1.5 text-xs font-semibold text-destructive-foreground disabled:opacity-60"
+                          >
+                            {situacao.isPending ? "Salvando…" : "Confirmar: ela perde o acesso"}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmar(null)}
+                            className="rounded-lg border border-border px-3 py-1.5 text-xs font-semibold"
+                          >
+                            Cancelar
+                          </button>
+                        </span>
+                      );
+                    }
+                    return (
+                      <button
+                        type="button"
+                        data-testid={ativo ? "colaborador-desativar" : "colaborador-ativar"}
+                        disabled={situacao.isPending}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if (ativo) setConfirmar(r.id);
+                          else situacao.mutate({ id: r.id, ativo: true });
+                        }}
+                        className="rounded-lg border border-border px-3 py-1.5 text-xs font-semibold hover:bg-surface-muted disabled:opacity-60"
+                      >
+                        {ativo ? "Desativar" : "Ativar"}
+                      </button>
+                    );
+                  },
+                },
+              ]
+            : []),
         ]}
         rows={query.data?.rows ?? []}
         rowKey={(r) => r.id}

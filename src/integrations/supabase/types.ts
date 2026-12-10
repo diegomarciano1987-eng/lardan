@@ -26334,6 +26334,10 @@ export type Database = {
         Args: { _nome: string; _user?: string }
         Returns: string
       }
+      colaborador_situacao_definir: {
+        Args: { _ativo: boolean; _party: string }
+        Returns: Json
+      }
       comercial_ajuste: {
         Args: { _contado: number; _item: string; _motivo: string }
         Returns: Json

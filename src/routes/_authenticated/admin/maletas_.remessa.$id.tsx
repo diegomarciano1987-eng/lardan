@@ -600,14 +600,14 @@ function RemessaPage() {
       )}
 
       {podeMontar && escopo.data?.carteira && r.status !== "cancelada" && (
-        <Panel title="Consultora não aparece na lista?">
+        <Panel title={r.status === "fechada" ? "Cliente nova nesta remessa finalizada" : "Consultora não aparece na lista?"}>
           <div className="flex flex-wrap items-end gap-3">
             <label className="grid min-w-80 flex-1 gap-1.5 text-sm">
-              <span className="ledger-eyebrow">Trazer consultora de fora desta praça</span>
+              <span className="ledger-eyebrow">Trazer cliente nova ou consultora ainda sem praça</span>
               <SmartSelect value={semPraca} onChange={setSemPraca} options={semPracaOpcoes.data ?? []} onSearch={setBuscaSemPraca}
                 loading={semPracaOpcoes.isFetching} searchPlaceholder="Digite nome ou CPF (2 letras ou mais)" placeholder="Buscar consultora (nome, código ou CPF)"
                 emptyLabel={buscaSemPraca.trim().length < 2 ? "Digite ao menos 2 letras" : "Nenhuma consultora encontrada com esse nome"} />
-              <span className="text-xs text-ledger-muted">Ela passa para a praça {r.praca} (fica registrado quem fez). Quem já tem outra praça não muda por aqui.</span>
+              <span className="text-xs text-ledger-muted" data-testid="cliente-nova-aviso">Ela passa para a praça {r.praca}{r.representante ? ` com ${r.representante}` : ""} e a maleta entra nesta remessa{r.status === "fechada" ? ", que continua finalizada" : ""} (fica registrado quem fez). Quem já tem outra praça ou outro representante não muda por aqui.</span>
             </label>
             <button type="button" className="admin-btn admin-btn-primary" disabled={!semPraca || vincular.isPending} onClick={() => vincular.mutate()}>
               <Plus aria-hidden className="size-4" /> {vincular.isPending ? "Vinculando…" : "Trazer para a praça e abrir maleta"}

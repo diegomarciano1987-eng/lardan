@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { EMPRESA, REDE } from "@/lib/institucional";
 import { FOTO_ABERTURA, FOTO_ABERTURA_DETALHE, urlFotoHome } from "@/lib/home-vitrine";
 import editorialMulher from "@/assets/lardan-editorial-mulher.jpg.asset.json";
-import { gsap, ocultarQuadro, useMotion } from "./motion";
+import { gsap, ocultarQuadro, reduzMovimento, useMotion } from "./motion";
 
 /**
  * Abertura da home. A entrada é em CSS (aparece já no primeiro quadro, sem
@@ -16,20 +16,52 @@ export function HomeAbertura() {
     gsap.to(el.querySelector("[data-abertura-copy]"), { yPercent: -18, opacity: 0, ease: "none", scrollTrigger: st });
     gsap.to(el.querySelector("[data-abertura-foto]"), { yPercent: 12, ease: "none", scrollTrigger: st });
     gsap.to(el.querySelector("[data-abertura-detalhe]"), { yPercent: -40, ease: "none", scrollTrigger: st });
+    gsap.to(el.querySelector("[data-seda]"), { yPercent: 14, scale: 1.08, ease: "none", scrollTrigger: st });
+    // luz que acompanha o cursor, suave (sem efeito no toque)
+    if (reduzMovimento() || window.matchMedia("(pointer: coarse)").matches) return;
+    const xTo = gsap.quickTo(el, "--luz-x", { duration: 1.6, ease: "power3.out" });
+    const yTo = gsap.quickTo(el, "--luz-y", { duration: 1.6, ease: "power3.out" });
+    const move = (e: PointerEvent) => {
+      const r = el.getBoundingClientRect();
+      xTo(((e.clientX - r.left) / r.width) * 100);
+      yTo(((e.clientY - r.top) / r.height) * 100);
+    };
+    el.addEventListener("pointermove", move);
+    return () => el.removeEventListener("pointermove", move);
   });
 
   return (
     <section
       ref={ref}
       aria-labelledby="home-abertura"
-      className="home-abertura relative isolate overflow-hidden bg-background"
+      className="home-abertura relative isolate overflow-hidden"
     >
-      {/* luz de vidro ao fundo, discreta */}
-      <div aria-hidden className="home-abertura-luz pointer-events-none absolute inset-0 -z-10" />
+      {/* Fundo "seda rosé": véus de cor que se movem devagar, o vidro da marca
+          em luz suave, um brilho que atravessa e a luz que segue o cursor. */}
+      <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+        <div data-seda className="home-seda absolute -inset-[12%]">
+          <span className="home-veu home-veu-1" />
+          <span className="home-veu home-veu-2" />
+          <span className="home-veu home-veu-3" />
+          <span className="home-veu home-veu-4" />
+        </div>
+        <img src="/img/lardan-hero-vidro.webp" alt="" className="home-seda-vidro absolute inset-0 h-full w-full object-cover" decoding="async" />
+        <span className="home-seda-feixe absolute inset-0" />
+        <span className="home-seda-cursor absolute inset-0" />
+        <span className="home-grao absolute inset-0 opacity-[0.07]" />
+        <span className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-b from-transparent to-background" />
+      </div>
 
       <div className="mx-auto grid min-h-[100svh] max-w-[88rem] grid-cols-1 items-center gap-10 px-5 pb-14 pt-28 md:grid-cols-12 md:gap-8 md:px-10 md:pb-20 md:pt-36">
         <div data-abertura-copy className="md:col-span-7 lg:col-span-7">
-          <p className="home-entra brand-eyebrow" style={{ ["--d" as string]: "0.1s" }}>
+          <div className="home-entra mb-9 flex items-center gap-4 md:mb-11" style={{ ["--d" as string]: "0s" }}>
+            <img src="/img/lardan-diamante.webp" alt="" aria-hidden className="h-8 w-auto [filter:brightness(.78)_saturate(1.3)] md:h-9" width={621} height={424} />
+            <span className="h-7 w-px bg-foreground/25" aria-hidden />
+            <span className="home-logo-brilho inline-block" role="img" aria-label="Lardan">
+              <img src="/img/lardan-wordmark.webp" alt="" className="h-[1.3rem] w-auto [filter:brightness(.72)_saturate(1.35)] md:h-[1.6rem]" width={650} height={210} />
+            </span>
+          </div>
+          <p className="home-entra text-[0.8125rem] uppercase tracking-[var(--tracking-brand)] text-foreground/70 md:text-[0.6875rem]" style={{ ["--d" as string]: "0.1s" }}>
             Semijoias · {EMPRESA.fundacao.replace("Fundada em ", "desde ")}
           </p>
 
@@ -44,14 +76,14 @@ export function HomeAbertura() {
               <span style={{ ["--d" as string]: "0.32s" }}>começa</span>
             </span>
             <span className="home-linha">
-              <span className="italic text-primary" style={{ ["--d" as string]: "0.5s" }}>
+              <span className="italic text-acao" style={{ ["--d" as string]: "0.5s" }}>
                 em um lar.
               </span>
             </span>
           </h1>
 
           <p
-            className="home-entra mt-9 max-w-md text-[0.98rem] leading-relaxed text-muted-foreground md:text-base"
+            className="home-entra mt-9 max-w-md text-[0.98rem] leading-relaxed text-foreground/75 md:text-base"
             style={{ ["--d" as string]: "0.9s" }}
           >
             Fabricação própria e curadoria de importação, com um banho de qualidade extrema e 2 anos

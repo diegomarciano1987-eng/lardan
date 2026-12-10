@@ -161,3 +161,49 @@ begin
 end $$;
 revoke all on function public.rep_semana(uuid, date) from public, anon;
 grant execute on function public.rep_semana(uuid, date) to authenticated;
+
+-- 4) Cartão passado na maquininha no acerto (0507) e ainda não conciliado com a Rede não é dívida em aberto para a
+--    cobrança (Diego, 10/12: opção 1). A parcela continua aberta por dentro (o financeiro concilia normalmente); só a
+--    cobrança, o saldo devedor e a régua deixam de contar o que está reservado no cartão. Cartão retirado volta a contar.
+create or replace function public.acerto_cartao_reservado(_inst uuid)
+returns bigint language sql stable security definer set search_path to 'public' as $$
+  select coalesce(sum(valor_cents - conciliado_cents), 0)::bigint from public.acerto_cartoes where installment_id = _inst and status = 'a_conciliar';
+$$;
+
+create or replace function public.cob_parcelas_abertas()
+ returns table(installment_id uuid, title_id uuid, party_id uuid, numero text, vencimento date, saldo_cents bigint, valor_cents bigint)
+ language sql stable security definer set search_path to 'public'
+as $function$
+  select i.id, t.id, coalesce(t.pagador_party_id,t.party_id), t.numero, i.vencimento, (s.saldo_cents - coalesce(k.reservado, 0))::bigint, i.valor_cents
+  from financial_installments i join financial_titles t on t.id=i.title_id
+  join fin_installment_saldos s on s.installment_id = i.id
+  left join (select ac.installment_id, sum(ac.valor_cents - ac.conciliado_cents)::bigint as reservado
+               from acerto_cartoes ac where ac.status = 'a_conciliar' group by 1) k on k.installment_id = i.id
+  where t.direction='receivable' and t.status not in ('cancelado','rascunho')
+    and i.settlement_status in ('nao_liquidado','parcial') and coalesce(t.pagador_party_id,t.party_id) is not null
+    and (k.reservado is null or s.saldo_cents - k.reservado > 0)
+$function$;
+
+create or replace function public.rep_portal_abertos(_rep uuid)
+ returns table(installment_id uuid, party_id uuid, vencimento date, saldo_cents bigint, numero text)
+ language sql stable security definer set search_path to 'public'
+as $function$
+  select x.id, x.party_id, x.vencimento, x.saldo, x.numero from (
+    select i.id, t.party_id, i.vencimento, public.fin_installment_saldo(i.id) - public.acerto_cartao_reservado(i.id) as saldo, t.numero
+      from public.consultant_profiles c
+      join public.financial_titles t on t.party_id=c.party_id and t.direction='receivable' and t.status='ativo'
+      join public.financial_installments i on i.title_id=t.id
+     where c.representative_party_id=_rep and public.fin_installment_saldo(i.id) > 0) x
+   where x.saldo > 0
+$function$;
+
+create or replace function public.kit_debito_vencido(_party uuid)
+ returns bigint language sql stable security definer set search_path to 'public'
+as $function$
+  select coalesce(sum(greatest(public.fin_installment_saldo(i.id) - public.acerto_cartao_reservado(i.id), 0)), 0)::bigint
+    from financial_installments i join financial_titles t on t.id = i.title_id
+   where t.direction = 'receivable' and t.status in ('ativo','aprovado')
+     and coalesce(t.pagador_party_id, t.party_id) = _party
+     and i.vencimento < (now() at time zone 'America/Sao_Paulo')::date
+     and public.fin_installment_saldo(i.id) > 0
+$function$;

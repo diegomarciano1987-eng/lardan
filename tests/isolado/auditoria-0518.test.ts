@@ -4,6 +4,7 @@
  *  - remarcar / lançar peça extra com a maleta nova já entregue pelo representante não trava a confirmação da consultora;
  *  - maleta que recebeu peça remarcada não passa para outra consultora (a peça está com a dona antiga);
  *  - acertos da semana do app do representante: só maletas do Lardan Cloud (nada do sistema anterior);
+ *  - cartão passado na maquininha e ainda não conciliado não conta como dívida na cobrança (opção 1 do Diego);
  *  - fluxo do Daniel ponta a ponta: acerto → remarcar → consultora recebe → próximo acerto cobra a remarcada uma vez só.
  */
 import { beforeAll, describe, expect, test } from "bun:test";
@@ -84,20 +85,32 @@ describe("auditoria — remarcar", () => {
   });
 });
 
-describe("auditoria — cartão na maquininha e cobrança", () => {
-  test("cartão passado no acerto e ainda não conciliado conta como dívida vencida (decisão pendente)", async () => {
+describe("0518 — cartão na maquininha a conciliar fora da cobrança", () => {
+  test("cartão passado no acerto e ainda não conciliado não é cobrado; retirado o cartão, volta a contar", async () => {
     await ok(rep, "acerto_devolucao", { _cycle: biaVelha, _leituras: [{ variant_id: vA, qtd: 1 }] });
     const f = await ok<{ installment_id: string; valor_pagar_cents: number }>(rep, "acerto_fechar", { _cycle: biaVelha });
-    const inst = f.installment_id;
-    const venc = await um<{ v: string }>(`select vencimento::text v from public.financial_installments where id=$1`, [inst]);
-    await ok(rep, "acerto_cartao_registrar", { _installment: inst, _valor_cents: Number(f.valor_pagar_cents), _parcelas: 6, _chave: crypto.randomUUID(), _payload: {} });
+    const inst = f.installment_id, total = Number(f.valor_pagar_cents);
     await adm.unsafe(`update public.financial_installments set vencimento = current_date - 3 where id=$1`, [inst]);
-    const deb = await um<{ d: number }>(`select public.kit_debito_vencido($1)::int d`, [bia.partyId]);
-    const painel = await ok<{ painel: { vencido_cents: number; vencido_qtd: number } }>(rep, "rep_cobranca_painel", { _rep: rep.partyId });
-    // registra o comportamento atual (decisão pendente do Diego): cartão a conciliar ainda conta como dívida vencida
-    expect(venc.v).toBeTruthy();
-    expect(deb.d).toBe(Number(f.valor_pagar_cents));
-    expect(painel.painel.vencido_cents).toBeGreaterThanOrEqual(Number(f.valor_pagar_cents));
+    const vencido = async () => (await um<{ d: number }>(`select public.kit_debito_vencido($1)::int d`, [bia.partyId])).d;
+    const naCobranca = async () => (await ok<{ itens: { installment_id: string; saldo_cents: number }[] }>(rep, "rep_cobranca_painel", { _rep: rep.partyId, _busca: bia.nome })).itens.find((x) => x.installment_id === inst)?.saldo_cents ?? 0;
+    const central = async () => Number((await um<{ s: number } | undefined>(`select saldo_cents::int s from public.cob_parcelas_abertas() where installment_id=$1`, [inst]))?.s ?? 0);
+    expect(await vencido()).toBe(total);
+    // cartão de metade: só a outra metade continua cobrada
+    const metade = Math.floor(total / 2);
+    const c1 = await ok<{ id: string }>(rep, "acerto_cartao_registrar", { _installment: inst, _valor_cents: metade, _parcelas: 6, _chave: crypto.randomUUID(), _payload: {} });
+    expect(await vencido()).toBe(total - metade);
+    expect(await naCobranca()).toBe(total - metade);
+    expect(await central()).toBe(total - metade);
+    // o resto também no cartão: some da cobrança, mas a parcela continua aberta para o financeiro conciliar
+    await ok(rep, "acerto_cartao_registrar", { _installment: inst, _valor_cents: total - metade, _parcelas: 3, _chave: crypto.randomUUID(), _payload: {} });
+    expect(await vencido()).toBe(0);
+    expect(await naCobranca()).toBe(0);
+    expect(await central()).toBe(0);
+    expect((await um<{ s: number }>(`select public.fin_installment_saldo($1)::int s`, [inst])).s).toBe(total);
+    // cartão retirado (valor digitado errado): volta a ser dívida
+    await ok(rep, "acerto_cartao_cancelar", { _id: c1.id, _motivo: "valor digitado errado" });
+    expect(await vencido()).toBe(metade);
+    expect(await central()).toBe(metade);
   });
 });
 

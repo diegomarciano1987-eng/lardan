@@ -3606,6 +3606,13 @@
       "when": 1796931239689,
       "tag": "0514_0514_acerto_reabrir_representante",
       "breakpoints": true
+    },
+    {
+      "idx": 515,
+      "version": "7",
+      "when": 1796931537972,
+      "tag": "0515_app_representante_semana",
+      "breakpoints": true
     }
   ]
 }

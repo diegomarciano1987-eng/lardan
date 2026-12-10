@@ -20,7 +20,7 @@ import { EmptyState, ErrorState, Panel, Skeleton } from "@/components/admin/ui";
 import { SmartSelect } from "@/components/premium/SmartSelect";
 import { linkWhatsapp } from "@/lib/crm/api";
 import { documentosDaCandidata, type DocumentoEquipe, type DocumentosEquipe } from "@/lib/captacao/documentos.functions";
-import { ITENS_DOCUMENTO, ExemploDocumento } from "@/components/captacao/DocumentosAprovada";
+import { FACHADA_ANTIGA, ITENS_DOCUMENTO, ExemploDocumento } from "@/components/captacao/DocumentosAprovada";
 import { cn } from "@/lib/utils";
 
 type Aprovada = {
@@ -35,7 +35,7 @@ type Aprovada = {
   party_id: string | null;
   fase: "documentos" | "conferencia" | "contrato" | "pronta";
   contrato: { status: "pendente" | "assinado"; enviado_em: string; assinado_em: string | null; link: string | null } | null;
-  esteira: { etapa: "conferir" | "revisao" | "contrato" | "aguardando_assinatura" | "assinado" | "parada"; resultado: "aprovado" | "revisao" | null; motivos: string[]; erro: string | null } | null;
+  esteira: { etapa: "conferir" | "revisao" | "contrato" | "aguardando_assinatura" | "assinado" | "parada"; resultado: "aprovado" | "revisao" | null; motivos: string[]; avisos?: string[]; erro: string | null } | null;
 };
 type Rep = { id: string; nome: string; whatsapp: string | null };
 
@@ -43,7 +43,7 @@ const dataBR = (iso: string) => new Date(iso).toLocaleDateString("pt-BR", { day:
 export const linkDocumentos = (token: string) => `${window.location.origin}/documentos/${token}`;
 export const mensagemDocumentos = (nome: string, token: string) =>
   `Oi, ${nome.split(" ")[0]}! Aqui é da Lardan Semijoias. Para seguir com a sua candidatura, ` +
-  `envie por este link 4 fotos: documento com foto, comprovante de residência, uma selfie com o documento e a frente da sua casa. ` +
+  `envie por este link 3 fotos: documento com foto, comprovante de residência e uma selfie com o documento. ` +
   `Leva uns 5 minutos: ${linkDocumentos(token)}`;
 
 async function rpc<T>(f: string, a: Record<string, unknown>): Promise<T> {
@@ -81,7 +81,7 @@ const FASE: Record<Aprovada["fase"], { rotulo: string; cor: string }> = {
 /** O que está acontecendo com quem ainda não assinou — sempre com o motivo, nunca só "aguardando". */
 function situacao(a: Aprovada): string {
   const e = a.esteira;
-  if (a.fase === "documentos") return a.docs.refazer ? "Ela precisa refazer foto(s) pedida(s) pela equipe." : "Aguardando ela enviar as 4 fotos pelo link.";
+  if (a.fase === "documentos") return a.docs.refazer ? "Ela precisa refazer foto(s) pedida(s) pela equipe." : "Aguardando ela enviar as 3 fotos pelo link.";
   if (a.fase === "contrato") {
     if (a.contrato?.status === "pendente") return `Contrato enviado em ${dataBR(a.contrato.enviado_em)} pela ZapSign. Aguardando a assinatura dela.`;
     if (e?.etapa === "parada") return `O contrato não saiu: ${e.erro ?? "falta um dado no cadastro"}`;
@@ -199,6 +199,9 @@ export function Aprovadas({ canal, podeEscolher }: { canal: "site" | "representa
                       <Parada a={a} />
                     </div>
                     <p className="text-xs text-ledger-muted">{situacao(a)}</p>
+                    {a.esteira?.resultado === "aprovado" && a.esteira.avisos?.length ? (
+                      <p className="text-xs text-warning" data-testid="aprovada-avisos">Avisos da conferência (não seguram a candidata): {a.esteira.avisos.join(" ")}</p>
+                    ) : null}
                   </div>
                   <div className="flex flex-wrap items-center gap-2 lg:justify-end">
                     {a.fase === "documentos" && a.docs.token && (
@@ -315,7 +318,7 @@ export function DocumentosCandidata({ leadId, nome, whatsapp, podeEditar }: { le
       <div className="space-y-4">
         <div className="flex flex-wrap items-center gap-2 text-sm">
           {d.link?.finalizado_em ? <span className="text-success">Enviados por ela em {new Date(d.link.finalizado_em).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}.</span>
-            : <span className="text-ledger-muted">{d.itens.length ? `${d.itens.filter((i) => i.situacao !== "refazer").length} de 4 enviados, ainda sem terminar.`
+            : <span className="text-ledger-muted">{d.itens.length ? `${d.itens.filter((i) => i.situacao !== "refazer").length} de 3 enviados, ainda sem terminar.`
                 : token ? "Ela ainda não enviou nada." : "Ainda não pedidos. Na Análise, peça só se for seguir com ela."}</span>}
           {token && whatsapp && (
             <a href={linkWhatsapp(whatsapp, mensagemDocumentos(nome, token))} target="_blank" rel="noopener noreferrer" className="admin-btn inline-flex items-center gap-1.5">
@@ -332,7 +335,7 @@ export function DocumentosCandidata({ leadId, nome, whatsapp, podeEditar }: { le
           )}
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
-          {ITENS_DOCUMENTO.map((it) => (
+          {(por.has("fachada") ? [...ITENS_DOCUMENTO, FACHADA_ANTIGA] : ITENS_DOCUMENTO).map((it) => (
             <ItemEquipe key={it.tipo} titulo={it.titulo} tipo={it.tipo} doc={por.get(it.tipo) ?? null} podeEditar={podeEditar} ocupado={conferir.isPending}
               onConferir={(ok, motivo) => { const doc = por.get(it.tipo); if (doc) conferir.mutate({ doc: doc.id, ok, motivo }); }} />
           ))}

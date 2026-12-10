@@ -142,7 +142,7 @@ function Conteudo() {
           </p>
         </Passo>
         <Passo n={4} icone={<Check className="h-5 w-5 text-primary" aria-hidden />} titulo="Documentos e maleta consignada">
-          <p>Se a sua candidatura seguir, pedimos 4 fotos (documento, comprovante, selfie e fachada) e combinamos a entrega da maleta.</p>
+          <p>Se a sua candidatura seguir, pedimos 3 fotos (documento, comprovante de residência e selfie) e combinamos a entrega da maleta.</p>
         </Passo>
       </ol>
     </section>

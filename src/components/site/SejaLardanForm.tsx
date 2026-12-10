@@ -12,7 +12,7 @@ import { SmartSelect } from "@/components/premium/SmartSelect";
 import { guardarCandidaturaRecebida } from "@/lib/candidatura-teste/recebida";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { ACEITE_TEXTO, SITE } from "@/lib/candidatura-teste/perguntas";
+import { ACEITE_DETALHE, ACEITE_RESUMO, SITE } from "@/lib/candidatura-teste/perguntas";
 import {
   DECLARACAO_MAIORIDADE,
   MSG_DATA_INVALIDA,
@@ -587,7 +587,10 @@ export function SejaLardanForm({ indicacao, modo = "site" }: { indicacao?: strin
 
       <label className="flex items-start gap-3 text-sm leading-relaxed text-foreground">
         <Checkbox checked={aceiteContato} onCheckedChange={(v) => setAceiteContato(v === true)} className="mt-0.5" aria-required="true" />
-        {ACEITE_TEXTO}
+        <span>
+          {ACEITE_RESUMO}
+          <span className="mt-1 block text-xs text-muted-foreground">{ACEITE_DETALHE}</span>
+        </span>
       </label>
 
       <label className="flex items-start gap-3 text-xs leading-relaxed text-muted-foreground">

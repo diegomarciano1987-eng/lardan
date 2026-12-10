@@ -1,8 +1,8 @@
 /**
  * 0398 — Página da candidata para enviar os documentos (Diego/Daniel, 26/11).
  * 0412: abre logo depois do teste DISC; sem os 4 documentos a candidatura não é aprovada.
- * 4 itens, cada um com imagem de exemplo: documento com foto, comprovante de residência,
- * selfie segurando o documento ao lado do rosto e foto da frente da casa que vai receber as maletas.
+ * 0511 (Diego/Daniel, 10/12): 3 itens, cada um com imagem de exemplo: documento com foto, comprovante de residência
+ * (pode estar no nome de outra pessoa) e selfie segurando o documento. A frente da casa não é mais pedida.
  * A foto é reduzida no próprio celular (até 1600 px, JPEG) antes de subir; PDF só no comprovante.
  */
 import * as React from "react";
@@ -15,22 +15,23 @@ import {
   type PaginaDocumentos, type TipoDocumento,
 } from "@/lib/captacao/documentos.functions";
 
-export const ITENS_DOCUMENTO: { tipo: TipoDocumento; titulo: string; dica: string; camera: "user" | "environment"; pdf: boolean }[] = [
+type ItemDocumento = { tipo: TipoDocumento; titulo: string; dica: string; camera: "user" | "environment"; pdf: boolean };
+/** Foto que só existe em candidaturas antigas: a equipe ainda vê, a candidata não envia mais. */
+export const FACHADA_ANTIGA: ItemDocumento = { tipo: "fachada", titulo: "Frente da casa (não é mais pedida)", camera: "environment", pdf: false, dica: "" };
+export const ITENS_DOCUMENTO: ItemDocumento[] = [
   { tipo: "documento", titulo: "Documento com foto", camera: "environment", pdf: false,
     dica: "RG ou CNH aberto, com a foto e os dados bem legíveis. Sem reflexo e sem cortar as pontas." },
   { tipo: "comprovante", titulo: "Comprovante de residência", camera: "environment", pdf: true,
-    dica: "Conta de luz, água, internet ou telefone dos últimos 3 meses, com o endereço inteiro aparecendo. Pode ser foto ou PDF." },
+    dica: "Conta de luz, água, internet ou telefone dos últimos 3 meses, com o endereço inteiro aparecendo. Pode estar no nome de outra pessoa da casa. Pode ser foto ou PDF." },
   { tipo: "selfie", titulo: "Selfie com o documento", camera: "user", pdf: false,
     dica: "Segure o mesmo documento ao lado do rosto, com o rosto e a foto do documento aparecendo. Lugar claro, sem boné e sem óculos escuros." },
-  { tipo: "fachada", titulo: "Frente da casa", camera: "environment", pdf: false,
-    dica: "Foto da frente da casa que vai receber as maletas, de onde dê para ver o portão ou a porta e, se tiver, o número." },
 ];
 
 /** Ilustrações de exemplo (traço simples, sem dado de ninguém). */
 export function ExemploDocumento({ tipo, className }: { tipo: TipoDocumento; className?: string }) {
   const comum = { fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
   return (
-    <svg viewBox="0 0 160 110" className={className} role="img" aria-label={`Exemplo: ${ITENS_DOCUMENTO.find((i) => i.tipo === tipo)?.titulo}`}>
+    <svg viewBox="0 0 160 110" className={className} role="img" aria-label={`Exemplo: ${ITENS_DOCUMENTO.find((i) => i.tipo === tipo)?.titulo ?? "Frente da casa"}`}>
       {tipo === "documento" && (
         <g {...comum}>
           <rect x="18" y="18" width="124" height="76" rx="8" />
@@ -117,7 +118,9 @@ export function DocumentosAprovada({ token }: { token: string }) {
   const p = q.data as PaginaDocumentos;
   const por = new Map(p.itens.map((i) => [i.tipo, i]));
   const prontos = ITENS_DOCUMENTO.filter((i) => { const s = por.get(i.tipo)?.situacao; return s === "enviado" || s === "conferido"; }).length;
-  const refazer = p.itens.filter((i) => i.situacao === "refazer").length;
+  const total = ITENS_DOCUMENTO.length;
+  // foto antiga da frente da casa pedida de novo não segura mais o envio
+  const refazer = p.itens.filter((i) => i.situacao === "refazer" && ITENS_DOCUMENTO.some((x) => x.tipo === i.tipo)).length;
 
   if (p.finalizado_em && !refazer) {
     return (
@@ -137,7 +140,7 @@ export function DocumentosAprovada({ token }: { token: string }) {
       <section className="space-y-2">
         <h1 className="font-display text-2xl leading-tight">Falta pouco, {p.primeiro_nome}! Agora são os seus documentos.</h1>
         <p className="text-sm text-muted-foreground">
-          Para a Lardan aprovar o seu cadastro, precisamos de 4 fotos. Leva uns 5 minutos. Veja o exemplo de cada uma antes de tirar.
+          Para a Lardan aprovar o seu cadastro, precisamos de 3 fotos. Leva uns 3 minutos. Veja o exemplo de cada uma antes de tirar.
         </p>
         <p className="flex items-start gap-2 rounded-xl bg-muted/60 p-3 text-xs text-muted-foreground">
           <ShieldCheck className="mt-0.5 size-4 shrink-0" aria-hidden />
@@ -151,9 +154,9 @@ export function DocumentosAprovada({ token }: { token: string }) {
 
       <div className="sticky bottom-0 -mx-5 border-t border-border bg-background px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         {fim.error && <p className="mb-2 text-sm text-destructive">{(fim.error as Error).message}</p>}
-        <button type="button" disabled={prontos < 4 || fim.isPending} onClick={() => fim.mutate()}
+        <button type="button" disabled={prontos < total || fim.isPending} onClick={() => fim.mutate()}
           className="min-h-12 w-full rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-50">
-          {fim.isPending ? "Enviando…" : prontos < 4 ? `Faltam ${4 - prontos} de 4` : "Enviar para a Lardan"}
+          {fim.isPending ? "Enviando…" : prontos < total ? `Faltam ${total - prontos} de ${total}` : "Enviar para a Lardan"}
         </button>
       </div>
     </div>

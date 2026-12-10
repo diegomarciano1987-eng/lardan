@@ -268,11 +268,11 @@ export async function rpcServico<T = unknown>(fn: string, args: Record<string, u
   }
 }
 
-/** 0412: a candidata envia as 4 fotos pelo link (como a página /documentos faria pelo servidor). */
+/** 0412/0511: a candidata envia as 3 fotos pelo link (como a página /documentos faria pelo servidor). */
 export async function enviarDocumentosCandidata(lead: string): Promise<{ ja_enviado: boolean; aprovada?: boolean }> {
   const t = await rpcServico<string>("candidatura_documentos_link_garantir", { _lead: lead });
   if (t.erro) throw new Error(t.erro);
-  for (const tipo of ["documento", "comprovante", "selfie", "fachada"]) {
+  for (const tipo of ["documento", "comprovante", "selfie"]) {
     const c = await rpcServico<string>("candidatura_documento_caminho", { _token: t.dados, _tipo: tipo, _ext: "jpg" });
     if (c.erro) throw new Error(c.erro);
     const r = await rpcServico("candidatura_documento_registrar", { _token: t.dados, _tipo: tipo, _path: c.dados, _mime: "image/jpeg", _bytes: 1000 });

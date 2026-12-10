@@ -316,14 +316,15 @@ describe("0398: documentos da aprovada", () => {
     expect((await rpcServico("candidatura_documento_registrar", { _token: t, _tipo: "selfie", _path: `outro/selfie/${"a".repeat(32)}.jpg`, _mime: "image/jpeg", _bytes: 100 })).erro).toContain("arquivo_invalido");
 
     const ids: Record<string, string> = {};
-    for (const tipo of ["documento", "comprovante", "selfie"]) {
+    // 0511: são 3 fotos (documento, comprovante e selfie); a frente da casa não é mais pedida e não conta
+    for (const tipo of ["documento", "comprovante", "fachada"]) {
       const c = await rpcServico<string>("candidatura_documento_caminho", { _token: t, _tipo: tipo, _ext: tipo === "comprovante" ? "pdf" : "jpg" });
       expect(c.dados!).toMatch(new RegExp(`^${l}/${tipo}/[a-f0-9]{32}\\.(jpg|pdf)$`));
       ids[tipo] = (await rpcServico<{ id: string }>("candidatura_documento_registrar", { _token: t, _tipo: tipo, _path: c.dados, _mime: "image/jpeg", _bytes: 2000 })).dados!.id;
     }
     expect((await rpcServico("candidatura_documentos_finalizar", { _token: t })).erro).toContain("faltam_documentos");
-    const cf = await rpcServico<string>("candidatura_documento_caminho", { _token: t, _tipo: "fachada", _ext: "jpg" });
-    await rpcServico("candidatura_documento_registrar", { _token: t, _tipo: "fachada", _path: cf.dados, _mime: "image/jpeg", _bytes: 3000 });
+    const cf = await rpcServico<string>("candidatura_documento_caminho", { _token: t, _tipo: "selfie", _ext: "jpg" });
+    ids["selfie"] = (await rpcServico<{ id: string }>("candidatura_documento_registrar", { _token: t, _tipo: "selfie", _path: cf.dados, _mime: "image/jpeg", _bytes: 3000 })).dados!.id;
     expect((await rpcServico("candidatura_documentos_finalizar", { _token: t })).erro).toBeNull();
     // sem decisão automática ninguém aprova sozinho: os documentos chegam e ela continua aberta para a análise
     expect((await um<{ o: string }>(`select outcome o from public.leads where id=$1`, [l])).o).toBe("aberta");

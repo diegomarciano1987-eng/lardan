@@ -27,8 +27,15 @@ export const SITE = {
   },
 } as const;
 
-export const ACEITE_TEXTO =
-  "Autorizo a Lardan a falar comigo pelo WhatsApp (inclusive pela assistente virtual Lara), a usar minhas respostas e o meu teste de perfil (DISC) e a consultar o meu CPF em birô de crédito para avaliar o meu cadastro. Sei que a análise é automatizada e que qualquer recusa é revisada por uma pessoa.";
+/**
+ * 0511 (Diego, 10/12/2026): a autorização ficou leve. A frase curta é a que a candidata lê ao lado da caixinha;
+ * o detalhe vai em letra pequena. O que fica gravado como aceite é o texto inteiro (ACEITE_TEXTO).
+ */
+export const ACEITE_RESUMO =
+  "Quero sim! Autorizo a Lardan a falar comigo pelo WhatsApp (inclusive pela assistente virtual Lara) e a analisar o meu perfil e o meu CPF para liberar a minha maleta.";
+export const ACEITE_DETALHE =
+  "A análise usa as suas respostas, o teste de perfil e uma consulta de crédito. Ela é automatizada e nenhuma recusa acontece sem uma pessoa revisar.";
+export const ACEITE_TEXTO = `${ACEITE_RESUMO} ${ACEITE_DETALHE}`;
 
 export const PARTE1 = {
   contatos_semana: {
@@ -125,16 +132,12 @@ export const FRASES: { id: string; texto: string; grupo: "disciplina" | "iniciat
 export const DISC_ABERTURA =
   "Em cada grupo, marque a frase que MAIS tem a ver com você e a que MENOS tem a ver. Responda como você é hoje, não como gostaria de ser.";
 
-/** Primeiros oito grupos do questionário original, para permitir a retomada de links antigos; frases na ordem D, I, S, C (a tela sorteia a ordem por candidata). */
+/** 0511: primeiros QUATRO grupos do questionário original (eram 8, antes 20), para permitir a retomada de links antigos; frases na ordem D, I, S, C (a tela sorteia a ordem por candidata). */
 export const DISC: { enunciado: string; frases: [string, string, string, string] }[] = [
   { enunciado: "Eu sou uma pessoa que…", frases: ["Decide rápido", "Faz amizade com facilidade", "Tem paciência com as pessoas", "Faz as coisas com capricho"] },
   { enunciado: "Eu sou uma pessoa que…", frases: ["Gosta de desafio e de metas", "Adora conversar e contar novidades", "Prefere uma rotina tranquila", "Confere tudo antes de entregar"] },
   { enunciado: "Eu sou uma pessoa que…", frases: ["Fala o que pensa, direto", "Anima o ambiente onde está", "É leal a quem confia", "Segue regras e combinados à risca"] },
   { enunciado: "Eu sou uma pessoa que…", frases: ["Não gosta de perder", "Gosta de ser notada", "Evita brigas e discussões", "Gosta de entender os detalhes"] },
-  { enunciado: "Eu sou uma pessoa que…", frases: ["Toma a frente quando ninguém decide", "Convence os outros com facilidade", "Ajuda sem precisar que peçam", "Anota tudo para não esquecer"] },
-  { enunciado: "Eu sou uma pessoa…", frases: ["Determinada, vai até o fim", "Otimista, vê o lado bom", "Calma, mesmo sob pressão", "Organizada com suas coisas"] },
-  { enunciado: "Quando recebo uma novidade, eu…", frases: ["Já penso em como aproveitar", "Conto logo para as amigas", "Espero para ver se é boa mesmo", "Pesquiso antes de opinar"] },
-  { enunciado: "Num grupo de trabalho, eu…", frases: ["Lidero e divido as tarefas", "Animo e uno o grupo", "Faço a minha parte sem reclamar", "Garanto que tudo saia certo"] },
 ];
 
 /** 0427: só aparece para quem passou na análise automática (teste + Assertiva) — o link dos documentos já existe. */

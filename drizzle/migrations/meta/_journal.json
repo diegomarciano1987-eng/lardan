@@ -3578,6 +3578,20 @@
       "when": 1796928807750,
       "tag": "0510_0510_peca_pronta",
       "breakpoints": true
+    },
+    {
+      "idx": 511,
+      "version": "7",
+      "when": 1796929710079,
+      "tag": "0511_0511_captacao_destravada",
+      "breakpoints": true
+    },
+    {
+      "idx": 512,
+      "version": "7",
+      "when": 1796929724632,
+      "tag": "0512_0512_captacao_score_reavaliar",
+      "breakpoints": true
     }
   ]
 }

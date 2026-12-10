@@ -75,7 +75,7 @@ beforeAll(async () => {
 });
 
 describe("0435: documentos → conferência automática → contrato → montagem", () => {
-  test("enviar as 4 fotos põe a candidata na fila de conferência, com os 4 arquivos", async () => {
+  test("enviar as 3 fotos põe a candidata na fila de conferência, com os 3 arquivos", async () => {
     const l = await leadSite();
     expect((await naLista(l))?.fase).toBe("documentos");
     await enviarDocumentosCandidata(l);
@@ -85,7 +85,7 @@ describe("0435: documentos → conferência automática → contrato → montage
     await adm.unsafe(`update public.captacao_esteira set proxima_em = now() + interval '1 hour' where lead_id <> $1 and proxima_em <= now()`, [l]);
     const item = (await pegar()).find((x) => x.lead === l);
     expect(item?.etapa).toBe("conferir");
-    expect(item?.docs.length).toBe(4);
+    expect(item?.docs.length).toBe(3);
     // pega uma vez só: fica reservada por 5 minutos
     expect((await pegar()).some((x) => x.lead === l)).toBe(false);
   });
@@ -105,7 +105,7 @@ describe("0435: documentos → conferência automática → contrato → montage
     expect((await pegar()).some((x) => x.lead === l)).toBe(false);
   });
 
-  test("pessoa confere os 4 na ficha depois da revisão: segue sozinha para o contrato", async () => {
+  test("pessoa confere os 3 na ficha depois da revisão: segue sozinha para o contrato", async () => {
     const l = await leadSite();
     await enviarDocumentosCandidata(l);
     await rpcServico("captacao_esteira_ia_registrar", { _lead: l, _resultado: "revisao", _modelo: "teste", _ia: { resultado: "revisao", motivos: ["x"] } });
@@ -113,12 +113,12 @@ describe("0435: documentos → conferência automática → contrato → montage
     expect((await esteira(l)).etapa).toBe("contrato");
   });
 
-  test("conferência aprovada: 4 documentos conferidos, cadastro nasce escondido da montagem, contrato pendente e assinatura liberam a tela Aprovadas", async () => {
+  test("conferência aprovada: 3 documentos conferidos, cadastro nasce escondido da montagem, contrato pendente e assinatura liberam a tela Aprovadas", async () => {
     const l = await leadSite();
     await enviarDocumentosCandidata(l);
     const r = await rpcServico<string>("captacao_esteira_ia_registrar", { _lead: l, _resultado: "aprovado", _modelo: "teste", _ia: { resultado: "aprovado", motivos: [] } });
     expect(r.dados).toBe("contrato");
-    expect((await um<{ n: number }>(`select count(*)::int n from public.candidatura_documentos where lead_id=$1 and situacao='conferido'`, [l])).n).toBe(4);
+    expect((await um<{ n: number }>(`select count(*)::int n from public.candidatura_documentos where lead_id=$1 and situacao='conferido'`, [l])).n).toBe(3);
 
     const conv = await rpcServico<{ party_id: string; novo: boolean; contrato_assinado: string | null }>("captacao_esteira_converter", { _lead: l });
     expect(conv.erro).toBeNull();

@@ -391,3 +391,12 @@
 - [x] Só o Master reabre acerto finalizado, com motivo e registro no histórico (resposta do Diego 10/12).
 - [x] PDV: colaboradoras entram com código de acesso + senha na loja liberada; quem já está no sistema abre sem senha.
 - [x] Testes, prints e provas.
+
+## 10/12 — Captação destravada (0511)
+- [x] Entrada do teste leve, DISC de 8 para 4 telas.
+- [x] 3 fotos (sem frente da casa); comprovante em nome de outra pessoa só avisa; conferência só segura por nome/CPF.
+- [x] Score mínimo 18–31 anos: 690 → 500 (resposta do Diego 10/12).
+- [x] Reavaliar as candidatas do site paradas só pelo score (resposta do Diego 10/12).
+- [ ] Publicar — aguarda o Diego.
+- [ ] Modelo da Lara no WhatsApp ainda fala em 4 fotos e frente da casa — aguarda o Diego dizer se mando o texto novo para aprovação da Meta.
+- [ ] 14 aprovadas paradas na conferência de documentos pela regra antiga — aguarda o Diego dizer se reconfiro pela regra nova (sai contrato para quem passar).

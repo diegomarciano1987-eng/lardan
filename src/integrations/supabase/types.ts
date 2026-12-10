@@ -25485,6 +25485,10 @@ export type Database = {
       }
       captacao_decidir: { Args: { _lead: string }; Returns: Json }
       captacao_decisao_ver: { Args: { _lead: string }; Returns: Json }
+      captacao_documentos_exigidos: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
       captacao_envio_definir: {
         Args: { _lead: string; _modo: string; _nota?: string; _rep?: string }
         Returns: Json
@@ -25546,6 +25550,7 @@ export type Database = {
         Args: { _lead: string; _motivo: string }
         Returns: undefined
       }
+      captacao_score_reavaliar: { Args: { _executar?: boolean }; Returns: Json }
       catalog_margem_minima_get: {
         Args: Record<PropertyKey, never>
         Returns: number

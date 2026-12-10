@@ -18,7 +18,7 @@
  *   Captação vem do servidor, então não depende do aparelho.
  *
  * 0398 + 0440 (Diego 01/12): a etapa "Aprovação" fica entre o perfil e a maleta e quem decide é o próprio
- *   representante, na hora. O teste de perfil (8 grupos), a consulta na Assertiva e as 4 fotos dos documentos
+ *   representante, na hora. O teste de perfil (4 grupos), a consulta na Assertiva e as 3 fotos dos documentos
  *   aparecem, mas são opcionais (0481, Diego 09/12). Nada passa pelo Daniel. O servidor aprova no nome dele
  *   também na entrega da maleta (rep_maleta_repassar) e registra o que foi pulado; só a reprovada não recebe.
  */
@@ -643,9 +643,9 @@ export function GateAprovacao({ rep, leadId, nome, whatsapp, onLiberada, onFecha
         {s.documentos_token && !s.documentos_enviados && (
           <div className="rounded-xl border border-border p-3 text-sm">
             <p className="font-medium">Documentos</p>
-            <p className="mt-1 text-muted-foreground">As 4 fotos ainda não chegaram: documento com foto, comprovante de residência, selfie com o documento e a frente da casa. Não trava a maleta; ela pode mandar agora ou depois pelo link.</p>
+            <p className="mt-1 text-muted-foreground">As 3 fotos ainda não chegaram: documento com foto, comprovante de residência e selfie com o documento. Não trava a maleta; ela pode mandar agora ou depois pelo link.</p>
             <div className="mt-2 grid grid-cols-2 gap-2">
-              <a href={waLink(whatsapp, `Olá, ${primeiro}! Seu cadastro na Lardan foi aprovado. Envie por este link as 4 fotos (documento com foto, comprovante de residência, selfie com o documento e a frente da sua casa): ${linkDocs(s.documentos_token)}`)}
+              <a href={waLink(whatsapp, `Olá, ${primeiro}! Seu cadastro na Lardan foi aprovado. Envie por este link as 3 fotos (documento com foto, comprovante de residência e selfie com o documento): ${linkDocs(s.documentos_token)}`)}
                 target="_blank" rel="noreferrer" className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-border px-2 text-sm"><MessageCircle className="size-4" /> WhatsApp</a>
               <a href={linkDocs(s.documentos_token)} target="_blank" rel="noreferrer" className="flex min-h-11 items-center justify-center rounded-xl border border-border px-2 text-sm">Fazer aqui com ela</a>
             </div>
@@ -724,15 +724,15 @@ export function GateAprovacao({ rep, leadId, nome, whatsapp, onLiberada, onFecha
       </section>
 
       <section className="space-y-2 rounded-xl border border-border p-3" aria-label="Documentos">
-        <div className="flex items-center justify-between gap-2"><p className="text-sm font-medium">3 · Documentos (4 fotos)</p>{selo(s.documentos_enviados ? "Recebidos" : "Opcional")}</div>
+        <div className="flex items-center justify-between gap-2"><p className="text-sm font-medium">3 · Documentos (3 fotos)</p>{selo(s.documentos_enviados ? "Recebidos" : "Opcional")}</div>
         {s.documentos_enviados ? (
-          <p className="text-xs text-muted-foreground">As 4 fotos chegaram.</p>
+          <p className="text-xs text-muted-foreground">As 3 fotos chegaram.</p>
         ) : (
           <>
-            <p className="text-xs text-muted-foreground">Documento com foto, comprovante de residência, selfie com o documento e a frente da casa. Dá para mandar depois da maleta.</p>
+            <p className="text-xs text-muted-foreground">Documento com foto, comprovante de residência e selfie com o documento. Dá para mandar depois da maleta.</p>
             {docs ? (
               <div className="grid grid-cols-2 gap-2">
-                <a href={waLink(whatsapp, `Olá, ${primeiro}! Falta só um passo na Lardan: envie por este link as 4 fotos (documento com foto, comprovante de residência, selfie com o documento e a frente da sua casa): ${linkDocs(docs)}`)}
+                <a href={waLink(whatsapp, `Olá, ${primeiro}! Falta só um passo na Lardan: envie por este link as 3 fotos (documento com foto, comprovante de residência e selfie com o documento): ${linkDocs(docs)}`)}
                   target="_blank" rel="noreferrer" className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-border px-2 text-sm"><MessageCircle className="size-4" /> WhatsApp</a>
                 <a href={linkDocs(docs)} target="_blank" rel="noreferrer" className="flex min-h-11 items-center justify-center rounded-xl bg-primary px-2 text-sm font-semibold text-primary-foreground">Fazer aqui com ela</a>
               </div>

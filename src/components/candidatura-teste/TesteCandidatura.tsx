@@ -1,6 +1,6 @@
 /**
  * Teste de candidatura (0284) — o que a candidata vê, celular primeiro.
- * Início (autorização) → Parte 1 Seu dia a dia → Parte 2 Como você se organiza → Parte 3 Perfil (8 grupos) → Final.
+ * Início (autorização) → Parte 1 Seu dia a dia → Parte 2 Como você se organiza → Parte 3 Perfil (4 grupos) → Final.
  * Salva a cada tela no servidor; o mesmo link retoma de onde parou. Pontos, cores e riscos nunca aparecem aqui.
  */
 import * as React from "react";
@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { GrupoDisc } from "./GrupoDisc";
 import { respostaDiscCompleta, type EscolhaDisc } from "@/lib/candidatura-teste/disc-selecao";
 import {
-  ACEITE_TEXTO, DISC, ESCALA, FINAL_TEXTO, FINAL_TEXTO_SEM_DOCUMENTOS, FRASES, ORGANIZACAO, PARTE1, PARTE2_ABERTURA, RESTRICAO, SITE,
+  ACEITE_DETALHE, ACEITE_RESUMO, ACEITE_TEXTO, DISC, ESCALA, FINAL_TEXTO, FINAL_TEXTO_SEM_DOCUMENTOS, FRASES, ORGANIZACAO, PARTE1, PARTE2_ABERTURA, RESTRICAO, SITE,
   type Opcao, type RespostaDisc, type Respostas,
 } from "@/lib/candidatura-teste/perguntas";
 
@@ -102,11 +102,14 @@ export function TesteCandidatura({ token, novaAba = false }: { token: string; no
   if (tela.tipo === "inicio") {
     corpo = (
       <div className="space-y-5">
-        <h1 className="text-2xl text-foreground">Vamos conhecer você melhor</h1>
-        <p className="text-base leading-relaxed text-muted-foreground">São 3 partes. A última tem 8 grupos de frases. Tudo fica salvo a cada tela: se precisar parar, é só abrir este mesmo link depois.</p>
+        <h1 className="text-2xl text-foreground">Vamos conhecer o seu perfil para liberar a sua maleta</h1>
+        <p className="text-base leading-relaxed text-muted-foreground">São 3 partes rápidas, só de tocar: leva uns 3 minutos no celular e não tem resposta certa ou errada. Tudo fica salvo: se precisar parar, é só abrir este mesmo link depois.</p>
         <label className="flex items-start gap-3 rounded-xl border border-border bg-card p-4 text-sm text-foreground">
           <input type="checkbox" className="mt-0.5 size-5 shrink-0" checked={aceite} onChange={(e) => setAceite(e.target.checked)} />
-          {ACEITE_TEXTO}
+          <span>
+            {ACEITE_RESUMO}
+            <span className="mt-1 block text-xs text-muted-foreground">{ACEITE_DETALHE}</span>
+          </span>
         </label>
         <Avancar disabled={!aceite || busy} busy={busy} onClick={async () => { if (await salvar(1, {}, { aceite: ACEITE_TEXTO })) setTela({ tipo: "p1" }); }}>Começar</Avancar>
       </div>
@@ -116,11 +119,6 @@ export function TesteCandidatura({ token, novaAba = false }: { token: string; no
     corpo = (
       <div className="space-y-7">
         <h1 className="text-2xl text-foreground">Parte 1 · Seu dia a dia</h1>
-        <label className="grid gap-2">
-          <span className="text-base font-semibold text-foreground">Onde você trabalha? (empresa e função)</span>
-          <input value={r.local_trabalho ?? ""} onChange={(e) => set("local_trabalho", e.target.value)} maxLength={200}
-            className="min-h-11 rounded-xl border border-border bg-background px-4 text-base" placeholder="Ex.: Mercado Bom Preço, caixa" />
-        </label>
         <Escolha titulo={PARTE1.contatos_semana.pergunta} opcoes={PARTE1.contatos_semana.opcoes} valor={r.contatos_semana} onChange={(v) => set("contatos_semana", v)} />
         <Escolha titulo={PARTE1.publico_feminino.pergunta} opcoes={PARTE1.publico_feminino.opcoes} valor={r.publico_feminino} onChange={(v) => set("publico_feminino", v)} />
         <fieldset className="space-y-2">
@@ -141,6 +139,12 @@ export function TesteCandidatura({ token, novaAba = false }: { token: string; no
         <Escolha titulo={PARTE1.contatos_whatsapp.pergunta} opcoes={PARTE1.contatos_whatsapp.opcoes} valor={r.contatos_whatsapp} onChange={(v) => set("contatos_whatsapp", v)} />
         <Escolha titulo={SITE.experiencia_venda.pergunta} opcoes={SITE.experiencia_venda.opcoes} valor={r.experiencia_venda} onChange={(v) => set("experiencia_venda", v)} />
         <Escolha titulo={SITE.horas_semana.pergunta} opcoes={SITE.horas_semana.opcoes} valor={r.horas_semana} onChange={(v) => set("horas_semana", v)} />
+        {/* 0511: a única pergunta de digitar fica por último; a parte começa só com toques */}
+        <label className="grid gap-2">
+          <span className="text-base font-semibold text-foreground">Onde você trabalha hoje?</span>
+          <input value={r.local_trabalho ?? ""} onChange={(e) => set("local_trabalho", e.target.value)} maxLength={200}
+            className="min-h-11 rounded-xl border border-border bg-background px-4 text-base" placeholder="Ex.: caixa no Mercado Bom Preço, ou em casa" />
+        </label>
         <Avancar disabled={!ok || busy} busy={busy} onClick={async () => {
           const patch: Partial<Respostas> = { local_trabalho: r.local_trabalho?.trim(), contatos_semana: r.contatos_semana, publico_feminino: r.publico_feminino, onde_pretende_vender: r.onde_pretende_vender, contatos_whatsapp: r.contatos_whatsapp, experiencia_venda: r.experiencia_venda, horas_semana: r.horas_semana };
           if (await salvar(2, patch)) setTela({ tipo: "p2" });
@@ -219,7 +223,7 @@ export function TesteCandidatura({ token, novaAba = false }: { token: string; no
             <a href={`/documentos/${documentos}`} {...(novaAba ? { target: "_blank", rel: "noreferrer" } : {})} className="flex min-h-12 w-full items-center justify-center rounded-xl bg-primary px-4 text-base font-semibold text-primary-foreground">
               Enviar meus documentos
             </a>
-            <p className="text-xs text-muted-foreground">4 fotos: documento com foto, comprovante de residência, selfie com o documento e a frente da casa. Leva uns 5 minutos.</p>
+            <p className="text-xs text-muted-foreground">3 fotos: documento com foto, comprovante de residência e selfie com o documento. Leva uns 3 minutos.</p>
           </div>
         )}
       </div>

@@ -68,8 +68,8 @@ export function calcular(
   const rp = Math.min(100, rp_base + (opts.ajuste ? p.ajuste_rp : 0));
   const rp_faixa = faixa(rp, p.faixas.rp_alta, p.faixas.rp_media);
 
-  // Resultados concluídos conservam o tamanho do instrumento usado (8 ou 20).
-  const grupos = disc.length === DISC.length ? DISC.length : 20;
+  // Resultados concluídos conservam o tamanho do instrumento usado (4, 8 ou 20).
+  const grupos = disc.length === DISC.length || disc.length === 8 ? disc.length : 20;
   const bruto = discBruto(disc);
   const x = { ...bruto };
   for (const fator of FATORES) x[fator] *= 20 / grupos;

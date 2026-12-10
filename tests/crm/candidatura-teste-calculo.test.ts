@@ -61,7 +61,7 @@ describe("DISC curto de 8 grupos", () => {
     ...Array.from({ length: 3 }, () => ({ mais: "S", menos: "D" }) as RespostaDisc),
   ];
   const r = calcular(respostas, curto, PADRAO);
-  test("o instrumento tem 8 grupos", () => expect(DISC.length).toBe(8));
+  test("resultado antigo de 8 grupos continua na escala de 8", () => expect(curto.length).toBe(8));
   test("guarda a contagem real das 16 marcações", () => expect(r.disc).toEqual({ D: -3, I: 5, S: 3, C: -5 }));
   test("percentual na mesma escala do teste de 20 grupos", () => expect(r.disc_pct).toEqual({ D: 31.25, I: 81.25, S: 68.75, C: 18.75 }));
   test("perfil principal e secundário", () => { expect(r.disc_principal).toBe("I"); expect(r.disc_perfil).toBe("I+S"); });
@@ -82,5 +82,26 @@ describe("DISC curto de 8 grupos", () => {
     expect(antigo.disc).toEqual({ D: -5, I: -5, S: 4, C: 6 });
     expect(antigo.av).toBe(41); expect(antigo.ipl).toBe(55.4);
     expect(calcular(respostas, disc, PADRAO, { discInicio: "2026-11-11T10:00:00Z", discFim: "2026-11-11T10:02:00Z" }).alertas).not.toContain("disc_rapido");
+  });
+});
+
+// 0511 (Diego, 10/12/2026): DISC de 4 telas. Resultados de 8 e de 20 grupos continuam como estavam.
+describe("DISC de 4 grupos", () => {
+  const quatro: RespostaDisc[] = [
+    { mais: "I", menos: "C" }, { mais: "I", menos: "C" }, { mais: "S", menos: "D" }, { mais: "I", menos: "D" },
+  ];
+  const r = calcular(respostas, quatro, PADRAO);
+  test("o instrumento tem 4 grupos", () => expect(DISC.length).toBe(4));
+  test("guarda a contagem real das 8 marcações", () => expect(r.disc).toEqual({ D: -2, I: 3, S: 1, C: -2 }));
+  test("percentual na mesma escala do teste de 20 grupos", () => expect(r.disc_pct).toEqual({ D: 25, I: 87.5, S: 62.5, C: 25 }));
+  test("perfil principal e secundário", () => { expect(r.disc_principal).toBe("I"); expect(r.disc_perfil).toBe("I+S"); });
+  test("4 respostas completas não geram alerta de grupo sem resposta", () => expect(r.alertas).not.toContain("disc_incompleto"));
+  test("faltando um dos 4 grupos gera o alerta", () => {
+    expect(calcular(respostas, [...quatro.slice(0, 3), null], PADRAO).alertas).toContain("disc_incompleto");
+  });
+  test("preenchimento rápido: limite proporcional de 24 s", () => {
+    const em = (s: number) => calcular(respostas, quatro, PADRAO, { discInicio: "2026-12-10T10:00:00Z", discFim: new Date(Date.parse("2026-12-10T10:00:00Z") + s * 1000).toISOString() }).alertas;
+    expect(em(23)).toContain("disc_rapido");
+    expect(em(24)).not.toContain("disc_rapido");
   });
 });

@@ -176,7 +176,7 @@ function ListaRemessas({ rep, remessas }: { rep: string; remessas: RepRemessa[] 
   );
 }
 
-function Checklist({ rep, remessa }: { rep: string; remessa: string }) {
+export function Checklist({ rep, remessa }: { rep: string; remessa: string }) {
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ["rep", rep, "remessa-info", remessa], queryFn: () => repRemessaInformacoes(rep, remessa) });
   const marcar = useMutation({

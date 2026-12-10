@@ -25,7 +25,11 @@ import { DevolverEmpresaRep, useDevolucoesRep } from "@/components/representante
 import { AssinaturaDigital } from "@/components/representante/AssinaturaDigital";
 import { maletaJaTemNaRemessa, promissoriasPendentesRep } from "@/lib/rep-assinaturas";
 
-export function MaletasRepresentante({ rep, onRepasse }: { rep: string; onRepasse?: (r: { partyId: string; nome: string; nova: boolean }) => void }) {
+export function MaletasRepresentante({ rep, onRepasse, semPromissoriasPendentes = false }: {
+  rep: string; onRepasse?: (r: { partyId: string; nome: string; nova: boolean }) => void;
+  /** 0513 (projeto do Daniel): na tela Maletas a lista "Promissórias para assinar" sai; cada maleta segue com a sua promissória no cartão. */
+  semPromissoriasPendentes?: boolean;
+}) {
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ["rep", rep, "maletas"], queryFn: () => maletasDoRepresentante(rep) });
   const recarregar = () => {
@@ -70,7 +74,7 @@ export function MaletasRepresentante({ rep, onRepasse }: { rep: string; onRepass
   return (
     <div className="space-y-6">
       {/* 0421: maleta repassada nunca perde a promissória — fica aqui, com o nome da nova consultora, até assinar */}
-      <PromissoriasPendentes rep={rep} destaque={destaque} />
+      {!semPromissoriasPendentes && <PromissoriasPendentes rep={rep} destaque={destaque} />}
       {vazio && (
         <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
           Nenhuma maleta com você agora. Quando a empresa enviar uma maleta da remessa para você, ela aparece aqui.

@@ -3592,6 +3592,13 @@
       "when": 1796929724632,
       "tag": "0512_0512_captacao_score_reavaliar",
       "breakpoints": true
+    },
+    {
+      "idx": 513,
+      "version": "7",
+      "when": 1796930314376,
+      "tag": "0513_app_representante_semana",
+      "breakpoints": true
     }
   ]
 }

@@ -50,8 +50,9 @@ export function SiteHeader({ branded = false }: { branded?: boolean }) {
         setRolou(true);
         return;
       }
-      // Fundo aparece somente ao chegar na terceira seção da página.
-      const limiar = window.innerHeight * 2;
+      // Na home, o fundo do menu aparece assim que a abertura começa a sair
+      // (o conteúdo passa por baixo do menu e precisa de contraste).
+      const limiar = window.innerHeight * 0.55;
       setRolou(window.scrollY > limiar);
     };
     medir();
@@ -72,7 +73,7 @@ export function SiteHeader({ branded = false }: { branded?: boolean }) {
               !isHome
                 ? "top-0 border-b border-foreground/10 bg-background/70 shadow-[0_18px_46px_-38px_color-mix(in_oklab,var(--foreground)_30%,transparent)] backdrop-blur-xl"
                 : rolou
-                ? "top-0 border-b border-foreground/10 bg-background/35 shadow-[0_18px_46px_-38px_color-mix(in_oklab,var(--foreground)_30%,transparent)] backdrop-blur-xl"
+                ? "top-0 border-b border-foreground/10 bg-background/85 shadow-[0_18px_46px_-38px_color-mix(in_oklab,var(--foreground)_30%,transparent)] backdrop-blur-xl"
                 : "top-6 border-b border-transparent"
             }`
       }`}

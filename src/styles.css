@@ -2179,3 +2179,166 @@ body.consultora-glass-active:not(.consultora-glass-light-active) {
  .rel-central th:empty { display: none; }
  .rel-central .truncate { white-space: normal; overflow: visible; max-width: none; }
 }
+
+/* ---------------------------------------------------------------------------
+   Página inicial (home premium). Entrada da abertura em CSS (sem piscar antes
+   da hidratação); o restante do movimento é GSAP em components/site/home.
+   Tudo para com "reduzir movimento".
+--------------------------------------------------------------------------- */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+
+@keyframes home-sobe {
+  from { transform: translate3d(0, 108%, 0) rotate(2.5deg); }
+  to { transform: none; }
+}
+@keyframes home-aparece {
+  from { opacity: 0; transform: translate3d(0, 22px, 0); filter: blur(8px); }
+  to { opacity: 1; transform: none; filter: blur(0); }
+}
+@keyframes home-abre {
+  from { clip-path: inset(100% 0 0 0 round 999px 999px 0 0); }
+  to { clip-path: inset(0 0 0 0 round 999px 999px 0 0); }
+}
+@keyframes home-zoom {
+  from { transform: scale(1.22); }
+  to { transform: scale(1.02); }
+}
+@keyframes home-corre {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-50%, 0, 0); }
+}
+@keyframes home-luz {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); opacity: 0.85; }
+  50% { transform: translate3d(-3%, 2%, 0) scale(1.06); opacity: 1; }
+}
+
+.home-linha {
+  display: block;
+  overflow: hidden;
+  padding-bottom: 0.08em;
+  margin-bottom: -0.08em;
+}
+.home-linha > span {
+  display: inline-block;
+  animation: home-sobe 1.3s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: var(--d, 0s);
+}
+.home-entra {
+  animation: home-aparece 1.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: var(--d, 0s);
+}
+.home-arco {
+  border-radius: 999px 999px 0 0;
+}
+.home-revela {
+  animation: home-abre 1.6s cubic-bezier(0.77, 0, 0.18, 1) both;
+  animation-delay: var(--d, 0s);
+}
+.home-zoom-entrada {
+  animation: home-zoom 2.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.home-abertura-luz {
+  background:
+    radial-gradient(60% 55% at 78% 30%, oklch(0.93 0.035 40 / 0.75), transparent 70%),
+    radial-gradient(40% 40% at 12% 88%, oklch(0.95 0.02 70 / 0.9), transparent 70%);
+  animation: home-luz 14s ease-in-out infinite;
+}
+.home-marquee {
+  animation: home-corre 38s linear infinite;
+}
+
+.home-capitulo {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  font-size: 0.6875rem;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+.home-capitulo > span {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-style: italic;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--primary);
+}
+.home-capitulo::after {
+  content: "";
+  height: 1px;
+  width: 3rem;
+  background: currentColor;
+  opacity: 0.4;
+}
+.home-capitulo-claro {
+  color: var(--trust-muted);
+}
+.home-capitulo-claro > span {
+  color: var(--rose);
+}
+
+.home-link-linha {
+  position: relative;
+  padding-bottom: 0.35rem;
+}
+.home-link-linha::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 1px;
+  background: currentColor;
+  transform-origin: right;
+  transition: transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.home-link-linha:hover::after {
+  transform: scaleX(0);
+}
+
+/* grão de filme nas folhas escuras: textura, não enfeite */
+.home-grao {
+  opacity: 0.09;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+
+.home-trilho-celular {
+  scrollbar-width: none;
+}
+.home-trilho-celular::-webkit-scrollbar {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .home-cat {
+    flex: 1 1 0;
+    transition: flex-grow 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .home-cats:hover .home-cat:hover {
+    flex-grow: 2.2;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-linha > span,
+  .home-entra,
+  .home-revela,
+  .home-zoom-entrada,
+  .home-abertura-luz,
+  .home-marquee {
+    animation: none !important;
+  }
+}

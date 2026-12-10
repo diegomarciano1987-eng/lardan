@@ -158,6 +158,7 @@ import { Route as ApiPublicComprasSincronizarNotasRouteImport } from './routes/a
 import { Route as ApiPublicCorreiosRastrearRouteImport } from './routes/api/public/correios/rastrear'
 import { Route as ApiPublicFiscalProcessarRouteImport } from './routes/api/public/fiscal/processar'
 import { Route as ApiPublicFocusWebhookRouteImport } from './routes/api/public/focus/webhook'
+import { Route as ApiPublicHomeFotoIdRouteImport } from './routes/api/public/home-foto.$id'
 import { Route as ApiPublicLaraProcessarRouteImport } from './routes/api/public/lara/processar'
 import { Route as ApiPublicMidiaIdRouteImport } from './routes/api/public/midia.$id'
 import { Route as ApiPublicRedeLocalizarRouteImport } from './routes/api/public/rede/localizar'
@@ -1016,6 +1017,11 @@ const ApiPublicFocusWebhookRoute = ApiPublicFocusWebhookRouteImport.update({
   path: '/api/public/focus/webhook',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicHomeFotoIdRoute = ApiPublicHomeFotoIdRouteImport.update({
+  id: '/api/public/home-foto/$id',
+  path: '/api/public/home-foto/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicLaraProcessarRoute = ApiPublicLaraProcessarRouteImport.update({
   id: '/api/public/lara/processar',
   path: '/api/public/lara/processar',
@@ -1271,6 +1277,7 @@ export interface FileRoutesByFullPath {
   '/api/public/correios/rastrear': typeof ApiPublicCorreiosRastrearRoute
   '/api/public/fiscal/processar': typeof ApiPublicFiscalProcessarRoute
   '/api/public/focus/webhook': typeof ApiPublicFocusWebhookRoute
+  '/api/public/home-foto/$id': typeof ApiPublicHomeFotoIdRoute
   '/api/public/lara/processar': typeof ApiPublicLaraProcessarRoute
   '/api/public/midia/$id': typeof ApiPublicMidiaIdRoute
   '/api/public/rede/localizar': typeof ApiPublicRedeLocalizarRoute
@@ -1438,6 +1445,7 @@ export interface FileRoutesByTo {
   '/api/public/correios/rastrear': typeof ApiPublicCorreiosRastrearRoute
   '/api/public/fiscal/processar': typeof ApiPublicFiscalProcessarRoute
   '/api/public/focus/webhook': typeof ApiPublicFocusWebhookRoute
+  '/api/public/home-foto/$id': typeof ApiPublicHomeFotoIdRoute
   '/api/public/lara/processar': typeof ApiPublicLaraProcessarRoute
   '/api/public/midia/$id': typeof ApiPublicMidiaIdRoute
   '/api/public/rede/localizar': typeof ApiPublicRedeLocalizarRoute
@@ -1609,6 +1617,7 @@ export interface FileRoutesById {
   '/api/public/correios/rastrear': typeof ApiPublicCorreiosRastrearRoute
   '/api/public/fiscal/processar': typeof ApiPublicFiscalProcessarRoute
   '/api/public/focus/webhook': typeof ApiPublicFocusWebhookRoute
+  '/api/public/home-foto/$id': typeof ApiPublicHomeFotoIdRoute
   '/api/public/lara/processar': typeof ApiPublicLaraProcessarRoute
   '/api/public/midia/$id': typeof ApiPublicMidiaIdRoute
   '/api/public/rede/localizar': typeof ApiPublicRedeLocalizarRoute
@@ -1780,6 +1789,7 @@ export interface FileRouteTypes {
     | '/api/public/correios/rastrear'
     | '/api/public/fiscal/processar'
     | '/api/public/focus/webhook'
+    | '/api/public/home-foto/$id'
     | '/api/public/lara/processar'
     | '/api/public/midia/$id'
     | '/api/public/rede/localizar'
@@ -1947,6 +1957,7 @@ export interface FileRouteTypes {
     | '/api/public/correios/rastrear'
     | '/api/public/fiscal/processar'
     | '/api/public/focus/webhook'
+    | '/api/public/home-foto/$id'
     | '/api/public/lara/processar'
     | '/api/public/midia/$id'
     | '/api/public/rede/localizar'
@@ -2117,6 +2128,7 @@ export interface FileRouteTypes {
     | '/api/public/correios/rastrear'
     | '/api/public/fiscal/processar'
     | '/api/public/focus/webhook'
+    | '/api/public/home-foto/$id'
     | '/api/public/lara/processar'
     | '/api/public/midia/$id'
     | '/api/public/rede/localizar'
@@ -2216,6 +2228,7 @@ export interface RootRouteChildren {
   ApiPublicCorreiosRastrearRoute: typeof ApiPublicCorreiosRastrearRoute
   ApiPublicFiscalProcessarRoute: typeof ApiPublicFiscalProcessarRoute
   ApiPublicFocusWebhookRoute: typeof ApiPublicFocusWebhookRoute
+  ApiPublicHomeFotoIdRoute: typeof ApiPublicHomeFotoIdRoute
   ApiPublicLaraProcessarRoute: typeof ApiPublicLaraProcessarRoute
   ApiPublicMidiaIdRoute: typeof ApiPublicMidiaIdRoute
   ApiPublicRedeLocalizarRoute: typeof ApiPublicRedeLocalizarRoute
@@ -3275,6 +3288,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicFocusWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/home-foto/$id': {
+      id: '/api/public/home-foto/$id'
+      path: '/api/public/home-foto/$id'
+      fullPath: '/api/public/home-foto/$id'
+      preLoaderRoute: typeof ApiPublicHomeFotoIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/lara/processar': {
       id: '/api/public/lara/processar'
       path: '/api/public/lara/processar'
@@ -3739,6 +3759,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicCorreiosRastrearRoute: ApiPublicCorreiosRastrearRoute,
   ApiPublicFiscalProcessarRoute: ApiPublicFiscalProcessarRoute,
   ApiPublicFocusWebhookRoute: ApiPublicFocusWebhookRoute,
+  ApiPublicHomeFotoIdRoute: ApiPublicHomeFotoIdRoute,
   ApiPublicLaraProcessarRoute: ApiPublicLaraProcessarRoute,
   ApiPublicMidiaIdRoute: ApiPublicMidiaIdRoute,
   ApiPublicRedeLocalizarRoute: ApiPublicRedeLocalizarRoute,

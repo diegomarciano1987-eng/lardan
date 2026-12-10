@@ -7,9 +7,9 @@ import * as React from "react";
 import { Button } from "@/components/ui/button";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { CheckCircle2, Minus, PackageCheck, ScanBarcode } from "lucide-react";
+import { CheckCircle2, Minus, PackageCheck, RotateCcw, Save, ScanBarcode } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { acertoConferido, acertoDevolucao, acertoFechar, somarLeituras, type Conferido } from "@/lib/acertos";
+import { acertoConferido, acertoDevolucao, acertoFechar, acertoRascunhoLer, acertoRascunhoSalvar, acertoResetar, bipLocalApagar, bipLocalGravar, bipLocalLer, somarLeituras } from "@/lib/acertos";
 import { ConferidoResumo, brl } from "@/components/acertos/ConferidoResumo";
 import { NomePeca } from "@/components/NomePeca";
 import { PagamentoAcerto } from "@/components/acertos/PagamentoAcerto";
@@ -35,6 +35,15 @@ export function AcertoTela({ cycle, onClose }: { cycle: string | null; onClose: 
   const [fora, setFora] = React.useState<string | null>(null);
   const [escolha, setEscolha] = React.useState<{ codigo: string; ids: string[] } | null>(null);
   const consultaFora = React.useRef(0);
+  /** 0504: bipagem guardada (continuar depois), pergunta ao fechar e resetar */
+  const [saida, setSaida] = React.useState(false);
+  const [resetando, setResetando] = React.useState(false);
+  const [guardado, setGuardado] = React.useState<{ estado: "guardando" | "ok" | "local"; em?: string } | null>(null);
+  const [restaurada, setRestaurada] = React.useState<string | null>(null);
+  const sujoRef = React.useRef(false);
+  sujoRef.current = sujo;
+  const rascQ = useQuery({ queryKey: ["acertos", "rascunho", cycle], queryFn: () => acertoRascunhoLer(cycle ?? ""),
+    enabled: !!cycle && c?.status === "aberta" && !!c?.pode.escrever, staleTime: 0, gcTime: 0, retry: 1 });
 
   // ao abrir: passo certo e leituras já registradas
   const iniciado = React.useRef<string | null>(null);
@@ -46,7 +55,48 @@ export function AcertoTela({ cycle, onClose }: { cycle: string | null; onClose: 
     setLidas(l); setSujo(false); setConfirmar(false);
     setPasso(c.status === "fechada" ? "pagamento" : c.escaneado ? "conferido" : "bipar");
   }, [c]);
-  React.useEffect(() => { if (!cycle) { iniciado.current = null; setCodigo(""); setFora(null); setEscolha(null); } }, [cycle]);
+  React.useEffect(() => { if (!cycle) { iniciado.current = null; restaurou.current = null; setSujo(false); setCodigo(""); setFora(null); setEscolha(null); setSaida(false); setResetando(false); setGuardado(null); setRestaurada(null); } }, [cycle]);
+
+  // 0504: ao abrir um acerto ainda aberto, volta a bipagem guardada (no sistema ou neste aparelho, a mais nova)
+  const restaurou = React.useRef<string | null>(null);
+  React.useEffect(() => {
+    if (!c || !cycle || c.status !== "aberta" || !c.pode.escrever || restaurou.current === c.cycle_id) return;
+    if (!rascQ.isFetched && !rascQ.isError) return;
+    restaurou.current = c.cycle_id;
+    if (sujoRef.current) return; // já começou a bipar: não troca o que está na tela
+    const local = bipLocalLer(cycle);
+    const servidor = rascQ.data ?? null;
+    const doServidor: Record<string, number> = {};
+    for (const l of servidor?.leituras ?? []) doServidor[l.variant_id] = (doServidor[l.variant_id] ?? 0) + Number(l.qtd);
+    const usarLocal = !!local && (!servidor || local.em > servidor.salvo_em);
+    const fonte = usarLocal ? local?.lidas : servidor ? doServidor : null;
+    if (!fonte) return;
+    const max = new Map<string, number>(); const base = new Map<string, number>();
+    for (const i of c.itens) {
+      max.set(i.variant_id, (max.get(i.variant_id) ?? 0) + Math.max(Number(i.enviada) - Number(i.app), 0));
+      base.set(i.variant_id, (base.get(i.variant_id) ?? 0) + (c.escaneado ? Number(i.devolvida) : 0));
+    }
+    const nova: Record<string, number> = {};
+    for (const [v, m] of max) nova[v] = Math.min(Math.max(Math.trunc(fonte[v] ?? 0), 0), m);
+    if ([...max.keys()].every((v) => (nova[v] ?? 0) === (base.get(v) ?? 0))) { if (usarLocal) bipLocalApagar(cycle); return; }
+    const quando = new Date(usarLocal ? local?.em ?? "" : servidor?.salvo_em ?? "");
+    const total = Object.values(nova).reduce((a, n) => a + n, 0);
+    setLidas(nova); setSujo(true); setPasso("bipar");
+    setRestaurada(`Bipagem guardada em ${quando.toLocaleDateString("pt-BR")} às ${quando.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}${!usarLocal && servidor?.salvo_por ? ` por ${servidor.salvo_por}` : ""}: ${total} peça(s) já bipada(s). Continue de onde parou.`);
+  }, [c, cycle, rascQ.isFetched, rascQ.isError, rascQ.data]);
+
+  // 0504: cada bip fica guardado neste aparelho na hora e no sistema logo em seguida
+  React.useEffect(() => {
+    if (!cycle || !sujo || c?.status !== "aberta" || !c.pode.escrever) return;
+    bipLocalGravar(cycle, lidas);
+    setGuardado({ estado: "guardando" });
+    const t = window.setTimeout(() => {
+      acertoRascunhoSalvar(cycle, somarLeituras(lidas))
+        .then((r) => setGuardado({ estado: "ok", em: r.salvo_em }))
+        .catch(() => setGuardado({ estado: "local" }));
+    }, 1200);
+    return () => window.clearTimeout(t);
+  }, [lidas, sujo, cycle, c?.status, c?.pode.escrever]);
 
   // peças por variante somando as maletas (a leitura não precisa saber de qual maleta é)
   const pecas = React.useMemo(() => {
@@ -103,7 +153,7 @@ export function AcertoTela({ cycle, onClose }: { cycle: string | null; onClose: 
 
   const conferir = useMutation({
     mutationFn: () => acertoDevolucao((cycle ?? ""), somarLeituras(lidas)),
-    onSuccess: (r) => { qc.setQueryData(["acertos", "conferido", cycle], r); setSujo(false); setPasso("conferido"); void qc.invalidateQueries({ queryKey: ["acertos", "lista"] }); },
+    onSuccess: (r) => { if (cycle) bipLocalApagar(cycle); setGuardado(null); setRestaurada(null); qc.setQueryData(["acertos", "conferido", cycle], r); setSujo(false); setPasso("conferido"); void qc.invalidateQueries({ queryKey: ["acertos", "lista"] }); },
     onError: (e: Error) => toast.error(e.message),
   });
   const fechar = useMutation({
@@ -111,17 +161,48 @@ export function AcertoTela({ cycle, onClose }: { cycle: string | null; onClose: 
     onSuccess: (r) => {
       qc.setQueryData(["acertos", "conferido", cycle], r.conferido);
       toast.success(r.conferencia?.length ? "Acerto fechado e maleta conferida: as peças voltaram ao estoque." : "Acerto fechado.");
+      if (cycle) bipLocalApagar(cycle);
       setConfirmar(false); setPasso("pagamento");
       void qc.invalidateQueries({ queryKey: ["acertos"] }); void qc.invalidateQueries({ queryKey: ["rep"] }); void qc.invalidateQueries({ queryKey: ["maletas"] });
     },
     onError: (e: Error) => { toast.error(e.message); setConfirmar(false); },
   });
 
+  // 0504: fechar a tela com bipagem não conferida pergunta antes
+  const bipando = !!c && passo === "bipar" && sujo && c.status === "aberta" && c.pode.escrever;
+  const pedirFechar = () => { if (bipando) setSaida(true); else onClose(); };
+  const sairSalvando = useMutation({
+    mutationFn: () => acertoRascunhoSalvar(cycle ?? "", somarLeituras(lidas)),
+    onSuccess: (r) => { toast.success(`Bipagem guardada: ${r.pecas} peça(s). Abra este acerto de novo para continuar.`); setSaida(false); onClose(); },
+    onError: () => toast.error("Sem conexão para guardar no sistema. A bipagem está guardada neste aparelho: tente de novo antes de fechar."),
+  });
+  /** descarta só o que ainda não foi conferido: volta ao que já estava gravado */
+  const sairPerdendo = useMutation({
+    mutationFn: () => {
+      const gravado: Record<string, number> = {};
+      for (const i of c?.itens ?? []) if (c?.escaneado) gravado[i.variant_id] = (gravado[i.variant_id] ?? 0) + Number(i.devolvida);
+      return acertoRascunhoSalvar(cycle ?? "", somarLeituras(gravado));
+    },
+    onSettled: () => { if (cycle) bipLocalApagar(cycle); setSaida(false); onClose(); },
+  });
+  const resetar = useMutation({
+    mutationFn: () => acertoResetar(cycle ?? ""),
+    onSuccess: (r) => {
+      if (cycle) bipLocalApagar(cycle);
+      qc.setQueryData(["acertos", "conferido", cycle], r);
+      const zero: Record<string, number> = {}; for (const i of r.itens) zero[i.variant_id] = 0;
+      setLidas(zero); setSujo(false); setResetando(false); setGuardado(null); setRestaurada(null); setFora(null); setEscolha(null); setPasso("bipar");
+      toast.success("Acerto resetado: a bipagem voltou ao zero.");
+      void qc.invalidateQueries({ queryKey: ["acertos", "lista"] }); campo.current?.focus();
+    },
+    onError: (e: Error) => { toast.error(e.message); setResetando(false); },
+  });
+
   const passos: [Passo, string][] = [["bipar", "1. Bipar"], ["conferido", "2. Conferido"], ["pagamento", "3. Pagamento"]];
   const somenteLeitura = !!c && !c.pode.escrever;
 
   return (
-    <Dialog open={!!cycle} onOpenChange={(o) => { if (!o) onClose(); }}>
+    <Dialog open={!!cycle} onOpenChange={(o) => { if (!o) pedirFechar(); }}>
       <DialogContent className="max-h-[96dvh] w-[calc(100%-1rem)] max-w-2xl min-w-0 grid-cols-[minmax(0,1fr)] overflow-x-hidden overflow-y-auto p-3 sm:p-6">
         <DialogHeader className="min-w-0 pr-6 text-left">
           <DialogTitle className="break-words leading-snug">Acerto · {c?.consultora ?? "…"}</DialogTitle>
@@ -133,6 +214,23 @@ export function AcertoTela({ cycle, onClose }: { cycle: string | null; onClose: 
 
         {!c ? <p className="text-sm text-muted-foreground">{q.isLoading ? "Abrindo o acerto…" : q.error ? (q.error as Error).message : ""}</p> : (
           <div className="space-y-4">
+            {saida && (
+              <div role="alertdialog" aria-label="Fechar o acerto" data-testid="acerto-sair" className="space-y-3 rounded-lg border-2 border-primary p-3 text-sm">
+                <p className="font-semibold">Você já bipou {voltaram} peça(s) e ainda não conferiu. O que fazer com essa bipagem?</p>
+                <div className="grid gap-2 sm:grid-cols-3">
+                  <Button type="button" data-testid="btn-sair-salvar" disabled={sairSalvando.isPending || sairPerdendo.isPending} onClick={() => sairSalvando.mutate()}
+                    className="h-auto whitespace-normal rounded-lg bg-primary px-3 py-3 font-semibold text-primary-foreground disabled:opacity-50">
+                    <Save aria-hidden className="size-4" />{sairSalvando.isPending ? "Guardando…" : "Fechar e salvar (continuar depois)"}
+                  </Button>
+                  <Button type="button" variant="outline" data-testid="btn-sair-perder" disabled={sairSalvando.isPending || sairPerdendo.isPending} onClick={() => sairPerdendo.mutate()}
+                    className="h-auto whitespace-normal rounded-lg border-destructive/50 px-3 py-3 font-semibold text-destructive disabled:opacity-50">
+                    Fechar e perder tudo
+                  </Button>
+                  <Button type="button" variant="outline" data-testid="btn-sair-continuar" onClick={() => { setSaida(false); campo.current?.focus(); }}
+                    className="h-auto whitespace-normal rounded-lg px-3 py-3 font-semibold">Continuar bipando</Button>
+                </div>
+              </div>
+            )}
             <ol className="grid grid-cols-3 gap-1 text-center text-xs font-semibold">
               {passos.map(([k, rot]) => {
                 const pode = k === "bipar" ? c.status === "aberta" : k === "conferido" ? c.status === "aberta" ? c.escaneado && !sujo : true : c.status === "fechada";
@@ -171,7 +269,12 @@ export function AcertoTela({ cycle, onClose }: { cycle: string | null; onClose: 
                 {fora && (
                   <p role="alert" data-testid="acerto-codigo-fora" className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm">{fora}</p>
                 )}
-                <p className="text-xs text-muted-foreground">Voltaram <strong>{voltaram}</strong> de {enviadas} peça(s) · vendidas até agora: <strong>{enviadas - voltaram}</strong></p>
+                {restaurada && <p role="status" data-testid="acerto-restaurada" className="rounded-lg border border-primary/40 bg-primary/5 p-3 text-sm">{restaurada}</p>}
+                <p className="text-xs text-muted-foreground">Voltaram <strong>{voltaram}</strong> de {enviadas} peça(s) · vendidas até agora: <strong>{enviadas - voltaram}</strong>
+                  {guardado && <span data-testid="acerto-guardado"> · {guardado.estado === "guardando" ? "guardando a bipagem…" : guardado.estado === "ok"
+                    ? `bipagem guardada às ${new Date(guardado.em ?? "").toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`
+                    : "sem conexão: bipagem guardada só neste aparelho"}</span>}
+                </p>
                 <ul className="max-h-[40vh] divide-y divide-border overflow-auto rounded-lg border border-border">
                   {pecas.map((p) => {
                     const l = lidas[p.variant_id] ?? 0;
@@ -194,6 +297,23 @@ export function AcertoTela({ cycle, onClose }: { cycle: string | null; onClose: 
                   className="h-auto w-full whitespace-normal rounded-lg bg-primary px-4 py-3 font-semibold text-primary-foreground disabled:opacity-50">
                   {conferir.isPending ? "Conferindo…" : voltaram === 0 ? "Nenhuma peça voltou · conferir" : `Conferido: ${voltaram} voltaram, ${enviadas - voltaram} vendidas`}
                 </Button>
+                {!resetando ? (
+                  <Button type="button" variant="outline" data-testid="btn-resetar-acerto" disabled={voltaram === 0 && !c.escaneado} onClick={() => setResetando(true)}
+                    className="h-auto w-full whitespace-normal rounded-lg border-destructive/40 px-4 py-2.5 text-sm font-semibold text-destructive disabled:opacity-40">
+                    <RotateCcw aria-hidden className="size-4" />Resetar acerto
+                  </Button>
+                ) : (
+                  <div role="alertdialog" aria-label="Resetar acerto" data-testid="acerto-resetar" className="space-y-2 rounded-lg border-2 border-destructive/60 p-3 text-sm">
+                    <p>Zerar toda a bipagem deste acerto de <strong>{c.consultora}</strong>? As {voltaram} peça(s) bipada(s) voltam a zero e a leitura recomeça. As vendas pelo app continuam contando.</p>
+                    <div className="flex flex-wrap gap-2">
+                      <Button type="button" variant="outline" onClick={() => setResetando(false)} className="rounded-lg px-4 py-2.5 font-semibold">Voltar</Button>
+                      <Button type="button" data-testid="btn-confirmar-resetar" disabled={resetar.isPending} onClick={() => resetar.mutate()}
+                        className="h-auto min-w-0 flex-1 whitespace-normal rounded-lg bg-destructive px-4 py-2.5 font-semibold text-destructive-foreground disabled:opacity-50">
+                        {resetar.isPending ? "Resetando…" : "Sim, resetar a bipagem"}
+                      </Button>
+                    </div>
+                  </div>
+                )}
               </div>)
             )}
 

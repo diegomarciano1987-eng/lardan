@@ -1,5 +1,13 @@
 # Roadmap — correções imediatas 17/11
 
+## 10/12 — acerto: salvar bipagem, resetar e Pix a prazo (0504–0505)
+
+- [x] Fechar a tela do acerto com bipagem pergunta: salvar e continuar depois, perder tudo ou continuar bipando; cada bip fica guardado sozinho.
+- [x] Botão "Resetar acerto" na tela de bipagem.
+- [x] Quinto botão "Pix a prazo" no pagamento: boleto com Pix para a data escolhida, até 90 dias.
+- [ ] Publicar para valer no site.
+- [ ] Não conferido: gerar um Pix a prazo real no Asaas (nenhum acerto fechado aguardando pagamento hoje).
+
 ## 10/12 fim da tarde — trava judicial, Pix com CPF, tela da maleta, remarcar peça e título do site (0501–0503)
 
 - [x] Trava "cliente judicial" só com acordo vigente ou dívida judicial em aberto; processo pode ser encerrado/quitado e reaberto na ficha de cobrança.

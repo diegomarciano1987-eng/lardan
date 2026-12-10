@@ -244,6 +244,46 @@ export type Database = {
         }
         Relationships: []
       }
+      acerto_rascunhos: {
+        Row: {
+          cycle_id: string
+          leituras: NonNullable<Json>
+          pecas: number
+          salvo_em: string
+          salvo_por: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          cycle_id: string
+          leituras: NonNullable<Json>
+          pecas?: number
+          salvo_em?: string
+          salvo_por?: string | null
+        }
+        Update: {
+          cycle_id?: string
+          leituras?: NonNullable<Json>
+          pecas?: number
+          salvo_em?: string
+          salvo_por?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "acerto_rascunhos_cycle_id_fkey"
+            columns: ["cycle_id"]
+            isOneToOne: true
+            referencedRelation: "colab_v_kit_cycles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "acerto_rascunhos_cycle_id_fkey"
+            columns: ["cycle_id"]
+            isOneToOne: true
+            referencedRelation: "kit_cycles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       asaas_accounts: {
         Row: {
           ambiente_provedor: string | null
@@ -24200,6 +24240,15 @@ export type Database = {
         Args: { _cycle: string; _escrever?: boolean }
         Returns: boolean
       }
+      acerto_prazo_definir: {
+        Args: { _installment: string; _vencimento: string }
+        Returns: Json
+      }
+      acerto_rascunho_ler: { Args: { _cycle: string }; Returns: Json }
+      acerto_rascunho_salvar: {
+        Args: { _cycle: string; _leituras: Json }
+        Returns: Json
+      }
       acerto_remarcacao_cancelar: {
         Args: { _id: string; _motivo: string }
         Returns: Json
@@ -24209,6 +24258,7 @@ export type Database = {
         Args: { _cycle: string; _itens: Json; _observacao?: string }
         Returns: Json
       }
+      acerto_resetar: { Args: { _cycle: string }; Returns: Json }
       acertos_lista: {
         Args: {
           _ate?: string

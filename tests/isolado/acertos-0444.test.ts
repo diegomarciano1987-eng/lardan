@@ -143,6 +143,40 @@ describe("0444 — acerto em grupo pelo representante", () => {
     expect((await rpc(rep, "acerto_fechar", { _cycle: m1 })).erro).toContain("Leia as peças");
   });
 
+  test("0504 — bipagem salva para continuar depois e resetar acerto: nada se perde ao fechar a tela, reset volta ao zero", async () => {
+    type Rasc = { leituras: { variant_id: string; qtd: number }[]; pecas: number; salvo_em: string } | null;
+    expect((await rpc<Rasc>(rep, "acerto_rascunho_ler", { _cycle: m1 })).dados).toBeNull();
+    // salva pela maleta 1, lê pela maleta 2: é o mesmo acerto
+    const s1 = await rpc<{ pecas: number }>(rep, "acerto_rascunho_salvar", { _cycle: m1, _leituras: [{ variant_id: vA, qtd: 1 }, { variant_id: vC, qtd: 2 }] });
+    expect(s1.erro).toBeNull(); expect(s1.dados.pecas).toBe(3);
+    const l1 = await rpc<Rasc>(rep, "acerto_rascunho_ler", { _cycle: m2 });
+    expect(l1.dados?.pecas).toBe(3); expect(l1.dados?.leituras.length).toBe(2);
+    expect((await rpc<Rasc>(master, "acerto_rascunho_ler", { _cycle: m1 })).dados?.pecas).toBe(3); // a equipe continua de onde o representante parou
+    // guardar a bipagem não confere nada: o acerto segue sem leitura
+    expect((await rpc<Conferido>(rep, "acerto_conferido", { _cycle: m1 })).dados.escaneado).toBe(false);
+    // quem não é da carteira não salva, não lê e não reseta
+    for (const c of [repOutro, gra]) {
+      expect((await rpc(c, "acerto_rascunho_salvar", { _cycle: m1, _leituras: [] })).ok).toBe(false);
+      expect((await rpc(c, "acerto_rascunho_ler", { _cycle: m1 })).ok).toBe(false);
+      expect((await rpc(c, "acerto_resetar", { _cycle: m1 })).ok).toBe(false);
+    }
+    expect((await rpc(rep, "acerto_rascunho_salvar", { _cycle: m1, _leituras: [{ variant_id: "x", qtd: 1 }] })).erro).toContain("inválidas");
+    // conferência mais nova vale mais que a bipagem guardada antes
+    const conf = await rpc<Conferido>(rep, "acerto_devolucao", { _cycle: m1, _leituras: [{ variant_id: vA, qtd: 2 }] });
+    expect(conf.erro).toBeNull(); expect(conf.dados.escaneado).toBe(true); expect(conf.dados.pecas.devolvidas).toBe(2);
+    expect((await rpc<Rasc>(rep, "acerto_rascunho_ler", { _cycle: m1 })).dados).toBeNull();
+    // continua bipando depois de conferir, guarda de novo e reseta tudo
+    expect((await rpc(rep, "acerto_rascunho_salvar", { _cycle: m2, _leituras: [{ variant_id: vA, qtd: 2 }, { variant_id: vB, qtd: 1 }] })).erro).toBeNull();
+    expect((await rpc<Rasc>(rep, "acerto_rascunho_ler", { _cycle: m1 })).dados?.pecas).toBe(3);
+    const zero = await rpc<Conferido>(rep, "acerto_resetar", { _cycle: m2 });
+    expect(zero.erro).toBeNull();
+    expect(zero.dados.escaneado).toBe(false); expect(zero.dados.status).toBe("aberta");
+    expect(zero.dados.itens.every((i) => Number(i.vendida) === Number(i.app))).toBe(true); // só as vendas do app continuam contando
+    expect((await rpc<Rasc>(rep, "acerto_rascunho_ler", { _cycle: m1 })).dados).toBeNull();
+    expect((await um<{ n: number }>(`select count(*)::int n from public.audit_logs where action='acerto.resetado' and entity_id=$1`, [m2])).n).toBe(1);
+    expect((await rpc(rep, "acerto_fechar", { _cycle: m1 })).erro).toContain("Leia as peças");
+  });
+
   test("lê as peças das duas maletas juntas: repartidas certo; o resto é vendido; Conferido bate com o motor", async () => {
     // voltaram: A 1, B 2, C 2 (sem dizer de qual maleta)
     const r = await rpc<Conferido>(rep, "acerto_devolucao", { _cycle: m2, _leituras: [{ variant_id: vA, qtd: 1 }, { variant_id: vB, qtd: 1 }, { variant_id: vB, qtd: 1 }, { variant_id: vC, qtd: 2 }] });
@@ -359,6 +393,28 @@ describe("pagamento combinado do acerto", () => {
     expect(Number((await rpcServico<number>("fin_installment_saldo",{_installment:inst})).dados)).toBe(7000);
     expect((await processarEvento()).length).toBe(1);
     expect(Number((await rpcServico<number>("fin_installment_saldo",{_installment:inst})).dados)).toBe(7000);
+  });
+  test("0504 — Pix a prazo: o saldo vence na data escolhida e o boleto com Pix sai com essa data; acerto fechado não reseta", async () => {
+    const inst = await novoAcerto(), prazo = dia(20);
+    expect((await rpc(rep, "acerto_prazo_definir", { _installment: inst, _vencimento: dia(-1) })).erro).toContain("depois de hoje");
+    expect((await rpc(rep, "acerto_prazo_definir", { _installment: inst, _vencimento: dia(93) })).erro).toContain("90 dias"); // Diego 10/12: até 90 dias
+    expect((await rpc(repOutro, "acerto_prazo_definir", { _installment: inst, _vencimento: prazo })).ok).toBe(false);
+    const d = await rpc<{ vencimento: string; cycle_id: string }>(rep, "acerto_prazo_definir", { _installment: inst, _vencimento: prazo });
+    expect(d.erro).toBeNull();
+    const parc = await um<{ v: string; st: string; saldo: number }>(`select vencimento::text v, settlement_status st, public.fin_installment_saldo(id)::int saldo from public.financial_installments where id=$1`, [inst]);
+    expect(parc.v).toBe(prazo); expect(parc.saldo).toBe(22500); // continua devendo tudo, agora com vencimento futuro
+    expect((await rpc(rep, "acerto_resetar", { _cycle: d.dados.cycle_id })).erro).toContain("já foi fechado");
+    expect((await rpc(rep, "acerto_rascunho_salvar", { _cycle: d.dados.cycle_id, _leituras: [] })).erro).toContain("já foi fechado");
+    const cliente = await um<{ external_id: string }>("select c.external_id from asaas_customers c join financial_installments i on i.id=$1 join financial_titles t on t.id=i.title_id where c.party_id=t.party_id and c.account_id=$2", [inst, contaAsaas]);
+    const banco: BancoAsaas = { async rpc<T>(fn: string, a: Record<string, unknown>) { const r = await rpcServico<T>(fn, a); if (r.erro) throw new Error(r.erro); return r.dados; } };
+    const usuario: BancoAsaas = { async rpc<T>(fn: string, a: Record<string, unknown>) { return banco.rpc<T>(fn === "asaas_cobranca_preparar" ? "acerto_asaas_preparar" : fn, fn === "asaas_cobranca_preparar" ? { _actor: master.uid, _user: rep.uid, _payload: a["_payload"] } : a); } };
+    const sim = new SimuladorAsaas({ conta: contaAsaas, semente: `prazo-${marca}` }); sim.semearCliente({ id: cliente.external_id, name: "ISO", cpfCnpj: null, email: null });
+    const link = await gerarLinkDeCobranca(usuario, banco, sim, { installmentId: inst, billingType: "BOLETO", dueDate: prazo }, { actor: master.uid });
+    expect(link.state).toBe("criada");
+    const ch = await um<{ billing_type: string; due: string; value_cents: number }>("select billing_type, due_date::text due, value_cents from asaas_charges where installment_id=$1", [inst]);
+    expect(ch).toMatchObject({ billing_type: "BOLETO", due: prazo }); expect(Number(ch.value_cents)).toBe(22500);
+    // com a cobrança aberta, a data só muda depois de o financeiro cancelar
+    expect((await rpc(rep, "acerto_prazo_definir", { _installment: inst, _vencimento: dia(30) })).erro).toContain("Já existe cobrança aberta");
   });
   test("divisão recusa outra carteira, valor acima do saldo e Pix abaixo de R$5", async () => {
     const inst=await novoAcerto();

@@ -1,5 +1,6 @@
 /**
  * 0444 — Tela de pagamento do acerto: Pix à vista, cartão (1x a 12x; até 3x sem juros), dinheiro e cheque.
+ * 0504 — Pix a prazo: boleto com Pix para a data escolhida (até 90 dias); fica como débito em aberto da consultora até pagar.
  * Representante: dinheiro sai no recibo dele (conta "Retido Representante"). Equipe: conta "Caixa Acertos".
  * O pagamento pelo Asaas baixa sozinho quando o Asaas avisa; dinheiro e cheque ficam registrados na hora.
  */
@@ -7,8 +8,8 @@ import * as React from "react";
 import { Button } from "@/components/ui/button";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Banknote, Copy, CreditCard, ExternalLink, FileText, QrCode } from "lucide-react";
-import { acertoCheque, acertoDinheiro, type Conferido } from "@/lib/acertos";
+import { Banknote, CalendarClock, Copy, CreditCard, ExternalLink, FileText, QrCode } from "lucide-react";
+import { acertoCheque, acertoDinheiro, PIX_PRAZO_MAX_DIAS, type Conferido } from "@/lib/acertos";
 import { acertoCobrar, type ResultadoCobrancaAcerto } from "@/lib/acertos.functions";
 import { PARCELAS_MAX, PARCELAS_SEM_JUROS, simularParcelas } from "@/lib/cartao-parcelas";
 import { imprimirRecibo } from "@/lib/recibo-representante";
@@ -20,13 +21,15 @@ import { brl, dataBR } from "@/components/acertos/ConferidoResumo";
 import { PagamentoCombinado } from "./PagamentoCombinado";
 import { partePixAcerto } from "@/lib/acerto-misto";
 
-type Aba = "pix" | "cartao" | "dinheiro" | "cheque";
+type Aba = "pix" | "prazo" | "cartao" | "dinheiro" | "cheque";
 const ABAS: { k: Aba; rot: string; Icon: typeof QrCode }[] = [
-  { k: "pix", rot: "Pix à vista", Icon: QrCode }, { k: "cartao", rot: "Cartão", Icon: CreditCard },
+  { k: "pix", rot: "Pix à vista", Icon: QrCode }, { k: "prazo", rot: "Pix a prazo", Icon: CalendarClock }, { k: "cartao", rot: "Cartão", Icon: CreditCard },
   { k: "dinheiro", rot: "Dinheiro", Icon: Banknote }, { k: "cheque", rot: "Cheque", Icon: FileText },
 ];
 const reais = (s: string) => Math.round(Number(s.replace(/\./g, "").replace(",", ".")) * 100);
-const FORMA_ASAAS: Record<string, string> = { PIX: "Pix", CREDIT_CARD: "Cartão", BOLETO: "Boleto", UNDEFINED: "Link" };
+const FORMA_ASAAS: Record<string, string> = { PIX: "Pix", CREDIT_CARD: "Cartão", BOLETO: "Pix a prazo (boleto)", UNDEFINED: "Link" };
+const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const emDias = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return iso(d); };
 
 export function PagamentoAcerto({ c, onPago }: { c: Conferido; onPago: () => void }) {
   const qc = useQueryClient();
@@ -38,6 +41,8 @@ export function PagamentoAcerto({ c, onPago }: { c: Conferido; onPago: () => voi
   const custodia = (pg?.cheques ?? []).filter((q) => ["em_maos", "depositado"].includes(q.situacao)).reduce((s, q) => s + Number(q.valor_cents), 0);
   const disponivel = partePixAcerto(saldo, custodia);
   const [parcelas, setParcelas] = React.useState(1);
+  const [prazo, setPrazo] = React.useState("");
+  const erroPrazo = !prazo ? null : prazo <= emDias(0) ? "Escolha uma data depois de hoje." : prazo > emDias(PIX_PRAZO_MAX_DIAS) ? `A data pode ser no máximo ${PIX_PRAZO_MAX_DIAS} dias à frente.` : null;
   const [link, setLink] = React.useState<ResultadoCobrancaAcerto | null>(null);
   const [valor, setValor] = React.useState((saldo / 100).toFixed(2).replace(".", ","));
   const [obs, setObs] = React.useState("");
@@ -46,7 +51,7 @@ export function PagamentoAcerto({ c, onPago }: { c: Conferido; onPago: () => voi
   const depois = () => { void qc.invalidateQueries({ queryKey: ["acertos"] }); void qc.invalidateQueries({ queryKey: ["rep"] }); onPago(); };
 
   const cobrar = useMutation({
-    mutationFn: (forma: "PIX" | "CREDIT_CARD") => cobrarNoServidor({ data: { installmentId: (pg?.installment_id ?? ""), forma, ...(forma === "CREDIT_CARD" ? { parcelas } : {}) } }),
+    mutationFn: (forma: "PIX" | "CREDIT_CARD" | "BOLETO") => cobrarNoServidor({ data: { installmentId: (pg?.installment_id ?? ""), forma, ...(forma === "CREDIT_CARD" ? { parcelas } : {}), ...(forma === "BOLETO" ? { vencimento: prazo } : {}) } }),
     onSuccess: (res) => { const r = res as ResultadoCobrancaAcerto; setLink(r); if (r.outraForma) toast.warning(`Já existe um link aberto (${FORMA_ASAAS[r.outraForma.forma] ?? r.outraForma.forma}${r.outraForma.parcelas ? ` ${r.outraForma.parcelas}x` : ""}). Use esse link ou peça ao financeiro para cancelar antes de trocar a forma.`); depois(); },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -84,7 +89,7 @@ export function PagamentoAcerto({ c, onPago }: { c: Conferido; onPago: () => voi
           {pg.recebimentos.map((r, i) => <li key={`r${i}`} className="flex justify-between"><span>Recebido {dataBR(r.data)} · {r.conta ?? r.referencia ?? ""}</span><span className="tabular-nums">{brl(r.valor_cents)}</span></li>)}
           {pg.cheques.map((q, i) => <li key={`q${i}`} className="flex justify-between"><span>Cheque nº {q.numero} · bom para {dataBR(q.bom_para)} · {q.situacao}</span><span className="tabular-nums">{brl(q.valor_cents)}</span></li>)}
           {pg.cobrancas.filter((x) => ["PENDING", "OVERDUE"].includes(x.situacao)).slice(0, 3).map((x, i) => (
-            <li key={`c${i}`} className="flex justify-between gap-2"><span>Link aberto · {FORMA_ASAAS[x.forma] ?? x.forma}{x.parcelas ? ` ${x.parcelas}x` : ""}</span>
+            <li key={`c${i}`} className="flex justify-between gap-2"><span>Link aberto · {FORMA_ASAAS[x.forma] ?? x.forma}{x.parcelas ? ` ${x.parcelas}x` : ""}{x.forma === "BOLETO" && x.vence ? ` · vence ${dataBR(x.vence)}` : ""}</span>
               {x.link && <a href={x.link} target="_blank" rel="noreferrer" className="text-primary underline">abrir</a>}</li>
           ))}
         </ul>
@@ -99,7 +104,7 @@ export function PagamentoAcerto({ c, onPago }: { c: Conferido; onPago: () => voi
           {custodia > 0 && <p className="text-xs text-muted-foreground">{brl(custodia)} em cheques aguardando compensação · disponível para Asaas {brl(disponivel)}.</p>}
           {combinado && <PagamentoCombinado installment={pg.installment_id} saldo={saldo} custodia={custodia} onRegistrado={depois} onPix={() => cobrar.mutate("PIX")} gerando={cobrar.isPending} temCobranca={pg.cobrancas.some((x) => !["DELETED", "REFUNDED", "CANCELED", "RECEIVED", "CONFIRMED", "RECEIVED_IN_CASH"].includes(x.situacao))} />}
           {!combinado && <>
-          <div role="tablist" className="grid grid-cols-4 gap-1 rounded-lg bg-muted p-1">
+          <div role="tablist" className="grid grid-cols-3 gap-1 rounded-lg bg-muted p-1 sm:grid-cols-5">
             {ABAS.map(({ k, rot, Icon }) => (
               <Button key={k} role="tab" aria-selected={aba === k} type="button" onClick={() => { setAba(k); setLink(null); }}
                 className={`h-auto min-h-14 flex flex-col items-center gap-0.5 rounded-lg px-1 py-2 text-xs font-semibold ${aba === k ? "bg-background shadow" : "text-muted-foreground"}`}>
@@ -113,6 +118,18 @@ export function PagamentoAcerto({ c, onPago }: { c: Conferido; onPago: () => voi
               <p className="text-muted-foreground">Gera o Pix do saldo pelo Asaas da Lardan. A baixa entra sozinha quando ela pagar.</p>
               <Button type="button" disabled={cobrar.isPending || disponivel < 500} onClick={() => cobrar.mutate("PIX")} className="h-auto w-full whitespace-normal rounded-lg bg-asaas px-4 py-3 font-semibold text-asaas-foreground disabled:opacity-50">
                 {cobrar.isPending ? "Gerando…" : `Gerar Pix de ${brl(disponivel)}`}
+              </Button>
+            </div>
+          )}
+
+          {aba === "prazo" && (
+            <div className="space-y-2" data-testid="pix-a-prazo">
+              <p className="text-muted-foreground">Gera um boleto com Pix do saldo para a data combinada, pelo Asaas da Lardan. Até ela pagar, o valor fica como débito em aberto dela, com esse vencimento. A baixa entra sozinha.</p>
+              <label className="block"><span className="text-xs text-muted-foreground">Pagar até (no máximo {PIX_PRAZO_MAX_DIAS} dias)</span>
+                <DateField value={prazo ? new Date(`${prazo}T12:00:00`) : undefined} onChange={(v) => { setPrazo(v ? iso(v) : ""); setLink(null); }} /></label>
+              {erroPrazo && <p role="alert" className="text-sm text-destructive">{erroPrazo}</p>}
+              <Button type="button" data-testid="btn-pix-a-prazo" disabled={cobrar.isPending || disponivel < 500 || !prazo || !!erroPrazo} onClick={() => cobrar.mutate("BOLETO")} className="h-auto w-full whitespace-normal rounded-lg bg-asaas px-4 py-3 font-semibold text-asaas-foreground disabled:opacity-50">
+                {cobrar.isPending ? "Gerando…" : prazo && !erroPrazo ? `Gerar Pix a prazo de ${brl(disponivel)} para ${dataBR(prazo)}` : "Escolha a data para gerar o Pix a prazo"}
               </Button>
             </div>
           )}
@@ -143,6 +160,7 @@ export function PagamentoAcerto({ c, onPago }: { c: Conferido; onPago: () => voi
                   <a href={link.url} target="_blank" rel="noreferrer" className="flex flex-1 items-center justify-center gap-1 rounded-lg border border-border px-3 py-2 text-xs"><ExternalLink className="size-3.5" /> Abrir</a>
                 </div>
               )}
+              {link.vence && !link.outraForma && aba === "prazo" && <p className="text-xs font-semibold">Vence em {dataBR(link.vence)}. Envie o link ou o Pix copia e cola para ela.</p>}
               {link.reaproveitada && !link.outraForma && <p className="text-xs text-muted-foreground">Este acerto já tinha este link: nada foi duplicado.</p>}
             </div>
           )}

@@ -3529,6 +3529,20 @@
       "when": 1796923335834,
       "tag": "0503_0503_remarcar_no_balcao",
       "breakpoints": true
+    },
+    {
+      "idx": 504,
+      "version": "7",
+      "when": 1796924345032,
+      "tag": "0504_0504_acerto_rascunho_resetar_pix_a_prazo",
+      "breakpoints": true
+    },
+    {
+      "idx": 505,
+      "version": "7",
+      "when": 1796924391550,
+      "tag": "0505_0505_pix_a_prazo_ate_90_dias",
+      "breakpoints": true
     }
   ]
 }

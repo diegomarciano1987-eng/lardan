@@ -1,5 +1,6 @@
 /**
  * 0444 — Pagamento do ACERTO pelo Asaas (Pix à vista ou cartão 1x a 12x; 1x–3x sem juros, 4x–12x com a taxa somada).
+ * 0504 — Pix a prazo: boleto com Pix para a data escolhida (até 90 dias); o saldo do acerto passa a vencer nessa data.
  * Serve a equipe da Lardan e o representante da carteira. O banco confere quem pede (acerto_parcela_cobravel, com a
  * sessão da pessoa) e a cobrança sai pelo motor oficial em nome da cobrança Lardan (acerto_asaas_preparar).
  * Nunca duplica: se já existe link vivo na parcela, devolve ele (e avisa quando a forma é outra).
@@ -7,22 +8,26 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
-type Forma = "PIX" | "CREDIT_CARD";
+type Forma = "PIX" | "CREDIT_CARD" | "BOLETO";
 
 export type ResultadoCobrancaAcerto = {
   url: string | null; copia: string | null; qr: string | null; reaproveitada: boolean;
   /** já havia link aberto em outra forma (ex.: Pix aberto e pediram cartão) */
   outraForma: { forma: string; parcelas: number | null } | null;
+  /** vencimento da cobrança (Pix a prazo) */
+  vence: string | null;
 };
 
 export const acertoCobrar = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { installmentId: string; forma: Forma; parcelas?: number }) => {
+  .inputValidator((d: { installmentId: string; forma: Forma; parcelas?: number; vencimento?: string }) => {
     if (!d?.installmentId || !/^[0-9a-f-]{36}$/i.test(d.installmentId)) throw new Error("Parcela inválida.");
-    if (!["PIX", "CREDIT_CARD"].includes(d.forma)) throw new Error("Forma inválida.");
+    if (!["PIX", "CREDIT_CARD", "BOLETO"].includes(d.forma)) throw new Error("Forma inválida.");
+    const vencimento = d.forma === "BOLETO" ? String(d.vencimento ?? "") : undefined;
+    if (vencimento !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(vencimento)) throw new Error("Pix a prazo: escolha a data do pagamento.");
     const parcelas = d.forma === "CREDIT_CARD" ? Number(d.parcelas ?? 1) : undefined;
     if (parcelas !== undefined && (!Number.isInteger(parcelas) || parcelas < 1 || parcelas > 12)) throw new Error("Cartão: de 1 a 12 parcelas.");
-    return { installmentId: d.installmentId, forma: d.forma, parcelas };
+    return { installmentId: d.installmentId, forma: d.forma, parcelas, vencimento };
   })
   .handler(async ({ data, context }): Promise<ResultadoCobrancaAcerto> => {
     const { data: ok, error } = await (context.supabase as any).rpc("acerto_parcela_cobravel", { _inst: data.installmentId });
@@ -37,7 +42,7 @@ export const acertoCobrar = createServerFn({ method: "POST" })
     if (disponivel < 500) throw new Error("Não há pelo menos R$ 5,00 disponíveis para o Asaas. Confira os cheques em custódia.");
 
     const { data: viva, error: erroViva } = await adm.from("asaas_charges")
-      .select("id, external_id, billing_type, installment_count, invoice_url, value_cents, acrescimo_cartao_cents")
+      .select("id, external_id, billing_type, installment_count, invoice_url, value_cents, acrescimo_cartao_cents, due_date")
       .eq("installment_id", data.installmentId).not("external_status", "in", "(DELETED,REFUNDED,RECEIVED,CONFIRMED,RECEIVED_IN_CASH)")
       .order("imported_at", { ascending: false }).limit(1).maybeSingle();
 
@@ -51,7 +56,8 @@ export const acertoCobrar = createServerFn({ method: "POST" })
     let outraForma: ResultadoCobrancaAcerto["outraForma"] = null;
     if (viva) {
       const parcViva = viva.installment_count ? Number(viva.installment_count) : 1;
-      const mesma = viva.billing_type === data.forma && (data.forma !== "CREDIT_CARD" || parcViva === (data.parcelas ?? 1));
+      const mesma = viva.billing_type === data.forma && (data.forma !== "CREDIT_CARD" || parcViva === (data.parcelas ?? 1))
+        && (data.forma !== "BOLETO" || viva.due_date === data.vencimento);
       if (!mesma) outraForma = { forma: String(viva.billing_type ?? "—"), parcelas: viva.installment_count ? Number(viva.installment_count) : null };
     }
 
@@ -61,7 +67,13 @@ export const acertoCobrar = createServerFn({ method: "POST" })
       if (!actor) throw new Error("Cobrança indisponível: configuração da Lardan ausente.");
       const { data: inst } = await adm.from("financial_installments").select("vencimento").eq("id", data.installmentId).maybeSingle();
       const hoje = new Date(Date.now() - 3 * 3600_000).toISOString().slice(0, 10);
-      const venc = inst?.vencimento && inst.vencimento >= hoje ? inst.vencimento : hoje;
+      let venc = inst?.vencimento && inst.vencimento >= hoje ? inst.vencimento : hoje;
+      if (data.forma === "BOLETO") {
+        // Pix a prazo: o banco confere a carteira, a data (até 90 dias) e grava o novo vencimento do saldo, com a sessão de quem pediu
+        const { error: erroPrazo } = await context.supabase.rpc("acerto_prazo_definir" as never, { _installment: data.installmentId, _vencimento: data.vencimento } as never);
+        if (erroPrazo) throw new Error(erroPrazo.message);
+        venc = data.vencimento as string;
+      }
       const { solicitarCobranca } = await import("./asaas/operacoes");
       const { bancoExecutor } = await import("./asaas/servidor.server");
       const { envDoServidor } = await import("./asaas/configuracao.server");
@@ -82,7 +94,8 @@ export const acertoCobrar = createServerFn({ method: "POST" })
     }
 
     let copia: string | null = null; let qr: string | null = null;
-    const ehPix = viva ? viva.billing_type === "PIX" : data.forma === "PIX";
+    const formaFinal = viva ? String(viva.billing_type) : data.forma;
+    const ehPix = formaFinal === "PIX" || formaFinal === "BOLETO"; // boleto do Asaas também traz o QR do Pix
     if (ehPix && externalId && !simulado) {
       try {
         const { resolverPorParcela } = await import("./asaas/servidor.server");
@@ -94,5 +107,5 @@ export const acertoCobrar = createServerFn({ method: "POST" })
         copia = px?.payload ?? null; qr = px?.encodedImage ? `data:image/png;base64,${px.encodedImage}` : null;
       } catch (e) { console.error("pix qrcode acerto", (e as Error).message); }
     }
-    return { url, copia, qr, reaproveitada, outraForma };
+    return { url, copia, qr, reaproveitada, outraForma, vence: viva ? (viva.due_date ?? null) : data.forma === "BOLETO" ? (data.vencimento ?? null) : null };
   });

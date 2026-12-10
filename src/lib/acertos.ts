@@ -90,3 +90,28 @@ export interface Remarcadas {
 export const acertoRemarcadas = (cycle: string) => rpc<Remarcadas>("acerto_remarcadas", { _cycle: cycle });
 export const acertoRemarcar = (cycle: string, itens: { variant_id: string; qtd: number }[]) => rpc<Remarcadas>("acerto_remarcar", { _cycle: cycle, _itens: itens, _observacao: null });
 export const acertoRemarcacaoCancelar = (id: string, motivo: string) => rpc<Remarcadas>("acerto_remarcacao_cancelar", { _id: id, _motivo: motivo });
+
+/** 0504 — Bipagem guardada antes de conferir (continuar depois), resetar acerto e Pix a prazo. */
+export interface RascunhoAcerto { leituras: { variant_id: string; qtd: number }[]; pecas: number; salvo_em: string; salvo_por: string | null }
+export const acertoRascunhoLer = (cycle: string) => rpc<RascunhoAcerto | null>("acerto_rascunho_ler", { _cycle: cycle });
+export const acertoRascunhoSalvar = (cycle: string, leituras: { variant_id: string; qtd: number }[]) =>
+  rpc<{ salvo_em: string; pecas: number }>("acerto_rascunho_salvar", { _cycle: cycle, _leituras: leituras });
+export const acertoResetar = (cycle: string) => rpc<Conferido>("acerto_resetar", { _cycle: cycle });
+/** Limite do Pix a prazo, em dias à frente (o banco confere o mesmo limite). */
+export const PIX_PRAZO_MAX_DIAS = 90;
+
+/** Bipagem guardada neste aparelho, para não depender da internet no momento do bip. */
+const chaveLocal = (cycle: string) => `lardan:acerto-bip:${cycle}`;
+export function bipLocalLer(cycle: string): { em: string; lidas: Record<string, number> } | null {
+  try {
+    const v: unknown = JSON.parse(window.localStorage.getItem(chaveLocal(cycle)) ?? "null");
+    if (!v || typeof v !== "object" || !("em" in v) || !("lidas" in v) || typeof v.em !== "string" || !v.lidas || typeof v.lidas !== "object") return null;
+    const lidas: Record<string, number> = {};
+    for (const [k, q] of Object.entries(v.lidas)) if (typeof q === "number" && q > 0) lidas[k] = q;
+    return { em: v.em, lidas };
+  } catch { return null; }
+}
+export function bipLocalGravar(cycle: string, lidas: Record<string, number>) {
+  try { window.localStorage.setItem(chaveLocal(cycle), JSON.stringify({ em: new Date().toISOString(), lidas })); } catch { /* aparelho sem espaço: segue só no servidor */ }
+}
+export function bipLocalApagar(cycle: string) { try { window.localStorage.removeItem(chaveLocal(cycle)); } catch { /* nada a apagar */ } }

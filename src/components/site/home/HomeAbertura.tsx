@@ -72,10 +72,10 @@ export function HomeAbertura() {
           >
             <span className="home-linha">
               <span style={{ ["--d" as string]: "0.2s" }}>Todo brilho</span>
-            </span>
+            </span>{" "}
             <span className="home-linha">
               <span style={{ ["--d" as string]: "0.32s" }}>começa</span>
-            </span>
+            </span>{" "}
             <span className="home-linha">
               <span className="italic text-acao" style={{ ["--d" as string]: "0.5s" }}>
                 em um lar.

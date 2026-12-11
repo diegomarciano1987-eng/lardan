@@ -33,5 +33,11 @@ export const GUIA_COMPARATIVO_SEMIJOIAS: Guia = {
       descricao: "Conheça a estrutura da marca e envie sua candidatura para análise da equipe.",
       ctaId: "guia_comparativo_to_seja_lardan",
     },
+    {
+      to: "/guia/semijoia-folheado-ou-bijuteria-em-londrina",
+      titulo: "Semijoia, folheado ou bijuteria em Londrina",
+      descricao: "O que comparar antes de comprar uma peça em Londrina.",
+      ctaId: "guia_comparativo_to_londrina",
+    },
   ],
 };

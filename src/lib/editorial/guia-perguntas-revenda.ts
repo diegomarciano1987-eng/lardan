@@ -261,6 +261,12 @@ export const GUIA_PERGUNTAS_REVENDA: Guia = {
       descricao: "Os primeiros passos, do produto ao relacionamento.",
       ctaId: "p5_to_p2",
     },
+    {
+      to: "/perguntas-sobre-revenda-de-semijoias-em-londrina",
+      titulo: "Dúvidas sobre revenda de semijoias em Londrina",
+      descricao: "As perguntas mais comuns de quem quer revender em Londrina.",
+      ctaId: "p5_to_londrina",
+    },
   ],
   ctaFinal: {
     titulo: "Quer revender semijoias com estrutura e acompanhamento?",

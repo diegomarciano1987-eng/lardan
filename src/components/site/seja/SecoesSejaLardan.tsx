@@ -31,10 +31,15 @@ export function SejaHero({ local }: { local?: PaginaLocal | undefined }) {
         <CinematicTitle
           as="h1"
           id="seja-lardan-titulo"
-          className="text-4xl leading-[1.05] text-foreground md:text-6xl"
+          className="text-4xl leading-[1.05] text-foreground md:text-5xl"
         >
-          {local?.heading ?? "Todo brilho começa em um lar."}
+          {local?.heading ?? "Revenda de semijoias consignadas: seja Consultora Lardan"}
         </CinematicTitle>
+        {local ? null : (
+          <p className="mt-4 font-display text-lg italic leading-snug text-foreground/70">
+            Todo brilho começa em um lar.
+          </p>
+        )}
         <div className="rose-rule mt-8 w-20" />
         <p className="seja-promise mt-7 font-display text-[clamp(1.375rem,2.6vw,2rem)] leading-[1.25] tracking-tight">
           Aumente sua renda familiar!

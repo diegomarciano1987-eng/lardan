@@ -431,6 +431,12 @@ export const GUIA_COMECAR_VENDER: Guia = {
       descricao: "Consignado ou atacado, maleta, acerto, garantia, MEI e WhatsApp.",
       ctaId: "p2_to_p5",
     },
+    {
+      to: "/como-comecar-a-vender-semijoias-em-londrina",
+      titulo: "Como começar a vender semijoias em Londrina",
+      descricao: "Os primeiros passos para quem mora em Londrina e região.",
+      ctaId: "p2_to_londrina",
+    },
   ],
   ctaFinal: {
     titulo: "Veja como funciona ser Consultora Lardan",

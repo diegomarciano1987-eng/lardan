@@ -391,6 +391,12 @@ export const GUIA_WHATSAPP: Guia = {
       descricao: "Consignado ou atacado, maleta, acerto, garantia, MEI e WhatsApp.",
       ctaId: "p4_to_p5",
     },
+    {
+      to: "/como-vender-semijoias-pelo-whatsapp-em-londrina",
+      titulo: "Como vender semijoias pelo WhatsApp em Londrina",
+      descricao: "Atendimento, entrega e retirada para clientes de Londrina.",
+      ctaId: "p4_to_londrina",
+    },
   ],
   ctaFinal: {
     titulo: "Quer conhecer a estrutura da Consultora Lardan?",

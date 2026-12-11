@@ -45,7 +45,7 @@ const COLUNAS: { titulo: string; links: { label: string; to: string }[] }[] = [
       { label: "Vendas pelo WhatsApp", to: "/como-vender-semijoias-pelo-whatsapp" },
       { label: "Perguntas sobre revenda", to: "/perguntas-sobre-revenda-de-semijoias" },
       { label: "Como cuidar de semijoias", to: "/como-cuidar-de-semijoias" },
-      { label: "Semijoia, folheado ou bijuteria", to: "/semijoia-folheado-ou-bijuteria" },
+      { label: "Semijoia, folheado ou bijuteria", to: "/guia/semijoia-folheado-ou-bijuteria" },
     ],
   },
 ];

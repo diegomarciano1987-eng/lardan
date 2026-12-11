@@ -23,7 +23,7 @@ export const GUIA_RENDA_EXTRA_LONDRINA: Guia = {
     ...GUIA_RENDA_EXTRA.secoes,
   ],
   relacionados: [
-    ...GUIA_RENDA_EXTRA.relacionados,
+    ...GUIA_RENDA_EXTRA.relacionados.filter((r) => !r.to.endsWith("-em-londrina")),
     { to: "/revenda-de-semijoias-em-londrina", titulo: "Revenda com a Lardan em Londrina", descricao: "Conheça a maleta e envie sua candidatura.", ctaId: "renda-extra-com-vendas_londrina_revenda" },
   ],
   publicadoEm: "2026-11-25",
@@ -47,7 +47,7 @@ export const GUIA_COMECAR_VENDER_LONDRINA: Guia = {
     ...GUIA_COMECAR_VENDER.secoes,
   ],
   relacionados: [
-    ...GUIA_COMECAR_VENDER.relacionados,
+    ...GUIA_COMECAR_VENDER.relacionados.filter((r) => !r.to.endsWith("-em-londrina")),
     { to: "/revenda-de-semijoias-em-londrina", titulo: "Revenda com a Lardan em Londrina", descricao: "Conheça a maleta e envie sua candidatura.", ctaId: "como-comecar-a-vender-semijoias_londrina_revenda" },
   ],
   publicadoEm: "2026-11-25",
@@ -71,7 +71,7 @@ export const GUIA_CONSIGNADO_LONDRINA: Guia = {
     ...GUIA_CONSIGNADO.secoes,
   ],
   relacionados: [
-    ...GUIA_CONSIGNADO.relacionados,
+    ...GUIA_CONSIGNADO.relacionados.filter((r) => !r.to.endsWith("-em-londrina")),
     { to: "/revenda-de-semijoias-em-londrina", titulo: "Revenda com a Lardan em Londrina", descricao: "Conheça a maleta e envie sua candidatura.", ctaId: "semijoias-consignadas-para-revenda_londrina_revenda" },
   ],
   publicadoEm: "2026-11-25",
@@ -95,7 +95,7 @@ export const GUIA_WHATSAPP_LONDRINA: Guia = {
     ...GUIA_WHATSAPP.secoes,
   ],
   relacionados: [
-    ...GUIA_WHATSAPP.relacionados,
+    ...GUIA_WHATSAPP.relacionados.filter((r) => !r.to.endsWith("-em-londrina")),
     { to: "/revenda-de-semijoias-em-londrina", titulo: "Revenda com a Lardan em Londrina", descricao: "Conheça a maleta e envie sua candidatura.", ctaId: "como-vender-semijoias-pelo-whatsapp_londrina_revenda" },
   ],
   publicadoEm: "2026-11-25",
@@ -119,7 +119,7 @@ export const GUIA_PERGUNTAS_REVENDA_LONDRINA: Guia = {
     ...GUIA_PERGUNTAS_REVENDA.secoes,
   ],
   relacionados: [
-    ...GUIA_PERGUNTAS_REVENDA.relacionados,
+    ...GUIA_PERGUNTAS_REVENDA.relacionados.filter((r) => !r.to.endsWith("-em-londrina")),
     { to: "/revenda-de-semijoias-em-londrina", titulo: "Revenda com a Lardan em Londrina", descricao: "Conheça a maleta e envie sua candidatura.", ctaId: "perguntas-sobre-revenda-de-semijoias_londrina_revenda" },
   ],
   publicadoEm: "2026-11-25",
@@ -143,7 +143,7 @@ export const GUIA_COMPARATIVO_SEMIJOIAS_LONDRINA: Guia = {
     ...GUIA_COMPARATIVO_SEMIJOIAS.secoes,
   ],
   relacionados: [
-    ...GUIA_COMPARATIVO_SEMIJOIAS.relacionados,
+    ...GUIA_COMPARATIVO_SEMIJOIAS.relacionados.filter((r) => !r.to.endsWith("-em-londrina")),
     { to: "/revenda-de-semijoias-em-londrina", titulo: "Revenda com a Lardan em Londrina", descricao: "Conheça a maleta e envie sua candidatura.", ctaId: "semijoia-folheado-ou-bijuteria_londrina_revenda" },
   ],
   publicadoEm: "2026-11-25",

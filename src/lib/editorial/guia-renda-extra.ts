@@ -349,6 +349,12 @@ export const GUIA_RENDA_EXTRA: Guia = {
       descricao: "Consignado ou atacado, maleta, acerto, garantia, MEI e WhatsApp.",
       ctaId: "p1_to_p5",
     },
+    {
+      to: "/renda-extra-com-vendas-em-londrina",
+      titulo: "Renda extra com vendas em Londrina",
+      descricao: "Como planejar a semana de vendas morando em Londrina.",
+      ctaId: "p1_to_londrina",
+    },
   ],
   ctaFinal: {
     titulo: "Quer conhecer a estrutura que a Lardan oferece à consultora?",

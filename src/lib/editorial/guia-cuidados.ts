@@ -209,7 +209,7 @@ export const GUIA_CUIDADOS: Guia = {
   imagem: "produto",
   relacionados: [
     {
-      to: "/semijoia-folheado-ou-bijuteria",
+      to: "/guia/semijoia-folheado-ou-bijuteria",
       titulo: "Semijoia, folheado ou bijuteria?",
       descricao: "As diferenças de material, banho, durabilidade e garantia.",
       ctaId: "p6_to_p7",

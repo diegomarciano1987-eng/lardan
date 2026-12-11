@@ -443,6 +443,12 @@ export const GUIA_CONSIGNADO: Guia = {
       descricao: "Consignado ou atacado, maleta, acerto, garantia, MEI e WhatsApp.",
       ctaId: "p3_to_p5",
     },
+    {
+      to: "/semijoias-consignadas-para-revenda-em-londrina",
+      titulo: "Semijoias consignadas para revenda em Londrina",
+      descricao: "Como funciona o consignado para quem revende em Londrina.",
+      ctaId: "p3_to_londrina",
+    },
   ],
   ctaFinal: {
     titulo: "Quer saber como funciona uma maleta Lardan?",

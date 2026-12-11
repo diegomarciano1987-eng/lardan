@@ -55,10 +55,21 @@ export const FOTO_ABERTURA_DETALHE: FotoVitrine = {
   categoria: "Brincos",
 };
 
+/**
+ * Abertura em movimento: cada cena é a foto da peça usada (retrato) + a foto da MESMA peça sozinha
+ * (medalhão). As duas fotos têm de ser do mesmo produto — nunca misturar peças entre retrato e medalhão.
+ */
+export type CenaAbertura = { nome: string; retrato: string; peca: string };
+export const CENAS_ABERTURA: CenaAbertura[] = [
+  { nome: "Brinco Coração Pérola", retrato: "e48e8c1b-f74e-4bfc-a826-c1adaa08fbe5", peca: "2450f307-1fb2-453e-a183-8aa94d97974d" },
+  { nome: "Brinco Placa Fosca Pérola", retrato: "f2a4fe94-4922-4dfd-b403-f4d0fed6c142", peca: "a8d1eebc-4068-4aa7-aa94-efe4a93836b9" },
+];
+
 /** Únicos ids que a rota pública da home aceita servir. */
-export const HOME_FOTOS_PERMITIDAS: ReadonlySet<string> = new Set(
-  [...VITRINE_NA_PELE, ...VITRINE_PECA_A_PECA, FOTO_ABERTURA, FOTO_ABERTURA_DETALHE].map((f) => f.media),
-);
+export const HOME_FOTOS_PERMITIDAS: ReadonlySet<string> = new Set([
+  ...[...VITRINE_NA_PELE, ...VITRINE_PECA_A_PECA, FOTO_ABERTURA, FOTO_ABERTURA_DETALHE].map((f) => f.media),
+  ...CENAS_ABERTURA.flatMap((c) => [c.retrato, c.peca]),
+]);
 
 export function urlFotoHome(media: string) {
   return `/api/public/home-foto/${media}`;

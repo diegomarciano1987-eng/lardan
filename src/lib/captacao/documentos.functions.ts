@@ -3,7 +3,7 @@
  * Página pública /documentos/<token>: o token (64 hex) é a única chave; a página só recebe o primeiro nome.
  * O arquivo vai direto do celular dela para o bucket privado "candidatura-documentos" por um link assinado de envio
  * (gerado aqui, com caminho decidido pelo banco). Depois do envio o servidor confere no Storage o tamanho e o tipo
- * antes de registrar. Ninguém lê o bucket sem passar pelo servidor: a equipe vê por links assinados de 10 minutos.
+ * antes de registrar. A equipe recebe os bytes apenas após autorização, sem links de acesso ao cofre.
  */
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
@@ -130,11 +130,12 @@ export const documentosDaCandidata = createServerFn({ method: "POST" })
     const r = await cliente.rpc("candidatura_documentos_ver", { _lead: data.lead });
     if (r.error) throw new Error(r.error.message.includes("sem_permissao") ? "Sem permissão para ver os documentos." : r.error.message);
     const v = r.data as Omit<DocumentosEquipe, "itens"> & { itens: (Omit<DocumentoEquipe, "url"> & { path: string })[] };
-    let urls = new Map<string, string>();
-    if (v.itens.length) {
-      const s = await (await admin()).storage.from(BUCKET_DOCUMENTOS).createSignedUrls(v.itens.map((i) => i.path), 60);
-      urls = new Map((s.data ?? []).filter((x) => x.path).map((x) => [x.path!, x.signedUrl]));
-    }
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { lerArquivoPrivado } = await import("@/lib/arquivo-privado.server");
+    const urls = new Map<string, string>();
+    for (const i of v.itens) urls.set(i.path, await lerArquivoPrivado(supabaseAdmin.storage, BUCKET_DOCUMENTOS, i.path));
+    const atual = await cliente.rpc("candidatura_documentos_ver", { _lead: data.lead });
+    if (atual.error) throw new Error("Sem permissão para ver os documentos.");
     return {
       aprovada: v.aprovada, link: v.link,
       itens: v.itens.map(({ path, ...i }) => ({ ...i, url: urls.get(path) ?? null })),

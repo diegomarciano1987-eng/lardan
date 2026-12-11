@@ -3739,6 +3739,13 @@
       "when": 1797014744705,
       "tag": "0533_0533_pdv_maquininha_max_parcelas",
       "breakpoints": true
+    },
+    {
+      "idx": 534,
+      "version": "7",
+      "when": 1797017056449,
+      "tag": "0534_0534_seguranca_correios_pdv",
+      "breakpoints": true
     }
   ]
 }

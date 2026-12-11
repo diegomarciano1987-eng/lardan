@@ -22,6 +22,7 @@ import { linkWhatsapp } from "@/lib/crm/api";
 import { documentosDaCandidata, type DocumentoEquipe, type DocumentosEquipe } from "@/lib/captacao/documentos.functions";
 import { FACHADA_ANTIGA, ITENS_DOCUMENTO, ExemploDocumento } from "@/components/captacao/DocumentosAprovada";
 import { cn } from "@/lib/utils";
+import { arquivoLocalUrl } from "@/lib/arquivo-local";
 
 type Aprovada = {
   id: string; nome: string; cidade: string; uf: string; whatsapp: string; protocolo: string; canal: "site" | "representante";
@@ -340,7 +341,7 @@ export function DocumentosCandidata({ leadId, nome, whatsapp, podeEditar }: { le
               onConferir={(ok, motivo) => { const doc = por.get(it.tipo); if (doc) conferir.mutate({ doc: doc.id, ok, motivo }); }} />
           ))}
         </div>
-        <p className="text-xs text-ledger-muted">As fotos abrem por link temporário (10 minutos). Elas têm dado pessoal: não baixe nem encaminhe fora da Lardan.</p>
+        <p className="text-xs text-ledger-muted">As fotos têm dados pessoais: não encaminhe fora da Lardan.</p>
       </div>
     </Panel>
   );
@@ -351,6 +352,13 @@ function ItemEquipe({ titulo, tipo, doc, podeEditar, ocupado, onConferir }: {
 }) {
   const [pedindo, setPedindo] = React.useState(false);
   const [motivo, setMotivo] = React.useState("");
+  const [url, setUrl] = React.useState<string | null>(null);
+  React.useEffect(() => {
+    if (!doc?.url) { setUrl(null); return; }
+    const local = arquivoLocalUrl(doc.url);
+    setUrl(local);
+    return () => { if (local.startsWith("blob:")) URL.revokeObjectURL(local); };
+  }, [doc?.url]);
   const imagem = doc?.url && doc.mime.startsWith("image/") && !/hei[cf]/.test(doc.mime);
   return (
     <div className={cn("rounded-xl border p-3", doc?.situacao === "refazer" ? "border-danger/50" : doc?.situacao === "conferido" ? "border-success/50" : "border-line")}>
@@ -362,9 +370,9 @@ function ItemEquipe({ titulo, tipo, doc, podeEditar, ocupado, onConferir }: {
       </div>
       <div className="mt-2 overflow-hidden rounded-lg bg-surface-muted text-ledger-muted">
         {imagem ? (
-          <a href={doc!.url!} target="_blank" rel="noopener noreferrer"><img src={doc!.url!} alt={titulo} className="aspect-[4/3] w-full object-cover" loading="lazy" /></a>
-        ) : doc?.url ? (
-          <a href={doc.url} target="_blank" rel="noopener noreferrer" className="flex aspect-[4/3] items-center justify-center gap-1.5 text-sm font-semibold text-bronze"><ExternalLink aria-hidden className="size-4" /> Abrir arquivo</a>
+          <a href={url ?? undefined} target="_blank" rel="noopener noreferrer"><img src={url ?? undefined} alt={titulo} className="aspect-[4/3] w-full object-cover" loading="lazy" /></a>
+        ) : url ? (
+          <a href={url} target="_blank" rel="noopener noreferrer" className="flex aspect-[4/3] items-center justify-center gap-1.5 text-sm font-semibold text-bronze"><ExternalLink aria-hidden className="size-4" /> Abrir arquivo</a>
         ) : (
           <ExemploDocumento tipo={tipo} className="mx-auto aspect-[4/3] w-2/3 opacity-40" />
         )}

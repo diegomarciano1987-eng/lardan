@@ -27177,6 +27177,7 @@ export type Database = {
         }
         Returns: string
       }
+      correios_envio_acesso: { Args: { _id: string }; Returns: boolean }
       correios_envio_cancelar: {
         Args: { _ator: string; _id: string; _motivo: string }
         Returns: undefined

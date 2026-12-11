@@ -53,9 +53,10 @@ export const abrirComprovante = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: row } = await supabaseAdmin.from("cob_comprovantes").select("storage_path").eq("id", data.id).maybeSingle();
     if (!row) throw new Error("Comprovante não encontrado.");
-    const s = await supabaseAdmin.storage.from(BUCKET).createSignedUrl(row.storage_path, 60);
-    if (s.error) throw new Error(s.error.message);
-    return { url: s.data.signedUrl };
+    const { lerArquivoPrivado } = await import("./arquivo-privado.server");
+    const url = await lerArquivoPrivado(supabaseAdmin.storage, BUCKET, row.storage_path);
+    await exigirLeituraCobranca(c);
+    return { url };
   });
 
 export const enviarDocJudicial = createServerFn({ method: "POST" })

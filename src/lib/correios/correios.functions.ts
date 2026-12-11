@@ -204,6 +204,8 @@ export const correiosEtiqueta = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const c = context as unknown as Ctx;
     await exigirKits(c);
+    const autorizado = await c.supabase.rpc("correios_envio_acesso", { _id: data.envioId });
+    if (autorizado.error || !autorizado.data) throw new Error("Sem permissão para este envio.");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: e } = await supabaseAdmin.from("correios_envios" as never).select("id,cycle_id,prepostagem_id,rotulo_path,status").eq("id", data.envioId).maybeSingle();
     const env = e as { id: string; cycle_id: string; prepostagem_id: string | null; rotulo_path: string | null; status: string } | null;
@@ -267,6 +269,8 @@ export const correiosCancelarEnvio = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const c = context as unknown as Ctx;
     await exigirKits(c);
+    const autorizado = await c.supabase.rpc("correios_envio_acesso", { _id: data.envioId });
+    if (autorizado.error || !autorizado.data) throw new Error("Sem permissão para este envio.");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: e } = await supabaseAdmin.from("correios_envios" as never).select("codigo_objeto,status").eq("id", data.envioId).maybeSingle();
     const env = e as { codigo_objeto: string | null; status: string } | null;

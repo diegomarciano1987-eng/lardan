@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { DateField } from "@/components/premium/DateField";
 import { brl, dataBR, hojeSP, cobConfig, simulacoes, salvarSimulacao, statusSimulacao, excluirSimulacao, comprovantes, ROTULO_SIMULACAO, type Parcela } from "@/lib/cobranca";
 import { abrirComprovante } from "@/lib/cobranca.functions";
+import { arquivoLocalUrl } from "@/lib/arquivo-local";
 import { calcularEncargos, montarPlano, addMeses } from "@/lib/cobranca-acordo";
 import { acordoPedeTermo } from "@/lib/cobranca-historica";
 import { ComprovanteDialog } from "./ComprovanteDialog";
@@ -82,7 +83,7 @@ export function SimuladorAcordo({ partyId, parcelas, selecaoInicial }: { partyId
     if (!motivo) return;
     try { await excluirSimulacao(id, motivo); qc.invalidateQueries({ queryKey: ["cob"] }); toast.success("Acordo excluído (fica no histórico como excluído)."); } catch (e) { toast.error(e instanceof Error ? e.message : "Falhou."); }
   };
-  const verComp = async (id: string) => { try { const r = await abrir({ data: { id } }); window.open(r.url, "_blank", "noopener"); } catch (e) { toast.error(e instanceof Error ? e.message : "Falhou."); } };
+  const verComp = async (id: string) => { try { const r = await abrir({ data: { id } }); const url = arquivoLocalUrl(r.url); window.open(url, "_blank", "noopener"); setTimeout(() => URL.revokeObjectURL(url), 60_000); } catch (e) { toast.error(e instanceof Error ? e.message : "Falhou."); } };
   const inp = "h-10 rounded-lg border border-line bg-surface px-3 text-sm";
 
   return (

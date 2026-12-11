@@ -1,5 +1,12 @@
 # Roadmap — correções imediatas 17/11
 
+## 11/12 — alertas selecionados de segurança
+- [x] Restringir etiqueta e cancelamento dos Correios à carteira da pessoa.
+- [x] Abrir comprovantes e documentos sem conceder links temporários ao cofre.
+- [x] Impedir repetição de venda do PDV cruzando lojas.
+- [ ] Aguardar autorização para mudanças de crédito, reativação, convites e reenvio de candidatura.
+- [ ] Publicar as correções de arquivos e Correios; proteção entre lojas já aplicada no banco.
+
 ## 11/12 tarde — maleta direta sem praça, histórico de acertos, numeração da home e acesso ao app para colaboradora (0531)
 
 - [x] Maleta direta: sem escolha de praça (quem não tem praça sai por "LARDAN (DIRETO)", cadastro intacto).

@@ -445,3 +445,10 @@
 - [ ] Publicar para valer no site.
 - [ ] Diego confirmar: multa de 20% na configuração da Cobrança; e onde o vidro escuro aparece desligado (não reproduzido aqui).
 - [ ] Não conferido: pagamento junto com uma consultora real (cancelamento de boleto de verdade no Asaas).
+
+## 11/12 15h — Maletas individuais juntas e botão de acesso para colaboradoras
+- [x] Maletas individuais: juntar as maletas da mesma consultora (caso Mikellen, MAL-00930 e MAL-00931) e liberar passar duas maletas.
+- [x] Botão "Liberar acesso ao aplicativo" na tela da maleta tem de aparecer para as colaboradoras (Diego, 15h19).
+- [x] Diego respondeu (15h21): "passar duas maletas" = botão de abrir a 2ª maleta na própria lista de Maletas individuais.
+- [ ] Publicar para a lista agrupada aparecer no site (o acesso das colaboradoras já vale).
+- [ ] Não conferido: uma colaboradora de verdade clicando no botão; abrir a 2ª maleta real pela lista.

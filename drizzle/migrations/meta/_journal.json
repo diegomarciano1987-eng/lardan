@@ -3725,6 +3725,13 @@
       "when": 1797012558115,
       "tag": "0531_maleta_direta_sem_praca_historico_acertos_acesso_app",
       "breakpoints": true
+    },
+    {
+      "idx": 532,
+      "version": "7",
+      "when": 1797013432822,
+      "tag": "0532_colaboradora_libera_acesso_app",
+      "breakpoints": true
     }
   ]
 }

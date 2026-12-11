@@ -1,7 +1,7 @@
 import * as React from "react";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2, FileText, ScrollText, Search, Tag, X } from "lucide-react";
+import { CheckCircle2, FileText, Plus, ScrollText, Search, Tag, X } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAdminRoles } from "@/components/admin/AdminShell";
@@ -12,9 +12,10 @@ import { SeloNotaTroca, type Pendencia } from "@/components/admin/maletas/Trocas
 import { STATUS_TRANSFERIR, TransferirMaletaBotao } from "@/components/admin/maletas/TransferirMaleta";
 import { useCapabilities } from "@/lib/capabilities";
 import { EmptyState, ErrorState, Panel, Skeleton, StatusBadge } from "@/components/admin/ui";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { comCodigo } from "@/lib/busca-maletas";
 import { SITUACAO_MALETA, brl, liberarParaConsultora, traduzir } from "@/lib/maletas";
-import { buscarMaletasIndividuais, dataBR, type SituacaoIndividual } from "@/lib/remessas";
+import { abrirSegundaMaletaDireta, buscarMaletasIndividuais, dataBR, type MaletaIndividual, type SituacaoIndividual } from "@/lib/remessas";
 
 const TOM = { neutro: "neutral", aviso: "warning", ok: "success", erro: "danger" } as const;
 const OPCOES: { v: SituacaoIndividual; r: string }[] = [
@@ -22,6 +23,69 @@ const OPCOES: { v: SituacaoIndividual; r: string }[] = [
   { v: "encerradas", r: "Encerradas" },
   { v: "todas", r: "Todas" },
 ];
+
+const EM_ANDAMENTO = ["rascunho", "montagem", "conferida", "expedida", "transito", "recebida", "operacao"];
+
+/** 0532: maletas da mesma consultora ficam juntas, na ordem em que a primeira aparece. Sem consultora, cada maleta fica sozinha. */
+export function agruparPorConsultora<T extends { cycle_id: string; consultora_party_id: string | null }>(linhas: T[]) {
+  const grupos: { chave: string; maletas: T[] }[] = [];
+  const onde = new Map<string, number>();
+  for (const m of linhas) {
+    const chave = m.consultora_party_id ?? `sem:${m.cycle_id}`;
+    const i = onde.get(chave);
+    if (i === undefined) { onde.set(chave, grupos.length); grupos.push({ chave, maletas: [m] }); }
+    else grupos[i]!.maletas.push(m);
+  }
+  return grupos;
+}
+
+/** 0532: abre outra maleta para a mesma consultora, na mesma remessa direta (0434), sem sair da lista. */
+function OutraMaletaBotao({ consultora, nome }: { consultora: string; nome: string }) {
+  const [aberto, setAberto] = React.useState(false);
+  const [motivo, setMotivo] = React.useState("");
+  const qc = useQueryClient();
+  const navigate = useNavigate();
+  const abrir = useMutation({
+    mutationFn: () => abrirSegundaMaletaDireta(consultora, motivo.trim()),
+    onSuccess: (r) => {
+      toast.success(r.repetida ? "A outra maleta já estava aberta e vazia: abrindo ela." : `Outra maleta aberta na remessa direta nº ${r.remessa_numero}.`);
+      setAberto(false);
+      void qc.invalidateQueries({ queryKey: ["remessas"] });
+      void navigate({ to: "/admin/maletas/$id", params: { id: r.cycle_id } });
+    },
+    onError: (e) => toast.error(traduzir(e)),
+  });
+  const ok = motivo.trim().length >= 5;
+  return (
+    <>
+      <button type="button" className="admin-btn h-9 px-3 text-xs" onClick={() => setAberto(true)} data-testid="outra-maleta-abrir"
+        title="Abre mais uma maleta para esta consultora, na mesma remessa: comissão e acerto ficam juntos.">
+        <Plus aria-hidden className="size-3.5" /> Outra maleta para ela
+      </button>
+      <Dialog open={aberto} onOpenChange={(v) => { if (!abrir.isPending) setAberto(v); }}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Outra maleta para {nome}</DialogTitle>
+            <DialogDescription>
+              A nova maleta entra na mesma remessa das que ela já tem: a comissão soma as maletas e o acerto é um só.
+            </DialogDescription>
+          </DialogHeader>
+          <label className="grid gap-1.5 text-sm">
+            <span className="ledger-eyebrow">Motivo</span>
+            <input className="admin-input w-full" value={motivo} onChange={(e) => setMotivo(e.target.value)} maxLength={300} autoFocus
+              aria-label="Motivo da outra maleta" placeholder="Ex.: pegou duas maletas para a campanha de fim de ano" />
+          </label>
+          <DialogFooter>
+            <button type="button" className="admin-btn" onClick={() => setAberto(false)} disabled={abrir.isPending}>Voltar</button>
+            <button type="button" className="admin-btn admin-btn-primary" disabled={!ok || abrir.isPending} onClick={() => abrir.mutate()} data-testid="outra-maleta-confirmar">
+              <Plus aria-hidden className="size-4" /> {abrir.isPending ? "Abrindo…" : "Abrir outra maleta"}
+            </button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
 
 /** 0362: maletas abertas direto (sem remessa de praça nem representante, só um responsável). */
 export function MaletasIndividuais() {
@@ -38,6 +102,7 @@ export function MaletasIndividuais() {
     placeholderData: (anterior) => anterior,
   });
   const linhas = q.data ?? [];
+  const grupos = React.useMemo(() => agruparPorConsultora(q.data ?? []), [q.data]);
 
   // Mesmos botões e o mesmo processo da linha da maleta dentro de uma remessa (Pedido, Promissória, Etiqueta,
   // nota fiscal/DANFE, entrega e Transferir). Maleta individual não tem representante: a entrega é direta ou Correios.
@@ -148,7 +213,31 @@ export function MaletasIndividuais() {
             <span>Maleta</span><span>Consultora</span><span>Responsável</span><span>Acerto</span><span className="text-right">Peças</span><span className="text-right">Valor</span><span>Situação</span>
           </div>
         )}
-        {linhas.map((m) => {
+        {grupos.map((g) => {
+          const primeira = g.maletas[0]!;
+          const juntas = g.maletas.length > 1;
+          const nomeGrupo = comCodigo(primeira.consultora, primeira.consultora_codigo) || "Sem consultora";
+          const podeOutra = podeMontar && !!primeira.consultora_party_id && g.maletas.some((x) => EM_ANDAMENTO.includes(x.status));
+          return (
+            <div key={g.chave} data-testid={juntas ? "maletas-juntas" : undefined} className={juntas ? "border-b border-line-soft" : undefined}>
+              {juntas && (
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-line-soft bg-surface-muted px-6 py-2.5 text-sm">
+                  <span className="min-w-0 truncate font-semibold text-ledger-text">{nomeGrupo}</span>
+                  <span className="rounded-full border border-champagne px-2.5 py-0.5 text-xs font-semibold text-ledger-text">{g.maletas.length} maletas juntas</span>
+                  <span className="ml-auto tabular-nums text-ledger-muted">{g.maletas.reduce((a, x) => a + Number(x.pecas ?? 0), 0)} peças</span>
+                  <span className="tabular-nums font-semibold text-ledger-text">{brl(g.maletas.reduce((a, x) => a + Number(x.valor_cents ?? 0), 0))}</span>
+                  {podeOutra && <OutraMaletaBotao consultora={primeira.consultora_party_id!} nome={nomeGrupo} />}
+                </div>
+              )}
+              {g.maletas.map((m, i) => linha(m, juntas, !juntas && podeOutra, juntas && i === g.maletas.length - 1))}
+            </div>
+          );
+        })}
+      </Panel>
+    </div>
+  );
+
+  function linha(m: MaletaIndividual, juntas: boolean, comOutra: boolean, ultima: boolean) {
           const s = SITUACAO_MALETA[m.status];
           const semPecas = !m.pecas;
           const rem = remessas.data?.get(m.remessa_id);
@@ -156,7 +245,8 @@ export function MaletasIndividuais() {
           const troca = trocas.data?.get(m.cycle_id);
           const nome = comCodigo(m.consultora, m.consultora_codigo) || "Sem consultora";
           return (
-            <div key={m.cycle_id} data-maleta-individual={m.maleta} className="border-b border-line-soft transition hover:bg-surface-muted">
+            <div key={m.cycle_id} data-maleta-individual={m.maleta}
+              className={`transition hover:bg-surface-muted ${ultima ? "" : "border-b border-line-soft"} ${juntas ? "border-l-2 border-l-champagne" : ""}`}>
               <Link to="/admin/maletas/$id" params={{ id: m.cycle_id }}
                 className="grid grid-cols-1 gap-1 px-6 pt-3 text-sm lg:grid-cols-[120px_minmax(0,1.6fr)_minmax(0,1fr)_110px_110px_120px_130px] lg:items-center lg:gap-4">
                 <span className="font-semibold tabular-nums text-ledger-text">{m.maleta}</span>
@@ -205,11 +295,9 @@ export function MaletasIndividuais() {
                 {podeNotaMaleta && remessas.isSuccess && STATUS_TRANSFERIR.includes(m.status) && m.status !== "rascunho" && (
                   <TransferirMaletaBotao cycleId={m.cycle_id} pracaId={rem?.pracaId ?? null} rotulo={`${m.maleta} · ${m.consultora ?? "sem consultora"}`} />
                 )}
+                {comOutra && m.consultora_party_id && <OutraMaletaBotao consultora={m.consultora_party_id} nome={nome} />}
               </div>
             </div>
           );
-        })}
-      </Panel>
-    </div>
-  );
+  }
 }

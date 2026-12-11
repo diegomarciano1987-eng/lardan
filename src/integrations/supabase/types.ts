@@ -24782,6 +24782,10 @@ export type Database = {
       }
     }
     Functions: {
+      access_colab_da_carteira: {
+        Args: { _party: string; _uid: string }
+        Returns: boolean
+      }
       access_financial_full_set: {
         Args: {
           _actor: string

@@ -225,7 +225,7 @@ function MesmoLogin({ acesso, aoLiberar }: { acesso: Acesso; aoLiberar: () => un
           Liberar o aplicativo no mesmo login
         </button>
       ) : (
-        <p className="text-sm text-ledger-muted">Só o Master libera o aplicativo para quem já tem conta. Peça ao Daniel.</p>
+        <p className="text-sm text-ledger-muted">Você não tem permissão para liberar o aplicativo desta pessoa. Peça ao Daniel.</p>
       )}
     </div>
   );

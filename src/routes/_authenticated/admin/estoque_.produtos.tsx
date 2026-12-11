@@ -11,6 +11,7 @@ import { EtiquetasImprimir } from "@/components/admin/EtiquetasImprimir";
 import { EstoqueNav } from "@/components/admin/compras/EstoqueNav";
 import { useCapabilities, can } from "@/lib/capabilities";
 import { dataBR, produtosEstoque } from "@/lib/compras";
+import { comercialProdutos } from "@/lib/estoque-comercial";
 
 export const Route = createFileRoute("/_authenticated/admin/estoque_/produtos")({
   component: ProdutosPage,
@@ -28,6 +29,8 @@ function ProdutosPage() {
   const [busca, setBusca] = React.useState("");
   React.useEffect(() => { const t = setTimeout(() => setBusca(texto), 350); return () => clearTimeout(t); }, [texto]);
   const q = useQuery({ queryKey: ["compras", "produtos", filtro, busca], queryFn: () => produtosEstoque(busca, filtro, null), placeholderData: keepPreviousData });
+  const comercial = useQuery({ queryKey: ["estoque-comercial", "produtos-marcados"], queryFn: comercialProdutos, retry: false });
+  const marcados = new Map((comercial.data ?? []).map((c) => [c.product_id, c]));
   const d = q.data;
   const totais = d?.totais;
   return (
@@ -62,11 +65,12 @@ function ProdutosPage() {
               <table className="w-full text-sm">
                 <thead><tr>{["Produto", "Ref. fornecedor", "Categoria", "Saldo", "A caminho", "Preço", ...(d.ve_custo ? ["Custo", "Margem"] : []), "Última compra", ""].map((h) => <th key={h} className={th}>{h}</th>)}</tr></thead>
                 <tbody>{d.linhas.map((p) => {
+                  const ec = marcados.get(p.id);
                   const margem = d.ve_custo && p.custo_cents && p.preco_cents ? ((p.preco_cents - p.custo_cents) * 100) / p.custo_cents : null;
                   return (
                     <tr key={p.id} className="border-t border-line-soft">
                       <td className={td}><Link to="/admin/cadastros/produtos/$id" params={{ id: p.id }} className="font-medium hover:underline">{p.nome}</Link>
-                        <span className="block text-[11px] text-ledger-muted">{p.referencia ?? ""}{p.revisar ? <span className="ml-1 text-warning">· completar cadastro</span> : null}</span></td>
+                        <span className="block text-[11px] text-ledger-muted">{ec ? <Link to="/admin/estoque/comercial" data-testid="selo-estoque-comercial" className="mr-1 rounded-full bg-champagne/15 px-2 py-0.5 font-semibold text-ledger-text hover:underline">Estoque comercial · {ec.saldo.toLocaleString("pt-BR")} un.</Link> : null}{p.referencia ?? ""}{p.revisar ? <span className="ml-1 text-warning">· completar cadastro</span> : null}</span></td>
                       <td className={`${td} font-mono text-xs`}>{p.ref_fornecedor ?? "—"}{p.fornecedor ? <span className="block font-sans text-[11px] text-ledger-muted">{p.fornecedor}</span> : null}</td>
                       <td className={td}>{p.categoria ?? "—"}</td>
                       <td className={`${td} tabular-nums font-semibold ${p.saldo <= 0 ? "text-ledger-muted" : ""}`}>{p.saldo}</td>

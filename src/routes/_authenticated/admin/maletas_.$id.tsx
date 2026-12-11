@@ -1,5 +1,6 @@
 import { useCodigosPessoas } from "@/lib/codigos-consultoras";
 import { DataAcertoMaleta } from '@/components/admin/maletas/DataAcertoMaleta';
+import { TrocaCorretivaMaleta } from '@/components/admin/maletas/TrocaCorretivaMaleta';
 import { casaBusca, comCodigo } from "@/lib/busca-maletas";
 import { FotoPeca } from "@/components/FotoPeca";
 import { EtiquetasImprimir } from "@/components/admin/EtiquetasImprimir";
@@ -261,7 +262,10 @@ function MaletaFicha() {
         }
       />
 
-      <DataAcertoMaleta cycleId={id} atual={d.data_acerto ?? null} status={d.ciclo.status} />
+      <div className="flex flex-wrap items-center gap-3">
+        <DataAcertoMaleta cycleId={id} atual={d.data_acerto ?? null} status={d.ciclo.status} />
+        <TrocaCorretivaMaleta cycleId={id} maleta={d.maleta.codigo} consultora={consultoraRotulo ?? null} status={d.ciclo.status} />
+      </div>
 
       {termo.length >= 2 && (
         <Panel title={`Busca nesta maleta · ${achadas.length} ${achadas.length === 1 ? "peça" : "peças"}`} flush>

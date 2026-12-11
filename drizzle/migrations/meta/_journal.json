@@ -3704,6 +3704,13 @@
       "when": 1797001186701,
       "tag": "0528_pedido_data_manual_preservar_padrao",
       "breakpoints": true
+    },
+    {
+      "idx": 529,
+      "version": "7",
+      "when": 1797005188682,
+      "tag": "0529_estoque_comercial_produto_troca_corretiva",
+      "breakpoints": true
     }
   ]
 }

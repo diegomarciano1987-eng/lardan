@@ -6110,9 +6110,11 @@ export type Database = {
           created_by: string | null
           custo_medio_cents: number
           id: string
+          local_id: string | null
           minimo: number
           nome: string
           observacao: string | null
+          product_id: string | null
           saldo: number
           tipo: string
           unidade: string
@@ -6127,9 +6129,11 @@ export type Database = {
           created_by?: string | null
           custo_medio_cents?: number
           id?: string
+          local_id?: string | null
           minimo?: number
           nome: string
           observacao?: string | null
+          product_id?: string | null
           saldo?: number
           tipo?: string
           unidade?: string
@@ -6143,16 +6147,33 @@ export type Database = {
           created_by?: string | null
           custo_medio_cents?: number
           id?: string
+          local_id?: string | null
           minimo?: number
           nome?: string
           observacao?: string | null
+          product_id?: string | null
           saldo?: number
           tipo?: string
           unidade?: string
           updated_at?: string
           updated_by?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "comercial_itens_local_id_fkey"
+            columns: ["local_id"]
+            isOneToOne: false
+            referencedRelation: "locations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "comercial_itens_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       comercial_movimentos: {
         Row: {
@@ -19056,6 +19077,7 @@ export type Database = {
           created_by: string | null
           custo_pelo_banho: boolean
           description: string | null
+          estoque_comercial: boolean
           id: string
           internal_code: string | null
           is_featured: boolean
@@ -19112,6 +19134,7 @@ export type Database = {
           created_by?: string | null
           custo_pelo_banho?: boolean
           description?: string | null
+          estoque_comercial?: boolean
           id?: string
           internal_code?: string | null
           is_featured?: boolean
@@ -19167,6 +19190,7 @@ export type Database = {
           created_by?: string | null
           custo_pelo_banho?: boolean
           description?: string | null
+          estoque_comercial?: boolean
           id?: string
           internal_code?: string | null
           is_featured?: boolean
@@ -26571,6 +26595,11 @@ export type Database = {
         Returns: Json
       }
       comercial_pode: { Args: { _acao: string }; Returns: boolean }
+      comercial_produto_absorver: {
+        Args: { _product: string }
+        Returns: number
+      }
+      comercial_produtos: { Args: Record<PropertyKey, never>; Returns: Json }
       comissao_faixas_leitura: {
         Args: Record<PropertyKey, never>
         Returns: Json
@@ -29103,6 +29132,27 @@ export type Database = {
       }
       maleta_transferir_previa: { Args: { _cycle: string }; Returns: Json }
       maleta_transferir_situacao: { Args: { _cycle: string }; Returns: Json }
+      maleta_troca_corretiva: {
+        Args: { _certa: string; _errada: string; _motivo: string }
+        Returns: Json
+      }
+      maleta_troca_corretiva_nucleo: {
+        Args: {
+          _aplicar: boolean
+          _certa: string
+          _errada: string
+          _motivo: string
+        }
+        Returns: Json
+      }
+      maleta_troca_corretiva_opcoes: {
+        Args: { _errada: string }
+        Returns: Json
+      }
+      maleta_troca_corretiva_previa: {
+        Args: { _certa: string; _errada: string }
+        Returns: Json
+      }
       maleta_troca_pendencia_resolver: {
         Args: { _id: string; _obs?: string }
         Returns: Json
@@ -29912,6 +29962,14 @@ export type Database = {
       produto_custo_medio_aplicar: {
         Args: { _product: string }
         Returns: number
+      }
+      produto_estoque_comercial_definir: {
+        Args: { _ligado: boolean; _product: string }
+        Returns: Json
+      }
+      produto_estoque_comercial_ler: {
+        Args: { _product: string }
+        Returns: Json
       }
       produto_estoque_total: { Args: { _product: string }; Returns: number }
       produto_peca_pronta_definir: {

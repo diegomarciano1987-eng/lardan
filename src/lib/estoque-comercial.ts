@@ -56,3 +56,14 @@ export function centavos(texto: string): number {
   const n = Number(limpo);
   return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : 0;
 }
+
+/** 0529 — produto do cadastro marcado como item do Estoque comercial. */
+export interface ProdutoComercial {
+  ligado: boolean; pode: boolean; saldo_produto: number; a_caminho: number;
+  item: { id: string; codigo: string; saldo: number; ativo: boolean; tipo: string } | null;
+  trazido?: number; devolvido?: number;
+}
+export const produtoComercialLer = (product: string) => rpc<ProdutoComercial>("produto_estoque_comercial_ler", { _product: product });
+export const produtoComercialDefinir = (product: string, ligado: boolean) =>
+  rpc<ProdutoComercial>("produto_estoque_comercial_definir", { _product: product, _ligado: ligado });
+export const comercialProdutos = () => rpc<{ product_id: string; item_id: string; codigo: string; saldo: number }[]>("comercial_produtos");

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { EtiquetasImprimir } from "@/components/admin/EtiquetasImprimir";
+import { EstoqueComercialProduto } from "@/components/admin/EstoqueComercialProduto";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ExternalLink, ListChecks, Save, Sparkles, Upload } from "lucide-react";
@@ -549,6 +550,7 @@ export function ProdutoFicha({ id, children, contagemVariantes = 0, temImagem = 
         description={`Referência: ${String(form["reference_code"] || "").trim() || p?.reference_code || (id ? "Sem referência" : "gerada após categoria e banho")} · Endereço: /${slugPrevia || "—"} · ${contagemVariantes} variante(s) · ${pct}% concluído`}
         actions={
           <div className="flex flex-wrap items-center gap-2">
+            {id && <EstoqueComercialProduto productId={id} nome={String(form["name"] || "") || "Produto"} />}
             {id && <EtiquetasImprimir origens={[{ productId: id }]} />}
             <StatusBadge
               tone={

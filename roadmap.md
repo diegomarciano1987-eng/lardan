@@ -419,3 +419,10 @@
 - [x] Master altera data individual com motivo e histórico.
 - [x] Telefone ao lado do nome em Captação aprovadas de Remessas.
 - [x] Testes isolados e prints; não publicar.
+
+## 11/12 tarde — Estoque comercial na ficha do produto e troca de maleta entregue por engano (0529)
+- [x] Chave "Estoque comercial" no topo da ficha do produto; saldo e próximas compras vão para o Estoque comercial; selo na lista de Produtos.
+- [x] "Trocar maleta entregue por engano" na tela da maleta (só Master), com prévia, motivo e aceite acompanhando a maleta certa.
+- [x] 19 testes novos na bancada isolada + 54 das mesmas áreas; prints.
+- [ ] Publicar para valer no site.
+- [ ] Não conferido: ligar a chave num produto real e trocar uma maleta real (falta o número das duas maletas).

@@ -7,7 +7,7 @@ export function Indicador({ rotulo, valor, sufixo, sub, tom }: { rotulo: string;
   const cor = tom === "verde" ? "text-success" : tom === "rosa" ? "text-destructive" : tom === "ouro" ? "text-warning" : "text-foreground";
   return (
     <div className="min-w-0 rounded-2xl border border-border bg-card p-5">
-      <p className="text-[0.7rem] uppercase tracking-[0.14em] text-muted-foreground">{rotulo}</p>
+      <p className="ledger-eyebrow">{rotulo}</p>
       <p className={`mt-2 font-display text-3xl tabular-nums leading-none md:text-[2.1rem] ${cor}`}>
         {valor}{sufixo ? <span className="ml-1.5 text-lg text-muted-foreground">{sufixo}</span> : null}
       </p>
@@ -69,9 +69,9 @@ export function Vazio({ children }: { children: React.ReactNode }) {
 
 export function Cabecalho({ eyebrow, titulo, sub, acao }: { eyebrow?: string | undefined; titulo: string; sub?: React.ReactNode; acao?: React.ReactNode }) {
   return (
-    <header className="flex flex-wrap items-start justify-between gap-3">
+    <header className="admin-deck flex flex-wrap items-start justify-between gap-3 p-5 md:p-7">
       <div className="min-w-0">
-        {eyebrow && <p className="text-[0.7rem] uppercase tracking-[0.18em] text-muted-foreground">{eyebrow}</p>}
+        {eyebrow && <p className="ledger-eyebrow mb-1">{eyebrow}</p>}
         <h2 className="font-display text-3xl leading-tight md:text-4xl">{titulo}</h2>
         {sub && <div className="mt-2">{sub}</div>}
       </div>

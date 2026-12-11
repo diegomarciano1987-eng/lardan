@@ -497,4 +497,15 @@ body.operational-glass-light-active {
     --op-reflection: transparent;
   }
   .operational-glass :is(.ledger-panel,.bg-card,.bg-surface) { box-shadow: none; backdrop-filter: none; }
+}/* App do representante com o mesmo acabamento do sistema principal (Diego, 11/12):
+   títulos e números na mesma letra do painel, cabeçalho em deck de vidro, cartões com o mesmo raio. */
+.representante-shell :is(h1, h2, h3, h4),
+.representante-shell .font-display {
+  font-family: "Outfit", var(--font-sans);
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
+.representante-shell { text-rendering: optimizeLegibility; }
+.representante-shell main :is(p, li, dt, dd, th, td, label, button, a):not([class*="font-"]) { font-weight: 500; }
+.operational-glass .representante-shell .admin-deck { color: var(--foreground); }
+.operational-glass .representante-shell main :is(.rounded-2xl.bg-card, .rounded-2xl.border) { border-radius: 20px; }

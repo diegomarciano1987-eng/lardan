@@ -261,7 +261,7 @@ function Painel({ rep, aba, espelho, onSair, gestao, financeiro }: { rep: string
         {aba === "cobranca" && <CobrancaRep rep={rep} />}
         {aba === "maletas" && (
           <div className="space-y-6">
-            <header>
+            <header className="admin-deck p-5 md:p-7">
               <h2 className="font-display text-3xl md:text-4xl">Maletas</h2>
               <p className="mt-1 text-sm text-muted-foreground">As que vão e as que voltam.</p>
             </header>

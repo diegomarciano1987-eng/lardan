@@ -274,6 +274,8 @@ function Venda({ e, ok, pre, limparPre }: { e: any; ok: () => void; pre: Cliente
   const [pags, setPags] = React.useState<PagamentoPdv[]>([]);
   const [forma, setForma] = React.useState<PagamentoPdv["forma"]>("dinheiro"); const [val, setVal] = React.useState(""); const [rec, setRec] = React.useState("");
   const [maq, setMaq] = React.useState(e.maquininhas[0]?.id ?? ""); const [parc, setParc] = React.useState("1"); const [nsu, setNsu] = React.useState("");
+  // 0533 — o máximo de parcelas é o da maquininha escolhida; o servidor recusa acima disso.
+  const maxParc = Math.max(Number(e.maquininhas.find((m: any) => m.id === maq)?.max_parcelas) || 1, 1);
   const [idem, setIdem] = React.useState(() => crypto.randomUUID()); const [busy, setBusy] = React.useState(false);
   const [feita, setFeita] = React.useState<any>(null);
   const sub = itens.reduce((s, i) => s + i.preco * i.qtd, 0); const dc = cents(desc); const tot = Math.max(sub - dc, 0);
@@ -303,7 +305,7 @@ function Venda({ e, ok, pre, limparPre }: { e: any; ok: () => void; pre: Cliente
     if (v > falta) { toast.error("Valor maior que o que falta."); return; }
     const p: PagamentoPdv = { forma, valor_cents: v };
     if (forma === "dinheiro") p.recebido_cents = cents(rec) || v;
-    if (forma === "debito" || forma === "credito") { if (!maq) { toast.error("Escolha a maquininha."); return; } p.maquininha_id = maq; p.parcelas = forma === "credito" ? Number(parc) : 1; p.nsu = nsu; }
+    if (forma === "debito" || forma === "credito") { if (!maq) { toast.error("Escolha a maquininha."); return; } if (forma === "credito" && (!(Number(parc) >= 1) || Number(parc) > maxParc)) { toast.error(`Esta maquininha parcela em até ${maxParc}x.`); return; } p.maquininha_id = maq; p.parcelas = forma === "credito" ? Number(parc) : 1; p.nsu = nsu; }
     setPags([...pags, p]); setVal(""); setRec(""); setNsu("");
   };
   const fechar = async () => {
@@ -369,9 +371,10 @@ function Venda({ e, ok, pre, limparPre }: { e: any; ok: () => void; pre: Cliente
           <input className={inp} placeholder={`Valor (falta ${brl(falta)})`} inputMode="decimal" value={val} onChange={(x) => setVal(x.target.value)} />
           {forma === "dinheiro" && <input className={inp} placeholder="Recebido em dinheiro (para troco)" inputMode="decimal" value={rec} onChange={(x) => setRec(x.target.value)} />}
           {(forma === "debito" || forma === "credito") && <div className="grid grid-cols-3 gap-2">
-            <div className="col-span-3"><SmartSelect value={maq} onChange={setMaq} options={e.maquininhas.map((m: any) => ({ value: m.id, label: m.nome }))} /></div>
-            {forma === "credito" && <input className={inp} placeholder="Parcelas" inputMode="numeric" value={parc} onChange={(x) => setParc(x.target.value.replace(/\D/g, ""))} />}
+            <div className="col-span-3"><SmartSelect value={maq} onChange={setMaq} options={e.maquininhas.map((m: any) => ({ value: m.id, label: m.adquirente ? `${m.nome} · ${m.adquirente}` : m.nome }))} /></div>
+            {forma === "credito" && <input className={inp} data-testid="pdv-parcelas" aria-label={`Parcelas (até ${maxParc}x)`} title={`Esta maquininha parcela em até ${maxParc}x`} placeholder={`Parcelas (até ${maxParc}x)`} inputMode="numeric" value={parc} onChange={(x) => { const n = x.target.value.replace(/\D/g, ""); setParc(n && Number(n) > maxParc ? String(maxParc) : n); }} />}
             <input className={inp + (forma === "credito" ? " col-span-2" : " col-span-3")} placeholder="NSU / autorização" value={nsu} onChange={(x) => setNsu(x.target.value)} />
+            {forma === "credito" && maq && <p className="col-span-3 text-xs text-muted-foreground" data-testid="pdv-parcelas-limite">Esta maquininha parcela em até {maxParc}x.</p>}
           </div>}
           <button className={btn2 + " w-full"} disabled={falta <= 0 || itens.length === 0} onClick={addPag}>Adicionar pagamento</button>
           {pags.map((p, i) => <p key={i} className="flex justify-between text-sm"><span>{FORMA[p.forma]}{p.parcelas && p.parcelas > 1 ? ` ${p.parcelas}x` : ""}{p.recebido_cents && p.recebido_cents > p.valor_cents ? ` · troco ${brl(p.recebido_cents - p.valor_cents)}` : ""}</span><span><b className="font-mono">{brl(p.valor_cents)}</b> <button onClick={() => setPags(pags.filter((_, j) => j !== i))} className="ml-2 text-xs underline">tirar</button></span></p>)}

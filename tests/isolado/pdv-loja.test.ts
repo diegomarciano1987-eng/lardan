@@ -139,6 +139,27 @@ describe("PDV Loja", async () => {
     expect(mov[0]!.n).toBe(1);
   });
 
+  test("0533: crédito respeita o máximo de parcelas da maquininha e o caixa recebe a adquirente", async () => {
+    const nova = await criarVariante("pdv-maq", 20000);
+    await porEstoque(nova, loc, 1);
+    const [mq] = (await adm.unsafe("insert into public.pdv_maquininhas(unidade_id, nome, adquirente, max_parcelas) values ($1, 'Rede prova', 'Rede', 3) returning id", [unidade])) as { id: string }[];
+    const est = await rpcServico<{ maquininhas: { id: string; adquirente: string; max_parcelas: number }[] }>("pdv_estado", { _token_hash: tok });
+    const noCaixa = est.dados.maquininhas.find((m) => m.id === mq!.id);
+    expect(noCaixa?.adquirente).toBe("Rede"); expect(noCaixa?.max_parcelas).toBe(3);
+    const base = { itens: [{ variant_id: nova, qtd: 1 }], desconto_cents: 0, cliente: {} };
+    const acima = await rpcServico("pdv_venda_concluir", { _token_hash: tok, _p: { ...base, idem: `mq4-${numero}`, pagamentos: [{ forma: "credito", valor_cents: 20000, maquininha_id: mq!.id, parcelas: 4 }] } });
+    expect(acima.erro).toContain("até 3x");
+    const zero = await rpcServico("pdv_venda_concluir", { _token_hash: tok, _p: { ...base, idem: `mq0-${numero}`, pagamentos: [{ forma: "credito", valor_cents: 20000, maquininha_id: mq!.id, parcelas: 0 }] } });
+    expect(zero.erro).toContain("até 3x");
+    const deb = await rpcServico("pdv_venda_concluir", { _token_hash: tok, _p: { ...base, idem: `mqd-${numero}`, pagamentos: [{ forma: "debito", valor_cents: 20000, maquininha_id: mq!.id, parcelas: 2 }] } });
+    expect(deb.erro).toContain("Débito não tem parcelas");
+    expect(await saldo(nova, loc)).toBe(1);
+    const ok = await rpcServico<{ venda: string; status: string }>("pdv_venda_concluir", { _token_hash: tok, _p: { ...base, idem: `mq3-${numero}`, pagamentos: [{ forma: "credito", valor_cents: 20000, maquininha_id: mq!.id, parcelas: 3, nsu: "123456" }] } });
+    expect(ok.erro).toBeNull(); expect(ok.dados.status).toBe("concluida");
+    const [pg] = (await adm.unsafe("select parcelas::int p, maquininha_id m from public.pdv_pagamentos where venda_id=$1", [ok.dados.venda])) as { p: number; m: string }[];
+    expect(pg!.p).toBe(3); expect(pg!.m).toBe(mq!.id);
+  });
+
   test("Pix exige configuração e CPF", async () => {
     const r = await rpcServico("pdv_venda_concluir", { _token_hash: tok, _p: { idem: "px", itens: [{ variant_id: variante, qtd: 1 }], desconto_cents: 0, cliente: {}, pagamentos: [{ forma: "pix", valor_cents: 20000 }] } });
     expect(r.erro).toContain("Pix");

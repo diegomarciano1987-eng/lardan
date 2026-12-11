@@ -3732,6 +3732,13 @@
       "when": 1797013432822,
       "tag": "0532_colaboradora_libera_acesso_app",
       "breakpoints": true
+    },
+    {
+      "idx": 533,
+      "version": "7",
+      "when": 1797014744705,
+      "tag": "0533_0533_pdv_maquininha_max_parcelas",
+      "breakpoints": true
     }
   ]
 }

@@ -61,6 +61,14 @@ export const acertosLista = (f: { remessa?: string | null | undefined; consultor
     _remessa: f.remessa ?? null, _consultora: f.consultora ?? null, _busca: f.busca || null, _situacao: f.situacao || null,
     _de: f.de || null, _ate: f.ate || null, _rep: f.rep ?? null,
   });
+/** 0531 — histórico de acertos por maleta, na ficha da consultora (sem limite de 120 dias). */
+export interface AcertoMaleta {
+  cycle_id: string; maleta: string; ciclo: number | null; remessa: number | null; status: string;
+  saida: string | null; acerto_em: string | null; pecas: number | null; valor_cents: number | null;
+  tem_acerto: boolean; situacao: SituacaoAcerto | "sem_acerto"; fechado_em: string | null;
+  vendido_cents: number | null; comissao_cents: number | null; valor_pagar_cents: number | null; saldo_cents: number | null;
+}
+export const consultoraAcertosHistorico = (party: string) => rpc<AcertoMaleta[]>("consultora_acertos_historico", { _party: party });
 export const acertoConferido = (cycle: string) => rpc<Conferido>("acerto_conferido", { _cycle: cycle });
 export const acertoDevolucao = (cycle: string, leituras: { variant_id: string; qtd: number }[]) =>
   rpc<Conferido>("acerto_devolucao", { _cycle: cycle, _leituras: leituras });

@@ -26862,6 +26862,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      consultora_acertos_historico: { Args: { _party: string }; Returns: Json }
       consultora_acertos_vendas: {
         Args: { _party: string }
         Returns: {
@@ -26875,6 +26876,7 @@ export type Database = {
           vendido_cents: number
         }[]
       }
+      consultora_acesso_mesmo_login: { Args: { _party: string }; Returns: Json }
       consultora_acesso_pode_definir: {
         Args: { _ator: string; _party: string }
         Returns: Json
@@ -29971,6 +29973,7 @@ export type Database = {
         }
       }
       praca_efetiva: { Args: { _id: string }; Returns: string }
+      praca_lardan_direta: { Args: Record<PropertyKey, never>; Returns: string }
       praca_pela_cidade: {
         Args: { _cidade: string; _uf: string }
         Returns: string

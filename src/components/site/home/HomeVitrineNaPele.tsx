@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { VITRINE_NA_PELE, urlFotoHome, type FotoVitrine } from "@/lib/home-vitrine";
 import { gsap, ocultarQuadro, TituloRevela, useMotion } from "./motion";
 
-function Quadro({ foto, n, alto }: { foto: FotoVitrine; n: number; alto?: boolean }) {
+function Quadro({ foto, alto }: { foto: FotoVitrine; alto?: boolean }) {
   return (
     <figure data-quadro className="group">
       <div className={`home-quadro relative overflow-hidden bg-secondary ${alto ? "aspect-[3/4]" : "aspect-[4/5]"}`}>
@@ -19,7 +19,6 @@ function Quadro({ foto, n, alto }: { foto: FotoVitrine; n: number; alto?: boolea
       </div>
       <figcaption className="mt-3 flex items-baseline justify-between gap-4 text-[0.64rem] uppercase tracking-[0.22em] text-muted-foreground">
         <span className="text-foreground/80">{foto.nome}</span>
-        <span className="shrink-0 tabular-nums">{String(n).padStart(2, "0")}</span>
       </figcaption>
     </figure>
   );
@@ -93,7 +92,7 @@ export function HomeVitrineNaPele() {
               className={`flex flex-col gap-10 md:gap-16 ${ci === 1 ? "md:pt-40" : ""} ${ci === 2 ? "col-span-2 grid grid-cols-2 gap-x-4 md:col-span-1 md:flex md:pt-12" : ""}`}
             >
               {col.map((foto, i) => (
-                <Quadro key={foto.media} foto={foto} n={fotos.indexOf(foto) + 1} alto={(ci + i) % 2 === 0} />
+                <Quadro key={foto.media} foto={foto} alto={(ci + i) % 2 === 0} />
               ))}
             </div>
           ))}

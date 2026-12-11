@@ -84,11 +84,10 @@ export function HomeGarantiaValores() {
               </div>
             </div>
             <ol className="md:col-span-7">
-              {demais.map((v, i) => (
+              {demais.map((v) => (
                 <li key={v} data-valor className="relative py-5 md:py-6">
                   <span data-regua aria-hidden className="absolute inset-x-0 top-0 block h-px origin-left bg-foreground/15" />
                   <div data-valor-texto className="flex items-baseline gap-6">
-                    <span className="w-8 shrink-0 font-display text-sm italic text-primary">{String(i + 2).padStart(2, "0")}</span>
                     <span className="font-display text-[clamp(1.35rem,2.2vw,2rem)] font-light leading-snug text-foreground">{v}</span>
                   </div>
                 </li>

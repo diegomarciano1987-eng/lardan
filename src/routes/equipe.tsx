@@ -47,7 +47,10 @@ function EquipePage() {
   const [senha, setSenha] = useState("");
   const [busy, setBusy] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
-  const [modo, setModo] = useState<"codigo" | "email">("codigo");
+  // 0531: colaboradora que também é consultora entra no aplicativo com o mesmo código; consultora comum segue no e-mail.
+  const [modoEscolhido, setModo] = useState<"codigo" | "email" | null>(null);
+  const aceitaCodigo = area === "operacao" || area === "consultora";
+  const modo: "codigo" | "email" = modoEscolhido ?? (area === "operacao" ? "codigo" : "email");
   const [codigo, setCodigo] = useState("");
 
   async function seguir(porta: Porta) {
@@ -77,7 +80,7 @@ function EquipePage() {
     if (!area) return;
     setErro(null);
     setBusy(true);
-    if (area === "operacao" && modo === "codigo") {
+    if (aceitaCodigo && modo === "codigo") {
       try {
         const t = await entrarPorCodigo({ data: { codigo, senha } });
         const { error: se } = await supabase.auth.setSession(t);
@@ -145,7 +148,7 @@ function EquipePage() {
           <p className="brand-eyebrow mb-2">Acesso</p>
           <h1 className="mb-8 font-display text-3xl text-foreground">{escolhido.titulo}</h1>
           <form className="space-y-4" onSubmit={entrar}>
-            {area === "operacao" && (
+            {aceitaCodigo && (
               <div className="grid grid-cols-2 rounded-full border border-primary/25 p-1" role="tablist" aria-label="Forma de entrar">
                 {(["codigo", "email"] as const).map((m) => (
                   <button key={m} type="button" role="tab" aria-selected={modo === m}
@@ -156,7 +159,7 @@ function EquipePage() {
                 ))}
               </div>
             )}
-            {area === "operacao" && modo === "codigo" ? (
+            {aceitaCodigo && modo === "codigo" ? (
               <div>
                 <label htmlFor="codigo" className="mb-2 block text-base font-medium text-foreground">Código ou nome de acesso</label>
                 <input id="codigo" required autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={30} value={codigo}
@@ -175,7 +178,7 @@ function EquipePage() {
               <PasswordInput id="senha" required autoComplete="current-password" value={senha}
                 onChange={(e) => setSenha(e.target.value)} className={inputClass} />
             </div>
-            {area === "operacao" && modo === "codigo" ? (
+            {aceitaCodigo && modo === "codigo" ? (
               <p className="-mt-1 text-sm text-muted-foreground">Esqueceu a senha? Peça ao Daniel uma nova.</p>
             ) : (
             <Link to="/redefinir-senha" className="-mt-1 flex min-h-12 items-center justify-end text-base text-foreground underline">

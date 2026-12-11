@@ -1,5 +1,15 @@
 # Roadmap — correções imediatas 17/11
 
+## 11/12 tarde — maleta direta sem praça, histórico de acertos, numeração da home e acesso ao app para colaboradora (0531)
+
+- [x] Maleta direta: sem escolha de praça (quem não tem praça sai por "LARDAN (DIRETO)", cadastro intacto).
+- [x] Ficha da consultora: saiu o botão "ACERTOS desta consultora"; entrou o histórico de acertos por maleta.
+- [x] Página principal: numeração 01, 02 retirada das fotos e textos.
+- [x] Tela da maleta: botão "Liberar acesso ao aplicativo".
+- [x] Saylla: aplicativo de consultora liberado no mesmo login de colaboradora (feito em produção, por Diego).
+- [ ] Publicar para valer no site (a porta Consultora só aceita o código da Saylla depois de publicar).
+- [ ] Não conferido: a Saylla entrando de verdade com a senha dela; abrir uma maleta direta real para consultora sem praça.
+
 ## 10/12 noite — promissória antes da entrega, e-mail das 6h30 e central de avisos (0520)
 
 - [x] Representante: promissória (celular ou papel com foto) aparece antes de "Entreguei em mãos"; entrega continua liberada.

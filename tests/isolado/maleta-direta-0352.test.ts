@@ -1,7 +1,7 @@
 /**
  * 0352 (Diego, 19/11/2026) — "Nova maleta" direta. Banco ISOLADO, dados sintéticos.
  *  - abre sem representante: só consultora, data de acerto (obrigatória) e responsável (colaborador da Lardan);
- *  - a praça é a da consultora; sem praça, pede a praça e grava só nela (nunca troca quem já tem);
+ *  - a praça é a da consultora; sem praça (0531) sai pela praça interna LARDAN (DIRETO), sem escolher e sem mudar o cadastro;
  *  - clique duplo devolve a mesma maleta; representante/consultora não abrem; responsável tem de ser da equipe;
  *  - na lista de remessas aparece "Maleta direta · Resp. ...".
  */
@@ -59,13 +59,34 @@ describe("0352 — Nova maleta direta", () => {
     expect((await rpc(master, "maleta_direta_abrir", { _consultora: comPraca.partyId, _data_acerto: dia(-1), _responsavel: resp.uid })).erro).toContain("passado");
   });
 
-  test("consultora sem praça: pede a praça e grava só nela", async () => {
-    expect((await rpc(master, "maleta_direta_abrir", { _consultora: semPraca.partyId, _data_acerto: dia(25), _responsavel: master.uid })).erro).toContain("escolha a praça");
-    const r = await rpc<{ remessa_id: string }>(master, "maleta_direta_abrir", {
-      _consultora: semPraca.partyId, _data_acerto: dia(25), _responsavel: master.uid, _praca: pracaB, _tipo_envio: "correio", _deposito: deposito });
+  test("0531 — consultora sem praça: abre sem escolher praça, sai pela Lardan e o cadastro dela não muda", async () => {
+    const r = await rpc<{ remessa_id: string; cycle_id: string }>(master, "maleta_direta_abrir", {
+      _consultora: semPraca.partyId, _data_acerto: dia(25), _responsavel: master.uid, _tipo_envio: "correio", _deposito: deposito });
     expect(r.erro).toBeNull();
-    expect((await um<{ p: string }>(`select praca_id p from public.consultant_profiles where party_id=$1`, [semPraca.partyId])).p).toBe(pracaB);
-    expect((await um<{ t: string; p: string }>(`select tipo_envio t, praca_id p from public.remessas where id=$1`, [r.dados.remessa_id]))).toEqual({ t: "correio", p: pracaB });
+    expect((await um<{ p: string | null }>(`select praca_id p from public.consultant_profiles where party_id=$1`, [semPraca.partyId])).p).toBeNull();
+    const rem = await um<{ t: string; nome: string; direta: boolean }>(
+      `select r.tipo_envio t, p.nome, r.direta from public.remessas r join public.cob_pracas p on p.id=r.praca_id where r.id=$1`, [r.dados.remessa_id]);
+    expect(rem).toEqual({ t: "correio", nome: "LARDAN (DIRETO)", direta: true });
+    // a praça mandada por uma tela antiga é ignorada: nada é gravado no cadastro
+    const outra = await criarConta({ nome: `md-extra-${marca} Cida`, papeis: ["consultora"], comParty: true });
+    await adm.unsafe(`insert into public.party_roles (party_id, role) values ($1,'consultora') on conflict do nothing`, [outra.partyId]);
+    await adm.unsafe(`update public.parties set status='ativo' where id=$1`, [outra.partyId]);
+    await adm.unsafe(`insert into public.consultant_profiles (party_id, praca_id) values ($1,null) on conflict (party_id) do update set praca_id=null`, [outra.partyId]);
+    const r2 = await rpc(master, "maleta_direta_abrir", { _consultora: outra.partyId, _data_acerto: dia(26), _responsavel: master.uid, _praca: pracaB, _deposito: deposito });
+    expect(r2.erro).toBeNull();
+    expect((await um<{ p: string | null }>(`select praca_id p from public.consultant_profiles where party_id=$1`, [outra.partyId])).p).toBeNull();
+    // 2ª maleta na mesma remessa direta também não esbarra em praça
+    const seg = await rpc<{ cycle_id: string }>(master, "maleta_direta_abrir_segunda", { _consultora: semPraca.partyId, _motivo: "vende muito" });
+    expect(seg.erro).toBeNull();
+    // a lista de remessas continua mostrando a maleta direta
+    const l = await ler<{ praca: string }>(master, `select praca from public.remessas_lista(null) where id=$1`, [r.dados.remessa_id]);
+    expect(l.linhas[0]!.praca).toBe("LARDAN (DIRETO)");
+  });
+
+  test("0531 — remessa comum continua exigindo a praça da consultora", async () => {
+    const rem = await rpc<{ id: string }>(master, "remessa_criar", { _praca: pracaB, _data_acerto: dia(40), _deposito: deposito });
+    expect(rem.erro).toBeNull();
+    expect((await rpc(master, "remessa_abrir_maleta", { _remessa: rem.dados.id, _consultora: comPraca.partyId })).erro).toContain("não pertence à praça");
   });
 
   test("representante e consultora não abrem; buscas só para a equipe", async () => {

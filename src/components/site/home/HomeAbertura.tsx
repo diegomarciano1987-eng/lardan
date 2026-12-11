@@ -126,7 +126,6 @@ export function HomeAbertura() {
 
 /** Tempo de cada cena (ms). A barrinha da legenda conta esse tempo e, ao terminar, passa a cena. */
 const DURACAO_CENA = 7000;
-const pad = (n: number) => String(n).padStart(2, "0");
 
 /**
  * Retrato com a peça + medalhão com a mesma peça sozinha. A troca de cena abre de baixo para cima
@@ -204,9 +203,6 @@ function CenasAbertura() {
           <div className="flex items-end justify-between gap-4">
             <span key={`nome-${atual}`} className="home-cena-nome block overflow-hidden text-[0.66rem] uppercase tracking-[0.24em]" aria-live="polite">
               <span className="block">{cena.nome}</span>
-            </span>
-            <span className="num shrink-0 text-[0.66rem] tracking-[0.24em]">
-              {pad(atual + 1)} <span className="text-white/45">/ {pad(cenas.length)}</span>
             </span>
           </div>
           {cenas.length > 1 && (

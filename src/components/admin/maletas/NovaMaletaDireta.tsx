@@ -14,17 +14,14 @@ import {
 
 /**
  * 0352 (Diego, 19/11/2026): "Nova maleta" ao lado de "Nova remessa". Sai sem representante:
- * consultora, data de acerto (obrigatória) e responsável (colaborador da Lardan). A praça é a da consultora.
+ * consultora, data de acerto (obrigatória) e responsável (colaborador da Lardan).
+ * 0531 (Daniel, 11/12/2026): a maleta direta não pede praça. Quem tem praça no cadastro continua nela;
+ * quem não tem sai pela Lardan, sem ninguém escolher nada e sem mudar o cadastro.
  */
 async function buscarDepositos() {
   const { data, error } = await supabase.rpc("kit_depositos_operacao");
   if (error) throw error;
   return (data ?? []).map((l) => ({ value: l.id, label: `${l.code} · ${l.name}` }));
-}
-async function buscarPracas() {
-  const { data, error } = await supabase.rpc("pracas_resumo" as never);
-  if (error) throw error;
-  return ((data ?? []) as unknown as { id: string; nome: string; ativo: boolean }[]).filter((p) => p.ativo).map((p) => ({ value: p.id, label: p.nome }));
 }
 
 export function NovaMaletaDireta({ aoCriar, pedido }: { aoCriar: (cycleId: string) => void; pedido?: { busca: string; n: number } | null }) {
@@ -41,14 +38,11 @@ export function NovaMaletaDireta({ aoCriar, pedido }: { aoCriar: (cycleId: strin
   const [acerto, setAcerto] = React.useState<Date | undefined>();
   const [responsavel, setResponsavel] = React.useState("");
   const [deposito, setDeposito] = React.useState("");
-  const [praca, setPraca] = React.useState("");
   const [envio, setEnvio] = React.useState<TipoEnvio>("pessoal");
 
   const achadas = useQuery({ queryKey: ["maleta-direta", "consultoras", busca], queryFn: () => consultorasMaletaDireta(busca), enabled: aberto });
   const resps = useQuery({ queryKey: ["maleta-direta", "responsaveis"], queryFn: responsaveisMaletaDireta, enabled: aberto, staleTime: 60_000 });
   const depositos = useQuery({ queryKey: ["remessas", "depositos"], queryFn: buscarDepositos, enabled: aberto });
-  const semPraca = !!escolhida && !escolhida.praca_id;
-  const pracas = useQuery({ queryKey: ["remessas", "pracas-ativas"], queryFn: buscarPracas, enabled: aberto && semPraca });
   React.useEffect(() => {
     const principal = depositos.data?.find((d) => d.label.startsWith("DEP-01")) ?? (depositos.data?.length === 1 ? depositos.data[0] : undefined);
     if (principal && !deposito) setDeposito(principal.value);
@@ -58,16 +52,15 @@ export function NovaMaletaDireta({ aoCriar, pedido }: { aoCriar: (cycleId: strin
     const l = (achadas.data ?? []).map((p) => ({
       value: p.party_id,
       label: rotuloConsultora(p),
-      hint: [p.cpf ? `CPF ${p.cpf}` : null, p.praca ? `Praça ${p.praca}` : "Sem praça"].filter(Boolean).join(" · "),
+      hint: [p.cpf ? `CPF ${p.cpf}` : null, p.praca ? `Praça ${p.praca}` : null].filter(Boolean).join(" · "),
     }));
-    if (escolhida && !l.some((o) => o.value === escolhida.party_id)) l.unshift({ value: escolhida.party_id, label: rotuloConsultora(escolhida), hint: escolhida.praca ? `Praça ${escolhida.praca}` : "Sem praça" });
+    if (escolhida && !l.some((o) => o.value === escolhida.party_id)) l.unshift({ value: escolhida.party_id, label: rotuloConsultora(escolhida), hint: escolhida.praca ? `Praça ${escolhida.praca}` : "" });
     return l;
   }, [achadas.data, escolhida]);
 
   function escolher(id: string) {
     setConsultora(id);
     setEscolhida((achadas.data ?? []).find((p) => p.party_id === id) ?? (id === escolhida?.party_id ? escolhida : null));
-    setPraca("");
     setMotivo("");
     setAvulsa(false);
   }
@@ -78,7 +71,6 @@ export function NovaMaletaDireta({ aoCriar, pedido }: { aoCriar: (cycleId: strin
     !acerto && "preencha a data de acerto com dia, mês e ano (ex.: 25/01/2027)",
     acerto && acerto < hojeSP && "a data de acerto não pode ser no passado",
     !responsavel && "escolha o responsável",
-    semPraca && !praca && "escolha a praça da cidade dela",
   ].filter(Boolean) as string[];
   const pronto = faltando.length === 0;
   const [motivo, setMotivo] = React.useState("");
@@ -103,7 +95,7 @@ export function NovaMaletaDireta({ aoCriar, pedido }: { aoCriar: (cycleId: strin
       if (!consultora) throw new Error("Escolha a consultora.");
       if (!acerto) throw new Error("Informe a data de acerto: ela é obrigatória.");
       if (!responsavel) throw new Error("Escolha o responsável.");
-      return abrirMaletaDireta({ consultora, data_acerto: isoDia(acerto)!, responsavel, deposito: deposito || null, praca: semPraca ? praca : null, tipo_envio: envio });
+      return abrirMaletaDireta({ consultora, data_acerto: isoDia(acerto)!, responsavel, deposito: deposito || null, tipo_envio: envio });
     },
     onSuccess: (r) => {
       toast.success(r.repetida ? "Essa maleta já tinha sido aberta agora há pouco." : `Maleta direta aberta (remessa nº ${r.remessa_numero}).`);
@@ -125,7 +117,7 @@ export function NovaMaletaDireta({ aoCriar, pedido }: { aoCriar: (cycleId: strin
   return (
     <Panel title="Nova maleta direta" className="w-full">
       <p className="mb-4 text-sm text-ledger-muted">
-        Sem representante. A maleta fica na praça da consultora (as vendas continuam na cidade dela) e sai com a data de acerto e o responsável escolhidos.
+        Sem representante e sem praça para escolher: a maleta sai direto pela Lardan, com a data de acerto e o responsável escolhidos.
       </p>
       <div className="grid gap-4 md:grid-cols-3">
         <label className="grid gap-1.5 text-sm md:col-span-2">
@@ -143,17 +135,6 @@ export function NovaMaletaDireta({ aoCriar, pedido }: { aoCriar: (cycleId: strin
           <SmartSelect value={responsavel} onChange={setResponsavel} loading={resps.isFetching}
             options={(resps.data ?? []).map((r) => ({ value: r.user_id, label: r.nome }))} placeholder="Colaborador da Lardan" searchPlaceholder="Buscar colaborador" />
         </label>
-        {semPraca ? (
-          <label className="grid gap-1.5 text-sm">
-            <span className="ledger-eyebrow">Praça da cidade dela <span className="text-destructive">*</span></span>
-            <SmartSelect value={praca} onChange={setPraca} options={pracas.data ?? []} loading={pracas.isFetching} placeholder="Ela ainda não tem praça" searchPlaceholder="Buscar praça" />
-          </label>
-        ) : (
-          <div className="grid gap-1.5 text-sm">
-            <span className="ledger-eyebrow">Praça</span>
-            <span className="admin-input flex items-center text-ledger-muted">{escolhida?.praca ?? "Vem do cadastro da consultora"}</span>
-          </div>
-        )}
         <label className="grid gap-1.5 text-sm">
           <span className="ledger-eyebrow">Como a maleta vai</span>
           <SmartSelect value={envio} onChange={(v) => setEnvio((v || "pessoal") as TipoEnvio)}

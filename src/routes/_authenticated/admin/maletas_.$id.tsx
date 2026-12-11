@@ -1,6 +1,7 @@
 import { useCodigosPessoas } from "@/lib/codigos-consultoras";
 import { DataAcertoMaleta } from '@/components/admin/maletas/DataAcertoMaleta';
 import { TrocaCorretivaMaleta } from '@/components/admin/maletas/TrocaCorretivaMaleta';
+import { AcessoPortalBotao } from '@/components/admin/acessos/AcessoPortalBotao';
 import { casaBusca, comCodigo } from "@/lib/busca-maletas";
 import { FotoPeca } from "@/components/FotoPeca";
 import { EtiquetasImprimir } from "@/components/admin/EtiquetasImprimir";
@@ -265,6 +266,8 @@ function MaletaFicha() {
       <div className="flex flex-wrap items-center gap-3">
         <DataAcertoMaleta cycleId={id} atual={d.data_acerto ?? null} status={d.ciclo.status} />
         <TrocaCorretivaMaleta cycleId={id} maleta={d.maleta.codigo} consultora={consultoraRotulo ?? null} status={d.ciclo.status} />
+        {/* 0531: liberar o aplicativo da consultora sem sair da maleta (convite com link ou mesmo login de colaboradora) */}
+        {d.ciclo.consultora_party_id && <AcessoPortalBotao partyId={d.ciclo.consultora_party_id} rotulo="Liberar acesso ao aplicativo" />}
       </div>
 
       {termo.length >= 2 && (

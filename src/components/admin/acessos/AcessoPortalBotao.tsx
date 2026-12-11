@@ -9,23 +9,28 @@ import { ConviteConsultora } from "./ConviteConsultora";
  * Botão do cabeçalho (ficha e cockpit) para criar/reenviar o acesso da
  * consultora ao Portal e mandar o link pelo WhatsApp, sem procurar abas.
  */
-export function AcessoPortalBotao({ partyId, className = "admin-btn" }: { partyId: string; className?: string }) {
+export function AcessoPortalBotao({ partyId, className = "admin-btn", rotulo }: { partyId: string; className?: string; rotulo?: string }) {
   const [aberto, setAberto] = React.useState(false);
   const q = useQuery({
-    queryKey: ["acesso-consultora", partyId],
+    // chave própria: o cartão do convite guarda outro formato na chave ["acesso-consultora", id]
+    queryKey: ["acesso-consultora", "botao", partyId],
     queryFn: async () => {
       const { data, error } = await supabase.rpc("consultora_acesso_situacao" as never, { _party: partyId } as never);
       if (error) throw error;
-      return data as unknown as { conta_email: string | null; convite: { status: string } | null };
+      return data as unknown as { conta_email: string | null; conta_consultora?: boolean; convite: { status: string } | null };
     },
+    retry: false,
   });
-  const ativo = !!q.data?.conta_email;
+  // 0531: conta que existe mas ainda não abre o aplicativo (colaboradora que virou consultora) não é "acesso ativo".
+  const ativo = !!q.data?.conta_email && q.data.conta_consultora !== false;
+  // quem não pode cuidar de acessos não vê o botão
+  if (q.isError) return null;
   const pendente = q.data?.convite?.status === "pendente";
   return (
     <>
       <button type="button" className={className} onClick={() => setAberto(true)} data-testid="acesso-portal-botao">
         {ativo ? <ShieldCheck className="size-4" aria-hidden /> : <KeyRound className="size-4" aria-hidden />}
-        {ativo ? "Acesso ativo" : pendente ? "Convite enviado · reenviar" : "Criar acesso e enviar no WhatsApp"}
+        {ativo ? "Acesso ativo" : pendente ? "Convite enviado · reenviar" : (rotulo ?? "Criar acesso e enviar no WhatsApp")}
       </button>
       <Dialog open={aberto} onOpenChange={setAberto}>
         <DialogContent className="max-w-lg">

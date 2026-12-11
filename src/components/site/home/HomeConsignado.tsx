@@ -188,8 +188,7 @@ function Etapa({ etapa, largo = false }: { etapa: (typeof ETAPAS)[number]; largo
           decoding="async"
         />
       </div>
-      <div className="mt-6 grid grid-cols-[3.5rem_1fr] gap-4">
-        <span className="font-display text-xl italic text-rose">{etapa.n}</span>
+      <div className="mt-6">
         <div>
           <h3 className="font-display text-3xl font-light md:text-4xl">{etapa.titulo}</h3>
           <p className="mt-3 max-w-md text-[0.95rem] leading-relaxed text-trust-muted">{etapa.texto}</p>

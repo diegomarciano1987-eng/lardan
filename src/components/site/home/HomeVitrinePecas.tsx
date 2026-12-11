@@ -15,7 +15,6 @@ export function HomeVitrinePecas() {
     mm.add("(min-width: 1024px)", () => {
       const trilho = el.querySelector<HTMLElement>("[data-trilho]");
       const palco = el.querySelector<HTMLElement>("[data-palco]");
-      const contador = el.querySelector<HTMLElement>("[data-contador]");
       if (!trilho || !palco) return;
       const distancia = () => trilho.scrollWidth - window.innerWidth;
       const tl = gsap.timeline({
@@ -26,11 +25,6 @@ export function HomeVitrinePecas() {
           pin: true,
           scrub: 0.9,
           invalidateOnRefresh: true,
-          onUpdate: (self) => {
-            if (!contador) return;
-            const atual = Math.min(pecas.length, Math.max(1, Math.round(self.progress * (pecas.length - 1)) + 1));
-            contador.textContent = String(atual).padStart(2, "0");
-          },
         },
       });
       tl.to(trilho, { x: () => -distancia(), ease: "none" });
@@ -75,7 +69,7 @@ export function HomeVitrinePecas() {
           data-trilho
           className="home-trilho-celular mt-12 flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-6 lg:mt-0 lg:w-max lg:snap-none lg:gap-6 lg:overflow-visible lg:px-[max(2.5rem,calc((100vw-88rem)/2+2.5rem))] lg:pb-0"
         >
-          {pecas.map((p, i) => (
+          {pecas.map((p) => (
             <li key={p.media} data-quadro className="w-[78vw] shrink-0 snap-center sm:w-[46vw] lg:w-[30vw] xl:w-[27vw]">
               <div className="relative aspect-square overflow-hidden bg-white">
                 <img
@@ -90,8 +84,7 @@ export function HomeVitrinePecas() {
                   onError={ocultarQuadro}
                 />
               </div>
-              <div className="mt-5 flex items-baseline gap-4 border-t border-foreground/10 pt-4">
-                <span className="font-display text-lg italic text-primary">{String(i + 1).padStart(2, "0")}</span>
+              <div className="mt-5 border-t border-foreground/10 pt-4">
                 <div>
                   <p className="font-display text-xl font-light leading-snug text-foreground md:text-2xl">{p.nome}</p>
                   <p className="mt-1 text-[0.62rem] uppercase tracking-[0.24em] text-muted-foreground">{p.categoria}</p>
@@ -109,10 +102,7 @@ export function HomeVitrinePecas() {
           </li>
         </ol>
 
-        <div aria-hidden className="mx-auto mt-10 hidden w-full max-w-[88rem] items-center justify-between px-10 text-[0.66rem] uppercase tracking-[0.26em] text-muted-foreground lg:flex">
-          <span>
-            <span data-contador className="font-display text-2xl tracking-normal text-foreground">01</span> / {String(pecas.length).padStart(2, "0")}
-          </span>
+        <div aria-hidden className="mx-auto mt-10 hidden w-full max-w-[88rem] items-center justify-end px-10 text-[0.66rem] uppercase tracking-[0.26em] text-muted-foreground lg:flex">
           <span>Role para ver</span>
         </div>
       </div>

@@ -4,6 +4,7 @@
  * A maleta é aberta pelos botões de sempre (Nova maleta / dentro da remessa): aqui só se acompanha.
  */
 import * as React from "react";
+import { formatarTelefone } from '@/lib/br/canonico';
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Building2, Sparkles, Truck, UserRound, X } from "lucide-react";
@@ -14,7 +15,7 @@ import { cn } from "@/lib/utils";
 type Modo = "interno" | "correios" | "representante";
 type Item = {
   lead_id: string; party_id: string | null; nome: string; code: string | null; cpf: string | null; cidade: string | null; uf: string | null;
-  praca: string | null; modo: Modo; representante: string | null; definido_em: string | null; contrato_assinado_em: string | null; liberada: boolean; desde: string;
+  telefone: string | null; praca: string | null; modo: Modo; representante: string | null; definido_em: string | null; contrato_assinado_em: string | null; liberada: boolean; desde: string;
 };
 type Painel = { itens: Item[]; media_horas: number | null; agora: string };
 
@@ -55,7 +56,7 @@ export function CaptacaoAprovadas({ aoMontar }: { aoMontar?: ((item: Item) => vo
   }
 
   const visiveis = itens.filter((i) => filtro === "todas" || i.modo === filtro);
-  const maisAntiga = itens.length ? espera(itens[0]!.desde, agora).texto : "sem dados";
+  const maisAntiga = itens[0] ? espera(itens[0].desde, agora).texto : "sem dados";
   return (
     <Panel title={`Captação aprovadas · ${itens.length} esperando maleta`} className="w-full" flush
       action={<button type="button" className="admin-btn inline-flex items-center gap-1.5" onClick={() => setAberto(false)}><X aria-hidden className="size-4" /> Fechar</button>}>
@@ -88,11 +89,15 @@ export function CaptacaoAprovadas({ aoMontar }: { aoMontar?: ((item: Item) => vo
               <ul className="divide-y divide-line-soft">
                 {visiveis.map((i) => {
                   const e = espera(i.desde, agora);
-                  const M = MODOS.find((m) => m.modo === i.modo)!;
+                  const M = MODOS.find((m) => m.modo === i.modo);
+                  if (!M) return null;
                   return (
                     <li key={i.lead_id} className="grid gap-2 px-5 py-3 lg:grid-cols-[1.6fr_1.2fr_0.8fr_auto] lg:items-center">
                       <div className="min-w-0">
-                        <p className="truncate font-semibold text-ledger-text">{i.code ? `[Cód. ${i.code}] ` : ""}{i.nome}</p>
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                          <p className="font-semibold text-ledger-text">{i.code ? `[Cód. ${i.code}] ` : ""}{i.nome}</p>
+                          <span data-testid="telefone-captacao" className="whitespace-nowrap text-sm text-ledger-text">{i.telefone ? formatarTelefone(i.telefone) : 'Telefone não informado'}</span>
+                        </div>
                         <p className="text-xs text-ledger-muted">{[i.cidade && `${i.cidade}/${i.uf ?? ""}`, i.praca && `praça ${i.praca}`, i.cpf].filter(Boolean).join(" · ")}</p>
                       </div>
                       <p className="inline-flex items-center gap-1.5 text-sm"><M.Icone aria-hidden className="size-4" /> {i.modo === "representante" ? i.representante ?? "Representante" : M.rotulo}</p>

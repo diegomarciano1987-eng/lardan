@@ -1,0 +1,1 @@
+DO $$ DECLARE d text; BEGIN d:=pg_get_functiondef('public.kit_pedido_dados(uuid)'::regprocedure); d:=replace(d,'public.kit_data_acerto(kc)','coalesce(kc.acerto_data_manual, r.data_acerto, (kc.due_at AT TIME ZONE ''America/Sao_Paulo'')::date)'); EXECUTE d; END $$;

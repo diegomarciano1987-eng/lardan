@@ -1,4 +1,5 @@
 import { useCodigosPessoas } from "@/lib/codigos-consultoras";
+import { DataAcertoMaleta } from '@/components/admin/maletas/DataAcertoMaleta';
 import { casaBusca, comCodigo } from "@/lib/busca-maletas";
 import { FotoPeca } from "@/components/FotoPeca";
 import { EtiquetasImprimir } from "@/components/admin/EtiquetasImprimir";
@@ -259,6 +260,8 @@ function MaletaFicha() {
           </div>
         }
       />
+
+      <DataAcertoMaleta cycleId={id} atual={d.data_acerto ?? null} status={d.ciclo.status} />
 
       {termo.length >= 2 && (
         <Panel title={`Busca nesta maleta · ${achadas.length} ${achadas.length === 1 ? "peça" : "peças"}`} flush>

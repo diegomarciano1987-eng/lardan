@@ -1,0 +1,1 @@
+DO $$ DECLARE d text; BEGIN d:=pg_get_functiondef('public.kit_acrescimo_via_alterar(uuid,text,text,text)'::regprocedure); d:=replace(d,'m.type::text','m.kind::text'); EXECUTE d; END $$;

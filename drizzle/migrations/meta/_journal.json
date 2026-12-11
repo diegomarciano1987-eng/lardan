@@ -3683,6 +3683,27 @@
       "when": 1796935888654,
       "tag": "0525_0525_rep_pracas_remessas",
       "breakpoints": true
+    },
+    {
+      "idx": 526,
+      "version": "7",
+      "when": 1797000823240,
+      "tag": "0526_maleta_entrega_extras_data_acerto_telefone",
+      "breakpoints": true
+    },
+    {
+      "idx": 527,
+      "version": "7",
+      "when": 1797000959823,
+      "tag": "0527_extras_entrega_kind_corrigir",
+      "breakpoints": true
+    },
+    {
+      "idx": 528,
+      "version": "7",
+      "when": 1797001186701,
+      "tag": "0528_pedido_data_manual_preservar_padrao",
+      "breakpoints": true
     }
   ]
 }

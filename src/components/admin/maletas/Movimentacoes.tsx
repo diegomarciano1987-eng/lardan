@@ -1,4 +1,5 @@
 import * as React from "react";
+import { AlterarEntregaExtra } from '@/components/admin/maletas/AlterarEntregaExtra';
 import { ExtrasCorreios } from "@/components/admin/maletas/ExtrasCorreios";
 import { VIA_EXTRA, VIA_MOVIMENTO, type ViaExtra } from "@/lib/maletas";
 import { FotoPeca } from "@/components/FotoPeca";
@@ -242,6 +243,7 @@ function ExtraEnviado({ m, nome, podeGerir, onFeito }: { m: Movimento; nome: (id
       <div className="flex flex-wrap items-center gap-2">
         <StatusBadge tone="success">Na maleta</StatusBadge>
         <StatusBadge tone={m.entrega_via ? "info" : "neutral"}>{m.entrega_via ? (VIA_MOVIMENTO[m.entrega_via] ?? m.entrega_via) : "Forma de entrega não informada"}</StatusBadge>
+        {podeGerir && m.entrega_via !== 'remarcada' && <AlterarEntregaExtra movimentoId={m.id} atual={m.entrega_via ?? null} onFeito={onFeito} />}
         <span className="text-xs text-ledger-muted">
           {m.itens.reduce((s, i) => s + i.quantidade, 0)} peça(s) · {formatDateTime(m.quando)}{m.autor ? ` · lançado por ${m.autor}` : ""}
         </span>

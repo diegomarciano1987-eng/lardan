@@ -413,3 +413,9 @@
 - [ ] 14 aprovadas paradas na conferência de documentos pela regra antiga — aguarda o Diego dizer se reconfiro pela regra nova (sai contrato para quem passar).
 
 - [x] E-mail das contas a pagar (Diego, 10/12 17:45): no topo "vencem hoje"; depois vencidas e as que vencem amanhã; enviar um agora para lardansemijoias@gmail.com e diegomarciano1987@gmail.com.
+
+## 11/12 — Extras, data de acerto e telefone
+- [x] Alterar entrega de extras sem refazer lançamento.
+- [x] Master altera data individual com motivo e histórico.
+- [x] Telefone ao lado do nome em Captação aprovadas de Remessas.
+- [x] Testes isolados e prints; não publicar.

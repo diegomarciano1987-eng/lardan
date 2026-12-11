@@ -100,6 +100,7 @@ export interface EventoMaleta {
 }
 
 export interface DetalheMaleta {
+  data_acerto: string | null;
   ciclo: {
     id: string;
     status: SituacaoMaleta;

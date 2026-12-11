@@ -12351,6 +12351,7 @@ export type Database = {
       kit_cycles: {
         Row: {
           abertura_numero: number | null
+          acerto_data_manual: string | null
           cancel_reason: string | null
           cancelled_at: string | null
           closed_at: string | null
@@ -12388,6 +12389,7 @@ export type Database = {
         ComputedFields: "kit_data_acerto" | "maleta_devolucao_checar"
         Insert: {
           abertura_numero?: number | null
+          acerto_data_manual?: string | null
           cancel_reason?: string | null
           cancelled_at?: string | null
           closed_at?: string | null
@@ -12422,6 +12424,7 @@ export type Database = {
         }
         Update: {
           abertura_numero?: number | null
+          acerto_data_manual?: string | null
           cancel_reason?: string | null
           cancelled_at?: string | null
           closed_at?: string | null
@@ -28297,6 +28300,15 @@ export type Database = {
         Args: { _movement: string; _payload?: Json }
         Returns: Json
       }
+      kit_acrescimo_via_alterar: {
+        Args: {
+          _esperada: string
+          _motivo: string
+          _movement: string
+          _via: string
+        }
+        Returns: Json
+      }
       kit_assinatura_evento: {
         Args: { _dedupe: string; _envelope: string; _evento: string }
         Returns: Json
@@ -28962,6 +28974,15 @@ export type Database = {
           total: number
           updated_at: string
         }[]
+      }
+      maleta_data_acerto_definir: {
+        Args: {
+          _cycle: string
+          _data: string
+          _esperada: string
+          _motivo: string
+        }
+        Returns: Json
       }
       maleta_devolucao_cancelar: {
         Args: { _id: string; _motivo: string }

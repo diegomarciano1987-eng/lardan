@@ -9,13 +9,14 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
 import { acertoReabrirComSenha } from "@/lib/acertos.functions";
-import { CheckCircle2, Minus, PackageCheck, RotateCcw, Save, ScanBarcode } from "lucide-react";
+import { CheckCircle2, Minus, PackageCheck, Plus, RotateCcw, Save, ScanBarcode } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { acertoConferido, acertoDevolucao, acertoFechar, acertoFinalizar, acertoReabrir, acertoReabrirComSenhaPode, type Conferido, acertoRascunhoLer, acertoRascunhoSalvar, acertoResetar, bipLocalApagar, bipLocalGravar, bipLocalLer, somarLeituras } from "@/lib/acertos";
+import { acertoBoletosLer, acertoConferido, acertoDevolucao, acertoFecharRemarcacao, acertoFinalizar, acertoReabrir, acertoReabrirComSenhaPode, type Conferido, acertoRascunhoLer, acertoRascunhoSalvar, acertoResetar, bipLocalApagar, bipLocalGravar, bipLocalLer, somarLeituras } from "@/lib/acertos";
 import { ConferidoResumo, brl } from "@/components/acertos/ConferidoResumo";
 import { NomePeca } from "@/components/NomePeca";
 import { PagamentoAcerto } from "@/components/acertos/PagamentoAcerto";
 import { RemarcarPecas } from "@/components/acertos/RemarcarPecas";
+import { BoletosAcerto, chaveBoletos } from "@/components/acertos/BoletosAcerto";
 import { acharPecas, codigoForaDoAcerto, codigosDoAcerto, explicarCodigoFora } from "@/lib/bip-acerto";
 
 type Passo = "bipar" | "conferido" | "pagamento";
@@ -32,6 +33,11 @@ export function AcertoTela({ cycle, onClose }: { cycle: string | null; onClose: 
   const [codigo, setCodigo] = React.useState("");
   const [confirmar, setConfirmar] = React.useState(false);
   const [conferirAqui, setConferirAqui] = React.useState(true);
+  /** 0530: resposta obrigatória antes de fechar — teve ou não teve remarcação — e as peças que ficam com ela */
+  const [remarc, setRemarc] = React.useState<"teve" | "nao_teve" | null>(null);
+  const [qtdRem, setQtdRem] = React.useState<Record<string, number>>({});
+  const boletosQ = useQuery({ queryKey: chaveBoletos(cycle), queryFn: () => acertoBoletosLer(cycle ?? ""), enabled: !!cycle && c?.status === "fechada" });
+  const juntoAberto = !!boletosQ.data?.junto_aberto;
   const campo = React.useRef<HTMLInputElement>(null);
   /** 0499: código lido que não está na lista (explicado) e código que serve para mais de uma peça da lista */
   const [fora, setFora] = React.useState<string | null>(null);
@@ -54,7 +60,7 @@ export function AcertoTela({ cycle, onClose }: { cycle: string | null; onClose: 
     iniciado.current = c.cycle_id;
     const l: Record<string, number> = {};
     for (const i of c.itens) l[i.variant_id] = (l[i.variant_id] ?? 0) + (c.escaneado || c.status === "fechada" ? Number(i.devolvida) : 0);
-    setLidas(l); setSujo(false); setConfirmar(false);
+    setLidas(l); setSujo(false); setConfirmar(false); setRemarc(null); setQtdRem({});
     setPasso(c.status === "fechada" ? "pagamento" : c.escaneado ? "conferido" : "bipar");
   }, [c]);
   React.useEffect(() => { if (!cycle) { iniciado.current = null; restaurou.current = null; setSujo(false); setCodigo(""); setFora(null); setEscolha(null); setSaida(false); setResetando(false); setGuardado(null); setRestaurada(null); } }, [cycle]);
@@ -111,6 +117,9 @@ export function AcertoTela({ cycle, onClose }: { cycle: string | null; onClose: 
     return [...m.values()];
   }, [c]);
   const voltaram = Object.values(lidas).reduce((a, n) => a + n, 0);
+  const pecasVoltaram = pecas.filter((p) => (lidas[p.variant_id] ?? 0) > 0);
+  const remarcadasN = Object.values(qtdRem).reduce((a, n) => a + n, 0);
+  const remarcOk = remarc === "nao_teve" || (remarc === "teve" && remarcadasN > 0);
   const enviadas = pecas.reduce((a, p) => a + p.enviada, 0);
 
   type Peca = (typeof pecas)[number];
@@ -159,10 +168,15 @@ export function AcertoTela({ cycle, onClose }: { cycle: string | null; onClose: 
     onError: (e: Error) => toast.error(e.message),
   });
   const fechar = useMutation({
-    mutationFn: () => acertoFechar((cycle ?? ""), !!c?.pode.conferir_aqui && conferirAqui),
+    mutationFn: () => {
+      if (!remarc) throw new Error("Marque se teve ou não teve remarcação de peças.");
+      return acertoFecharRemarcacao((cycle ?? ""), !!c?.pode.conferir_aqui && conferirAqui, remarc,
+        remarc === "teve" ? Object.entries(qtdRem).filter(([, n]) => n > 0).map(([variant_id, n]) => ({ variant_id, qtd: n })) : []);
+    },
     onSuccess: (r) => {
       qc.setQueryData(["acertos", "conferido", cycle], r.conferido);
-      toast.success(r.conferencia?.length ? "Acerto fechado e maleta conferida: as peças voltaram ao estoque." : "Acerto fechado.");
+      toast.success((r.conferencia?.length ? "Acerto fechado e maleta conferida: as peças voltaram ao estoque." : "Acerto fechado.")
+        + (r.remarcadas > 0 ? ` ${r.remarcadas} peça(s) remarcada(s): ficam com ela.` : ""));
       if (cycle) bipLocalApagar(cycle);
       setConfirmar(false); setPasso("pagamento");
       void qc.invalidateQueries({ queryKey: ["acertos"] }); void qc.invalidateQueries({ queryKey: ["rep"] }); void qc.invalidateQueries({ queryKey: ["maletas"] });
@@ -348,8 +362,46 @@ export function AcertoTela({ cycle, onClose }: { cycle: string | null; onClose: 
             {passo === "conferido" && (
               <div className="space-y-3">
                 <ConferidoResumo c={c} />
+                {cycle && <BoletosAcerto cycle={cycle} resumo acertoCents={Number(c.calculo.valor_pagar_cents)} />}
                 {c.status === "aberta" && c.pode.escrever && (
                   <div className="space-y-2">
+                    <fieldset data-testid="acerto-remarcacao" className={`space-y-2 rounded-lg border-2 p-3 text-sm ${remarc ? "border-border" : "border-primary"}`}>
+                      <legend className="px-1 font-semibold">Remarcação de peças (obrigatório)</legend>
+                      <div role="radiogroup" aria-label="Teve remarcação de peças?" className="grid grid-cols-2 gap-2">
+                        {([["teve", "Teve remarcação"], ["nao_teve", "Não teve remarcação"]] as const).map(([k, rot]) => (
+                          <Button key={k} type="button" role="radio" aria-checked={remarc === k} data-testid={`remarcacao-${k}`} disabled={k === "teve" && pecasVoltaram.length === 0}
+                            variant={remarc === k ? "default" : "outline"} onClick={() => { setRemarc(k); setConfirmar(false); if (k === "nao_teve") setQtdRem({}); }}
+                            className="h-auto min-h-12 whitespace-normal rounded-lg px-3 py-3 font-semibold disabled:opacity-40">{rot}</Button>
+                        ))}
+                      </div>
+                      {pecasVoltaram.length === 0 && <p className="text-xs text-muted-foreground">Nenhuma peça voltou neste acerto: não há o que remarcar.</p>}
+                      {remarc === "teve" && (
+                        <div className="space-y-2" data-testid="remarcacao-pecas">
+                          <p className="text-xs text-muted-foreground">Marque as peças que voltaram e ficam com ela. Não são venda nem são cobradas; entram na maleta nova dela.</p>
+                          <ul className="max-h-[36vh] divide-y divide-border overflow-auto rounded-lg border border-border">
+                            {pecasVoltaram.map((p) => {
+                              const n = qtdRem[p.variant_id] ?? 0; const max = lidas[p.variant_id] ?? 0;
+                              return (
+                                <li key={p.variant_id} className={`flex items-center justify-between gap-2 px-3 py-2 ${n ? "bg-primary/5" : ""}`}>
+                                  <span className="min-w-0">
+                                    <span className="block truncate font-medium"><NomePeca variantId={p.variant_id} nome={`${p.produto}${p.variante ? ` · ${p.variante}` : ""}`} /></span>
+                                    <span className="text-xs text-muted-foreground">{brl(p.preco)} · voltaram {max}</span>
+                                  </span>
+                                  <span className="flex shrink-0 items-center gap-2 tabular-nums">
+                                    <Button type="button" disabled={!n} onClick={() => { setQtdRem({ ...qtdRem, [p.variant_id]: n - 1 }); setConfirmar(false); }} aria-label="Tirar uma"
+                                      className="grid size-8 place-items-center rounded-full border border-border disabled:opacity-30"><Minus className="size-3.5" /></Button>
+                                    <span className="w-6 text-center font-semibold">{n}</span>
+                                    <Button type="button" disabled={n >= max} onClick={() => { setQtdRem({ ...qtdRem, [p.variant_id]: n + 1 }); setConfirmar(false); }} aria-label="Fica mais uma com ela"
+                                      className="grid size-8 place-items-center rounded-full border border-border disabled:opacity-30"><Plus className="size-3.5" /></Button>
+                                  </span>
+                                </li>
+                              );
+                            })}
+                          </ul>
+                        </div>
+                      )}
+                      {!remarcOk && <p role="status" data-testid="remarcacao-pendente" className="text-xs text-warning">{remarc === "teve" ? "Escolha pelo menos uma peça que fica com ela." : "Marque uma das duas opções para liberar o fechamento."}</p>}
+                    </fieldset>
                     {c.pode.conferir_aqui && (
                       <label className="flex items-start gap-2 rounded-lg border border-border px-3 py-2 text-sm">
                         <input type="checkbox" checked={conferirAqui} onChange={(e) => setConferirAqui(e.target.checked)} className="mt-1" />
@@ -359,15 +411,15 @@ export function AcertoTela({ cycle, onClose }: { cycle: string | null; onClose: 
                     {!confirmar ? (
                       <div className="flex flex-wrap gap-2">
                         <Button type="button" onClick={() => setPasso("bipar")} className="rounded-lg border border-border px-4 py-3 text-sm font-semibold">Bipar de novo</Button>
-                        <Button type="button" onClick={() => setConfirmar(true)} className="h-auto min-w-0 flex-1 whitespace-normal rounded-lg bg-primary px-4 py-3 font-semibold text-primary-foreground">Fechar o acerto</Button>
+                        <Button type="button" data-testid="btn-fechar-o-acerto" disabled={!remarcOk} onClick={() => setConfirmar(true)} className="h-auto min-w-0 flex-1 whitespace-normal rounded-lg bg-primary px-4 py-3 font-semibold text-primary-foreground disabled:opacity-50">Fechar o acerto</Button>
                       </div>
                     ) : (
                       <div className="space-y-2 rounded-lg border-2 border-primary p-3 text-sm">
                         <p>Fechar o acerto de <strong>{c.consultora}</strong> com saldo de <strong>{brl(Math.max(Number(c.calculo.valor_pagar_cents), 0))}</strong>
-                          {c.pode.conferir_aqui && conferirAqui ? " e conferir a maleta agora" : ""}? Depois de fechar, só a equipe consegue desfazer.</p>
+                          {c.pode.conferir_aqui && conferirAqui ? " e conferir a maleta agora" : ""}{remarc === "teve" ? `, com ${remarcadasN} peça(s) remarcada(s)` : ", sem remarcação"}? Depois de fechar, só a equipe consegue desfazer.</p>
                         <div className="flex flex-wrap gap-2">
                           <Button type="button" onClick={() => setConfirmar(false)} className="rounded-lg border border-border px-4 py-2.5 font-semibold">Voltar</Button>
-                          <Button type="button" disabled={fechar.isPending} onClick={() => fechar.mutate()} className="h-auto min-w-0 flex-1 whitespace-normal rounded-lg bg-primary px-4 py-2.5 font-semibold text-primary-foreground disabled:opacity-50">
+                          <Button type="button" data-testid="btn-confirmar-fechar" disabled={fechar.isPending || !remarcOk} onClick={() => fechar.mutate()} className="h-auto min-w-0 flex-1 whitespace-normal rounded-lg bg-primary px-4 py-2.5 font-semibold text-primary-foreground disabled:opacity-50">
                             {fechar.isPending ? "Fechando…" : "Sim, fechar e ir para o pagamento"}
                           </Button>
                         </div>
@@ -388,8 +440,10 @@ export function AcertoTela({ cycle, onClose }: { cycle: string | null; onClose: 
                   <p className="flex items-center gap-2 rounded-lg bg-muted px-3 py-2 text-sm"><PackageCheck className="size-4" /> Pago. A maleta volta para a Lardan e a equipe confere as peças.</p>
                 )}
                 {c.situacao === "encerrada" && <p className="flex items-center gap-2 rounded-lg bg-success/10 px-3 py-2 text-sm text-success"><CheckCircle2 className="size-4" /> Maleta conferida e encerrada.</p>}
-                {c.pagamento ? ((c.pode.escrever || finalizado) ? <PagamentoAcerto c={c} conferencia={finalizado} onPago={() => void q.refetch()} /> : null)
+                {juntoAberto && !finalizado && <p role="status" data-testid="acerto-em-fatura-conjunta" className="rounded-lg bg-warning/15 px-3 py-2 text-xs text-warning">Este acerto está em uma cobrança conjunta com boletos anteriores: o pagamento é por ela (veja abaixo).</p>}
+                {c.pagamento ? ((c.pode.escrever || finalizado) ? <PagamentoAcerto c={c} conferencia={finalizado || juntoAberto} onPago={() => { void q.refetch(); void boletosQ.refetch(); }} /> : null)
                   : <p className="rounded-lg bg-success/10 px-4 py-3 text-center text-sm font-semibold text-success">Nada a pagar: as clientes já pagaram à Lardan o que ela devia.</p>}
+                {cycle && <BoletosAcerto cycle={cycle} onMudou={() => void q.refetch()} />}
                 {finalizado && cycle && <RemarcarPecas cycle={cycle} podeEscrever={c.pode.escrever} />}
                 {finalizado ? (
                   <div className="space-y-2 border-t border-border pt-3" data-testid="acerto-finalizado">

@@ -350,6 +350,115 @@ export type Database = {
         }
         Relationships: []
       }
+      acerto_juntos: {
+        Row: {
+          acerto_cents: number
+          acerto_installment_id: string | null
+          chave: string
+          cobrancas_canceladas: NonNullable<Json>
+          created_at: string
+          criado_por: string
+          cycle_id: string
+          dinheiro_cents: number
+          encargos_cents: number
+          forma: string | null
+          id: string
+          installment_ids: string[]
+          itens: NonNullable<Json>
+          party_id: string
+          principal_cents: number
+          recibo_numero: number | null
+          restante_cents: number
+          settlement_id: string | null
+          simulacao_id: string | null
+          total_cents: number
+          vencimento: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          acerto_cents: number
+          acerto_installment_id?: string | null
+          chave: string
+          cobrancas_canceladas?: NonNullable<Json>
+          created_at?: string
+          criado_por: string
+          cycle_id: string
+          dinheiro_cents?: number
+          encargos_cents: number
+          forma?: string | null
+          id?: string
+          installment_ids: string[]
+          itens: NonNullable<Json>
+          party_id: string
+          principal_cents: number
+          recibo_numero?: number | null
+          restante_cents?: number
+          settlement_id?: string | null
+          simulacao_id?: string | null
+          total_cents: number
+          vencimento?: string | null
+        }
+        Update: {
+          acerto_cents?: number
+          acerto_installment_id?: string | null
+          chave?: string
+          cobrancas_canceladas?: NonNullable<Json>
+          created_at?: string
+          criado_por?: string
+          cycle_id?: string
+          dinheiro_cents?: number
+          encargos_cents?: number
+          forma?: string | null
+          id?: string
+          installment_ids?: string[]
+          itens?: NonNullable<Json>
+          party_id?: string
+          principal_cents?: number
+          recibo_numero?: number | null
+          restante_cents?: number
+          settlement_id?: string | null
+          simulacao_id?: string | null
+          total_cents?: number
+          vencimento?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "acerto_juntos_acerto_installment_id_fkey"
+            columns: ["acerto_installment_id"]
+            isOneToOne: false
+            referencedRelation: "fin_installment_saldos"
+            referencedColumns: ["installment_id"]
+          },
+          {
+            foreignKeyName: "acerto_juntos_acerto_installment_id_fkey"
+            columns: ["acerto_installment_id"]
+            isOneToOne: false
+            referencedRelation: "financial_installments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "acerto_juntos_cycle_id_fkey"
+            columns: ["cycle_id"]
+            isOneToOne: false
+            referencedRelation: "colab_v_kit_cycles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "acerto_juntos_cycle_id_fkey"
+            columns: ["cycle_id"]
+            isOneToOne: false
+            referencedRelation: "kit_cycles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "acerto_juntos_simulacao_id_fkey"
+            columns: ["simulacao_id"]
+            isOneToOne: false
+            referencedRelation: "cob_simulacoes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       acerto_rascunhos: {
         Row: {
           cycle_id: string
@@ -383,6 +492,46 @@ export type Database = {
           },
           {
             foreignKeyName: "acerto_rascunhos_cycle_id_fkey"
+            columns: ["cycle_id"]
+            isOneToOne: true
+            referencedRelation: "kit_cycles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      acerto_remarcacao_respostas: {
+        Row: {
+          cycle_id: string
+          pecas: number
+          respondido_em: string
+          respondido_por: string | null
+          resposta: string
+        }
+        ComputedFields: never
+        Insert: {
+          cycle_id: string
+          pecas?: number
+          respondido_em?: string
+          respondido_por?: string | null
+          resposta: string
+        }
+        Update: {
+          cycle_id?: string
+          pecas?: number
+          respondido_em?: string
+          respondido_por?: string | null
+          resposta?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "acerto_remarcacao_respostas_cycle_id_fkey"
+            columns: ["cycle_id"]
+            isOneToOne: true
+            referencedRelation: "colab_v_kit_cycles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "acerto_remarcacao_respostas_cycle_id_fkey"
             columns: ["cycle_id"]
             isOneToOne: true
             referencedRelation: "kit_cycles"
@@ -24706,6 +24855,8 @@ export type Database = {
         Args: { _actor: string; _payload: Json; _user: string }
         Returns: Json
       }
+      acerto_boletos_calc: { Args: { _cycle: string }; Returns: Json }
+      acerto_boletos_ler: { Args: { _cycle: string }; Returns: Json }
       acerto_cartao_cancelar: {
         Args: { _id: string; _motivo: string }
         Returns: Json
@@ -24751,11 +24902,53 @@ export type Database = {
         Args: { _conferir?: boolean; _cycle: string }
         Returns: Json
       }
+      acerto_fechar_remarcacao: {
+        Args: {
+          _conferir: boolean
+          _cycle: string
+          _itens?: Json
+          _remarcacao: string
+        }
+        Returns: Json
+      }
       acerto_finalizado: { Args: { _cycle: string }; Returns: boolean }
       acerto_finalizar: { Args: { _cycle: string }; Returns: Json }
       acerto_forma_recebimento: {
         Args: { _installment: string; _settlement: string; _valor: number }
         Returns: string
+      }
+      acerto_junto_aberto: { Args: { _inst: string }; Returns: string }
+      acerto_junto_executar: {
+        Args: {
+          _canceladas?: Json
+          _chave: string
+          _cycle: string
+          _dinheiro_cents: number
+          _forma: string
+          _installments: string[]
+          _vencimento: string
+        }
+        Returns: Json
+      }
+      acerto_junto_plano: {
+        Args: {
+          _cycle: string
+          _dinheiro_cents: number
+          _forma: string
+          _installments: string[]
+          _vencimento: string
+        }
+        Returns: Json
+      }
+      acerto_junto_preparar: {
+        Args: {
+          _cycle: string
+          _dinheiro_cents: number
+          _forma: string
+          _installments: string[]
+          _vencimento: string
+        }
+        Returns: Json
       }
       acerto_nome_curto: { Args: { _n: string }; Returns: string }
       acerto_pagamento_saldos: { Args: { _installment: string }; Returns: Json }

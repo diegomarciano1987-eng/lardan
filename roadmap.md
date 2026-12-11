@@ -426,3 +426,12 @@
 - [x] 19 testes novos na bancada isolada + 54 das mesmas áreas; prints.
 - [ ] Publicar para valer no site.
 - [ ] Não conferido: ligar a chave num produto real e trocar uma maleta real (falta o número das duas maletas).
+
+## 11/12 — Fechamento do acerto: remarcação obrigatória e boletos em aberto (0530)
+- [x] Etapa 2: "Teve / Não teve remarcação" obrigatório; "Teve" escolhe as peças e remarca junto com o fechamento.
+- [x] Boletos em aberto com juros e multa, caixa de seleção, total em aberto; pagar junto (tudo agora, ou parte agora + uma fatura/Pix com o restante); boleto marcado cancelado no Asaas.
+- [x] Botão de tema no app do representante (voltar ao vidro escuro).
+- [x] 6 testes novos na bancada isolada + 47 das áreas vizinhas; prints.
+- [ ] Publicar para valer no site.
+- [ ] Diego confirmar: multa de 20% na configuração da Cobrança; e onde o vidro escuro aparece desligado (não reproduzido aqui).
+- [ ] Não conferido: pagamento junto com uma consultora real (cancelamento de boleto de verdade no Asaas).

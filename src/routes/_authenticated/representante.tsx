@@ -1,7 +1,7 @@
 import * as React from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, BarChart3, LayoutGrid, X, Briefcase, ClipboardCheck, Eye, HandCoins, ListChecks, LogOut, PiggyBank, Send, Sparkles, Users } from "lucide-react";
+import { ArrowLeft, BarChart3, LayoutGrid, X, Briefcase, ClipboardCheck, Eye, HandCoins, ListChecks, LogOut, Moon, PiggyBank, Send, Sparkles, Sun, Users } from "lucide-react";
 import wordmarkAsset from "@/assets/lardan-wordmark.png.asset.json";
 import { fetchMyRoles, type AppRole } from "@/lib/session";
 import { portaLiberada } from "@/lib/portas";
@@ -24,6 +24,7 @@ import { MaletasRepresentante } from "@/components/representante/MaletasRepresen
 import { DesfazerRep } from "@/components/representante/DesfazerRep";
 import { ExpedicaoRetornoRep } from "@/components/representante/ExpedicaoRetornoRep";
 import { OperationalGlass } from "@/components/premium/OperationalGlass";
+import { useOperationalTheme } from "@/lib/operational-theme";
 import { FamiliaTrancada, FinanceiroFamilia } from "@/components/familia/FinanceiroFamilia";
 
 // 0515 (projeto do Daniel, 07/12/2026; Diego confirmou em 10/12): seis itens no menu, na ordem abaixo, e dois no
@@ -122,6 +123,7 @@ function AreaRepresentante() {
               <a.icone className="size-4 shrink-0" aria-hidden /> {a.rotulo}
             </button>
           ))}
+          <BotaoTema className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm text-muted-foreground hover:bg-muted" icone="size-4" />
           {!espelho && (
             <button type="button" onClick={() => void sair()} className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm text-muted-foreground hover:bg-muted">
               <LogOut className="size-4" /> Sair
@@ -154,6 +156,17 @@ function AreaRepresentante() {
       {rep && <AberturaHost rep={rep} />}
     </div>
     </OperationalGlass>
+  );
+}
+
+/** O tema (vidro escuro ou claro) é o mesmo do sistema interno e fica guardado no aparelho: aqui dá para voltar ao escuro. */
+function BotaoTema({ className, icone }: { className: string; icone: string }) {
+  const [tema, setTema] = useOperationalTheme();
+  const escuro = tema === "dark";
+  return (
+    <button type="button" data-testid="rep-tema" aria-pressed={escuro} onClick={() => setTema(escuro ? "light" : "dark")} className={className}>
+      {escuro ? <Sun className={icone} aria-hidden /> : <Moon className={icone} aria-hidden />} {escuro ? "Modo claro" : "Modo escuro (vidro)"}
+    </button>
   );
 }
 
@@ -194,6 +207,7 @@ function BarraCelular({ aba, ir, rep, espelho, onSair }: { aba: Aba; ir: (id: Ab
                   <a.icone className="size-5 shrink-0" aria-hidden /> <span className="min-w-0">{a.rotulo}</span>
                 </button>
               ))}
+              <BotaoTema className="flex min-h-16 min-w-0 items-center gap-3 rounded-2xl border border-border px-4 py-3 text-left text-sm" icone="size-5 shrink-0" />
               {!espelho && (
                 <button type="button" onClick={() => void onSair()} className="flex min-h-16 min-w-0 items-center gap-3 rounded-2xl border border-border px-4 py-3 text-left text-sm">
                   <LogOut className="size-5 shrink-0" aria-hidden /> Sair

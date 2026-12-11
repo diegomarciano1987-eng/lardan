@@ -130,3 +130,27 @@ export function bipLocalGravar(cycle: string, lidas: Record<string, number>) {
   try { window.localStorage.setItem(chaveLocal(cycle), JSON.stringify({ em: new Date().toISOString(), lidas })); } catch { /* aparelho sem espaço: segue só no servidor */ }
 }
 export function bipLocalApagar(cycle: string) { try { window.localStorage.removeItem(chaveLocal(cycle)); } catch { /* nada a apagar */ } }
+
+/** 0530 — Fechamento com a resposta obrigatória da remarcação; com "teve", as peças são remarcadas na mesma operação. */
+export const acertoFecharRemarcacao = (cycle: string, conferir: boolean, remarcacao: "teve" | "nao_teve", itens: { variant_id: string; qtd: number }[]) =>
+  rpc<{ installment_id: string | null; valor_pagar_cents: number; repetida?: boolean; conferido: Conferido; remarcacao: string; remarcadas: number;
+        conferencia: { cycle_id: string; status: string; diferenca_cents: number }[] }>(
+    "acerto_fechar_remarcacao", { _cycle: cycle, _conferir: conferir, _remarcacao: remarcacao, _itens: itens });
+
+/** 0530 — Boletos em aberto da cliente no acerto, com multa e juros até hoje (percentuais da configuração da Cobrança). */
+export interface BoletoAberto {
+  installment_id: string; numero: string | null; descricao: string | null; vencimento: string; saldo_cents: number; dias_atraso: number;
+  multa_cents: number; juros_cents: number; total_cents: number; boleto_asaas: boolean; bloqueio: string | null;
+}
+export interface JuntoAcerto {
+  id: string; em: string; por: string | null; acerto_cents: number; principal_cents: number; encargos_cents: number; total_cents: number;
+  dinheiro_cents: number; recibo_numero: number | null; restante_cents: number; forma: "PIX" | "BOLETO" | null; vencimento: string | null;
+  canceladas: number; aberto: boolean; cobranca: { link: string | null; situacao: string | null; valor_cents: number; vence: string | null } | null;
+}
+export interface BoletosAcerto {
+  hoje: string; fechado: boolean; finalizado: boolean; pode_escrever: boolean; junto_aberto: boolean;
+  config: { multa_pct: number; juros_mes_pct: number; carencia_dias: number };
+  acerto: { installment_id: string | null; saldo_cents: number; reservado_cents: number; disponivel_cents: number };
+  boletos: BoletoAberto[]; juntos: JuntoAcerto[];
+}
+export const acertoBoletosLer = (cycle: string) => rpc<BoletosAcerto>("acerto_boletos_ler", { _cycle: cycle });

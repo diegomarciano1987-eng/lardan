@@ -3711,6 +3711,13 @@
       "when": 1797005188682,
       "tag": "0529_estoque_comercial_produto_troca_corretiva",
       "breakpoints": true
+    },
+    {
+      "idx": 530,
+      "version": "7",
+      "when": 1797008198130,
+      "tag": "0530_acerto_fechamento_remarcacao_boletos",
+      "breakpoints": true
     }
   ]
 }

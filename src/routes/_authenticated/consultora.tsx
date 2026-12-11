@@ -374,7 +374,7 @@ function MinhaMaleta({ cycleId, obrigatoria = false }: { cycleId: string | null;
         const cats = Array.from(new Set(d.saldos.map((b) => catDe[b.variant_id]).filter((c): c is string => !!c)));
         return (
         <Cartao>
-          <p className="font-semibold">Minhas peças <span className="font-normal text-ledger-muted">· {lista.length} de {d.saldos.length}</span></p>
+          <p className="font-semibold">Minhas peças <span className="font-normal text-ledger-muted">· <span data-testid="minhas-pecas-total">{lista.reduce((t, x) => t + Number((soDisp ? x.disponivel : x.alocado) ?? 0), 0)} de {d.saldos.reduce((t, x) => t + Number(x.alocado ?? 0), 0)} peças</span></span></p>
           <input type="search" aria-label="Buscar peça na maleta" placeholder="Buscar peça pela referência ou nome" value={buscaPeca} onChange={(e) => setBuscaPeca(e.target.value)} className="admin-input mt-3 min-h-12 text-base" />
           <div role="radiogroup" aria-label="Categoria" className="-mx-1 mt-3 flex gap-2 overflow-x-auto px-1 pb-1">
             {["", ...cats].map((c) => (
@@ -479,7 +479,7 @@ function MaletaUnida({ cycleIds }: { cycleIds: string[] }) {
 
       {saldos.length > 0 && (
         <Cartao>
-          <p className="font-semibold">Minhas peças <span className="font-normal text-ledger-muted">· {lista.length} de {saldos.length}</span></p>
+          <p className="font-semibold">Minhas peças <span className="font-normal text-ledger-muted">· <span data-testid="minhas-pecas-total">{lista.reduce((t, x) => t + Number((soDisp ? x.disponivel : x.alocado) ?? 0), 0)} de {saldos.reduce((t, x) => t + Number(x.alocado ?? 0), 0)} peças</span></span></p>
           <input type="search" aria-label="Buscar peça na maleta" placeholder="Buscar peça pela referência ou nome" value={buscaPeca} onChange={(e) => setBuscaPeca(e.target.value)} className="admin-input mt-3 min-h-12 text-base" />
           <div role="radiogroup" aria-label="Categoria" className="-mx-1 mt-3 flex gap-2 overflow-x-auto px-1 pb-1">
             {["", ...cats].map((c) => (

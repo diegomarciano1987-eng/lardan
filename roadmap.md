@@ -4,7 +4,7 @@
 - [x] Restringir etiqueta e cancelamento dos Correios à carteira da pessoa.
 - [x] Abrir comprovantes e documentos sem conceder links temporários ao cofre.
 - [x] Impedir repetição de venda do PDV cruzando lojas.
-- [ ] Aguardar autorização para mudanças de crédito, reativação, convites e reenvio de candidatura.
+- [ ] Seis alertas mantidos abertos: Diego determinou preservar as regras aprovadas de crédito, reativação, convites e reenvio de candidatura (11/12, 19h27 UTC). Não alterar nem ignorar esses alertas.
 - [ ] Publicar as correções de arquivos e Correios; proteção entre lojas já aplicada no banco.
 
 ## 11/12 tarde — maleta direta sem praça, histórico de acertos, numeração da home e acesso ao app para colaboradora (0531)

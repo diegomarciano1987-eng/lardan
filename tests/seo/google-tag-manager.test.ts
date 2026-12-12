@@ -18,8 +18,11 @@ it("installs the requested container once", async () => {
   const { initGoogleTagManager } = await import("../../src/lib/google-tag-manager");
   await initGoogleTagManager("/");
   await initGoogleTagManager("/contato");
-  expect(append).toHaveBeenCalledTimes(1);
-  expect(append.mock.calls[0]?.[0]).toMatchObject({ src: "https://www.googletagmanager.com/gtm.js?id=GTM-WK8WWR2R", defer: true });
+  const srcs = append.mock.calls.map((c) => (c[0] as { src: string }).src);
+  expect(srcs).toEqual([
+    "https://www.googletagmanager.com/gtag/js?id=AW-18599929262",
+    "https://www.googletagmanager.com/gtm.js?id=GTM-WK8WWR2R",
+  ]);
 });
 it.each(["/admin", "/consultora", "/representante", "/equipe", "/documentos/token", "/candidatura/token", "/pedido/token", "/d/token"])("never installs in %s", async path => {
   await (await import("../../src/lib/google-tag-manager")).initGoogleTagManager(path);

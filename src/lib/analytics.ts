@@ -96,3 +96,12 @@ export async function trackPageView(path: string): Promise<void> {
     send_to: measurementId,
   });
 }
+
+/** Evento do GA4 (ex.: generate_lead), com a mesma trava de página pública e consentimento. */
+export async function trackGaEvent(name: string, params: Record<string, unknown> = {}): Promise<void> {
+  if (typeof window === "undefined" || !isPublicAnalyticsPath(window.location.pathname)) return;
+  if (!(await canTrack("analytics"))) return;
+  await initAnalytics();
+  if (!window.gtag || !measurementId) return;
+  window.gtag("event", name, { ...params, send_to: measurementId });
+}

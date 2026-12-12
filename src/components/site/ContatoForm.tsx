@@ -2,6 +2,8 @@ import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { PRIVACY_VERSION, captureUtm, entryUrl } from "@/lib/privacy";
 import { SmartSelect } from "@/components/premium/SmartSelect";
+import { registrarConversaoAds } from "@/lib/google-ads";
+import { trackGaEvent } from "@/lib/analytics";
 
 type Args = Record<string, unknown>;
 function semVazios<T extends Args>(o: T): T {
@@ -51,6 +53,8 @@ export function ContatoForm() {
       return;
     }
     setProtocolo(data);
+    void registrarConversaoAds("contato");
+    void trackGaEvent("generate_lead", { lead_source: "contato" });
   }
 
   if (protocolo) {

@@ -1,5 +1,6 @@
 import { isPublicAnalyticsPath } from "@/lib/analytics";
 import { permitsOrdinaryAds } from "@/lib/ad-consent";
+import { instalarGoogleAds } from "@/lib/google-ads";
 
 export const GOOGLE_CONTAINER_ID = "GTM-WK8WWR2R";
 let loaded = false;
@@ -18,6 +19,8 @@ export async function initGoogleTagManager(path: string): Promise<void> {
   const allowed = await permitsOrdinaryAds();
   if (!allowed || currentPath !== path || !isPublicAnalyticsPath(currentPath)) return;
   if (loaded || document.querySelector(`script[data-gtm-id="${GOOGLE_CONTAINER_ID}"]`)) return;
+  // Same consent and public-page guard as the container; withdrawal reloads both away.
+  instalarGoogleAds();
   window.dataLayer = window.dataLayer ?? [];
   window.gtag?.("set", "developer_id.dZjgwMW", true);
   window.dataLayer.push({ "gtm.start": Date.now(), event: "gtm.js" });

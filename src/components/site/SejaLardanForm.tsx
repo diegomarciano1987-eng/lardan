@@ -8,6 +8,8 @@ import { isValidCpf, maskDocInput, onlyDigits } from "@/lib/docs-br";
 import { capturarTracking, registrarIndicacao } from "@/lib/crm/tracking";
 import { supabase } from "@/integrations/supabase/client";
 import { enviarCandidatura } from "@/lib/crm/candidaturas.functions";
+import { registrarConversaoAds } from "@/lib/google-ads";
+import { trackGaEvent } from "@/lib/analytics";
 import { SmartSelect } from "@/components/premium/SmartSelect";
 import { guardarCandidaturaRecebida } from "@/lib/candidatura-teste/recebida";
 import { Button } from "@/components/ui/button";
@@ -83,6 +85,12 @@ export function SejaLardanForm({ indicacao, modo = "site" }: { indicacao?: strin
   const [declaroMaior, setDeclaroMaior] = useState(false);
   const [avisoMaior, setAvisoMaior] = useState<string | null>(null);
   const blocoMaiorRef = useRef<HTMLDivElement>(null);
+  const inicioMedido = useRef(false);
+  function aoComecar() {
+    if (inicioMedido.current) return;
+    inicioMedido.current = true;
+    void registrarConversaoAds("inicio_candidatura");
+  }
   const nascimentoAval = avaliarNascimento(nascBr);
   const erroNascimento =
     nascimentoAval.estado === "menor" ? MSG_MENOR : nascimentoAval.estado === "invalida" ? MSG_DATA_INVALIDA : null;
@@ -288,6 +296,13 @@ export function SejaLardanForm({ indicacao, modo = "site" }: { indicacao?: strin
         primeiroNome: resposta.primeiroNome ?? texto("first_name") ?? "",
         madrinha: madrinha ?? null,
       });
+      // Conversões antes de sair: a página de protocolo é privada e não carrega tags.
+      if (!resposta.reenvio) {
+        await Promise.all([
+          registrarConversaoAds("candidatura"),
+          trackGaEvent("generate_lead", { lead_source: modo === "indicacao" ? "indicacao" : "seja_lardan" }),
+        ]).catch(() => undefined);
+      }
       void navigate({ to: "/candidatura-recebida" });
     } catch {
       setErro("Não foi possível confirmar o registro. Seus dados continuam preenchidos; tente enviar novamente.");
@@ -297,7 +312,7 @@ export function SejaLardanForm({ indicacao, modo = "site" }: { indicacao?: strin
   }
 
   return (
-    <form onSubmit={enviar} className="mx-auto max-w-2xl space-y-8" noValidate={false}>
+    <form onSubmit={enviar} onFocusCapture={aoComecar} className="mx-auto max-w-2xl space-y-8" noValidate={false}>
       {madrinha && (
         <p role="status" className="rounded-xl border border-primary/30 bg-primary/5 px-5 py-4 text-sm text-foreground">
           Você chegou pelo convite de <strong>{madrinha}</strong>, Consultora Lardan.

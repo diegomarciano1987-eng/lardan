@@ -45,4 +45,9 @@ it("entering ERP removes the container before private-page tracking", async () =
   await initGoogleTagManager("/");
   setGoogleTagRoute("/equipe");
   expect(assign).toHaveBeenCalledWith("/equipe");
+});it("loads on ad landings that carry a query string (gclid)", async () => {
+  const { initGoogleTagManager, setGoogleTagRoute } = await import("../../src/lib/google-tag-manager");
+  setGoogleTagRoute("/seja-lardan?gclid=abc");
+  await initGoogleTagManager("/seja-lardan");
+  expect(append).toHaveBeenCalled();
 });

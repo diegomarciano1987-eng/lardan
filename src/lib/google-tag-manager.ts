@@ -6,14 +6,21 @@ export const GOOGLE_CONTAINER_ID = "GTM-WK8WWR2R";
 let loaded = false;
 let currentPath = "";
 
+// Router hands over href (with ?gclid=…); init hands over pathname. Compare paths only,
+// or every ad click (always carrying a query string) would skip the tags.
+function soCaminho(path: string): string {
+  return path.split(/[?#]/)[0] ?? "";
+}
+
 export function setGoogleTagRoute(path: string): void {
-  currentPath = path;
+  currentPath = soCaminho(path);
   // A GTM container may install arbitrary listeners. A fresh private document
   // is the boundary that removes those listeners, not just its script element.
   if (loaded && !isPublicAnalyticsPath(path)) window.location.assign(path);
 }
 
-export async function initGoogleTagManager(path: string): Promise<void> {
+export async function initGoogleTagManager(href: string): Promise<void> {
+  const path = soCaminho(href);
   currentPath = path;
   if (typeof window === "undefined" || !isPublicAnalyticsPath(path)) return;
   const allowed = await permitsOrdinaryAds();
